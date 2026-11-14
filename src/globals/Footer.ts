@@ -1,4 +1,5 @@
 import type { GlobalConfig } from 'payload'
+import { hiddenUnlessSuperAdmin } from '@/access/roles'
 
 import { anyone, superAdminOnly } from '@/access'
 import { link } from '@/fields/link'
@@ -7,7 +8,7 @@ import { revalidateGlobalAfterChange } from '@/hooks/revalidateSite'
 /** Footer (requirements §5.10). Add contact details only once verified. */
 export const Footer: GlobalConfig = {
   slug: 'footer',
-  admin: { group: 'Website' },
+  admin: { group: 'Website', hidden: hiddenUnlessSuperAdmin },
   access: { read: anyone, update: superAdminOnly },
   hooks: { afterChange: [revalidateGlobalAfterChange] },
   fields: [

@@ -1,5 +1,8 @@
 import { expect, test } from '@playwright/test'
 
+import { en } from '../../src/i18n/dictionaries/en'
+import { kn } from '../../src/i18n/dictionaries/kn'
+
 test.describe('About page (CMS blocks)', () => {
   test('renders the approved sections with figures from Village Profile', async ({ page }) => {
     await page.goto('/en/about')
@@ -63,15 +66,18 @@ test.describe('Village map page', () => {
 
   test('filter buttons toggle and the full map opens and closes with Escape', async ({ page }) => {
     await page.goto('/en/map')
-    await page.getByRole('button', { name: 'Temples', exact: true }).click()
-    await expect(page.getByRole('button', { name: 'Temples', exact: true })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    )
+    const temples = page.getByRole('button', { name: 'Temples', exact: true })
+    // A click before the page's JavaScript has started does nothing: retry until it responds.
+    await expect(async () => {
+      if ((await temples.getAttribute('aria-pressed')) !== 'true') await temples.click()
+      await expect(temples).toHaveAttribute('aria-pressed', 'true', { timeout: 1000 })
+    }).toPass({ timeout: 20_000 })
 
-    await page.getByRole('button', { name: 'View Full Map' }).click()
     const dialog = page.getByRole('dialog')
-    await expect(dialog).toBeVisible()
+    await expect(async () => {
+      if (!(await dialog.isVisible())) await page.getByRole('button', { name: 'View Full Map' }).click()
+      await expect(dialog).toBeVisible({ timeout: 1000 })
+    }).toPass({ timeout: 20_000 })
     await page.keyboard.press('Escape')
     await expect(dialog).toBeHidden()
   })
@@ -80,5 +86,27 @@ test.describe('Village map page', () => {
     await page.goto('/kn/map')
     await expect(page.getByRole('button', { name: 'ಎಲ್ಲಾ ಸ್ಥಳಗಳು' })).toBeVisible()
     await expect(page.getByPlaceholder('ಸ್ಥಳಗಳನ್ನು ಹುಡುಕಿ…')).toBeVisible()
+  })
+})
+
+test.describe('Friendly not-found / coming-soon page', () => {
+  test('English address: 404 status, English text, links home', async ({ page }) => {
+    const response = await page.goto('/en/__missing-page-test__')
+    expect(response?.status()).toBe(404)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(en.notFound.title)
+    await expect(page.getByRole('link', { name: en.notFound.home })).toHaveAttribute('href', '/en')
+    // Next.js adds its own noindex tag to 404s next to the page's; every one must say noindex.
+    const robots = await page
+      .locator('meta[name="robots"]')
+      .evaluateAll((els) => els.map((el) => el.getAttribute('content') ?? ''))
+    expect(robots.length).toBeGreaterThan(0)
+    for (const content of robots) expect(content).toMatch(/noindex/)
+  })
+
+  test('Kannada address shows Kannada text only', async ({ page }) => {
+    const response = await page.goto('/kn/__missing-page-test__')
+    expect(response?.status()).toBe(404)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(kn.notFound.title)
+    await expect(page.getByText(en.notFound.title)).toHaveCount(0)
   })
 })

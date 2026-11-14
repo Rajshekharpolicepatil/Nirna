@@ -2,12 +2,16 @@ import type { Metadata } from 'next'
 import { Inter, Noto_Sans_Kannada, Noto_Serif, Noto_Serif_Kannada } from 'next/font/google'
 import { notFound } from 'next/navigation'
 
+import { JsonLd } from '@/components/JsonLd'
 import { LivePreviewListener } from '@/components/LivePreviewListener'
 import { SiteFooter } from '@/components/layout/SiteFooter'
 import { SiteHeader } from '@/components/layout/SiteHeader'
 import { isLocale, locales, localeTags } from '@/i18n/config'
 import { getDictionary } from '@/i18n/getDictionary'
+import { villageLd, websiteLd } from '@/seo/jsonLd'
+import { generateSiteMeta } from '@/seo/metadata'
 import { isPreview } from '@/utilities/preview'
+import { getSiteSettings, getVillageProfile } from '@/utilities/queries'
 import { getSiteChrome } from '@/utilities/siteChrome'
 
 import '../globals.css'
@@ -37,23 +41,15 @@ const fontVariables = [inter, notoKannada, notoSerif, notoSerifKannada]
   .map((f) => f.variable)
   .join(' ')
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'
-
 export function generateStaticParams() {
   return locales.map((locale) => ({ locale }))
 }
 
+/** Site-wide defaults from Site Settings; each page sets its own canonical, hreflang and image. */
 export async function generateMetadata({ params }: LayoutProps<'/[locale]'>): Promise<Metadata> {
   const { locale } = await params
   if (!isLocale(locale)) return {}
-  const { siteName, siteDescription } = await getSiteChrome(locale)
-
-  // Site-wide defaults from Site Settings; each page sets its own canonical + hreflang.
-  return {
-    metadataBase: new URL(siteUrl),
-    title: { default: siteName, template: `%s | ${siteName}` },
-    description: siteDescription,
-  }
+  return generateSiteMeta(locale)
 }
 
 export default async function LocaleLayout({ children, params }: LayoutProps<'/[locale]'>) {
@@ -61,12 +57,17 @@ export default async function LocaleLayout({ children, params }: LayoutProps<'/[
   if (!isLocale(locale)) notFound()
 
   const t = getDictionary(locale)
-  const chrome = await getSiteChrome(locale)
-  const preview = await isPreview()
+  const [chrome, preview, settings, village] = await Promise.all([
+    getSiteChrome(locale),
+    isPreview(),
+    getSiteSettings(locale),
+    getVillageProfile(locale),
+  ])
 
   return (
     <html lang={localeTags[locale]} className={fontVariables}>
       <body className="min-h-screen bg-page font-sans text-ink antialiased">
+        <JsonLd nodes={[websiteLd(settings, locale), villageLd(village, locale)]} />
         <a
           href="#main"
           className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded focus:bg-accent focus:px-4 focus:py-2 focus:text-accent-foreground"

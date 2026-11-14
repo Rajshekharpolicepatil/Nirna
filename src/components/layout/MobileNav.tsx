@@ -109,6 +109,32 @@ export function MobileNav({ items, homeHref, label, openLabel, closeLabel }: Pro
                   >
                     {item.label}
                   </Link>
+                  {item.children?.length ? (
+                    <ul className="mb-1 ml-4 border-l border-border pl-2">
+                      {item.children.map((child) => {
+                        const childActive = isActive(child.href, pathname, homeHref)
+                        return (
+                          <li key={child.href}>
+                            <Link
+                              href={child.href}
+                              {...(child.newTab
+                                ? { target: '_blank', rel: 'noopener noreferrer' }
+                                : {})}
+                              aria-current={childActive ? 'page' : undefined}
+                              onClick={() => setOpen(false)}
+                              className={`block rounded-lg px-3 py-2.5 text-[0.95rem] ${
+                                childActive
+                                  ? 'bg-primary-soft font-semibold text-primary'
+                                  : 'text-ink-muted hover:bg-surface-muted'
+                              }`}
+                            >
+                              {child.label}
+                            </Link>
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  ) : null}
                 </li>
               )
             })}

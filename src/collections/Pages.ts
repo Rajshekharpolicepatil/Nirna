@@ -1,4 +1,5 @@
 import type { CollectionConfig } from 'payload'
+import { hiddenUnlessSuperAdmin } from '@/access/roles'
 
 import { publishedOrSuperAdmin, superAdminOnly } from '@/access'
 import { pageBlocks } from '@/blocks'
@@ -15,6 +16,7 @@ export const Pages: CollectionConfig = {
   admin: {
     ...previewAdmin('pages'),
     group: 'Website',
+    hidden: hiddenUnlessSuperAdmin,
     useAsTitle: 'title',
     defaultColumns: ['title', 'slug', '_status', 'updatedAt'],
   },

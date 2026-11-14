@@ -10,6 +10,8 @@ export const en = {
     label: 'Main navigation',
     openMenu: 'Open menu',
     closeMenu: 'Close menu',
+    /** Arrow button next to a menu item with a submenu; {item} = the item's name. */
+    submenu: 'Show {item} submenu',
   },
   search: {
     comingSoon: 'Search (coming soon)',
@@ -22,6 +24,14 @@ export const en = {
   },
   breadcrumb: { label: 'Breadcrumb', home: 'Home' },
   map: { ariaLabel: 'Interactive village map' },
+  notFound: {
+    title: 'Thank you for visiting NIRNA Village',
+    message:
+      'This page is still being built and will be available soon. Meanwhile, explore our village from the pages below.',
+    home: 'Go to Home',
+    map: 'Village Map',
+    about: 'About Nirna',
+  },
   devNotice: 'Development build — not for public use.',
 }
 

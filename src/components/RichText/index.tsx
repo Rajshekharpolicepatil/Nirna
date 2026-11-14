@@ -21,7 +21,7 @@ import { defaultColors } from './utils/colorMappings'
 import { parseInlineStyles } from './utils/parseInlineStyles'
 import { getTransformByClass } from './utils/textTransforms'
 import type { Locale } from '@/i18n/config'
-import { docPath, isLinkableCollection } from '@/utilities/routes'
+import { categoryOf, docPath, isLinkableCollection } from '@/utilities/routes'
 
 type NodeTypes = DefaultNodeTypes | SerializedTypographyBlockNode
 
@@ -126,7 +126,7 @@ const internalDocToHref = ({
     }
 
     if (isLinkableCollection(relationTo)) {
-      return docPath(relationTo, slug, locale)
+      return docPath(relationTo, slug, locale, categoryOf(value))
     }
     console.warn('[RichText] Unsupported relationTo value:', relationTo)
     return '#'

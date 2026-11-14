@@ -4,7 +4,7 @@ import config from '@payload-config'
 import { getPayload, type Where } from 'payload'
 import { cache } from 'react'
 
-import type { Locale } from '@/i18n/config'
+import { locales, type Locale } from '@/i18n/config'
 import { getPreviewUser } from '@/utilities/preview'
 
 /**
@@ -106,20 +106,128 @@ export const getPlaces = cache(
 )
 
 /** The other language's names, for the small second line on place cards. */
-export const getPlaceNames = cache(async (locale: Locale, ids: number[]) => {
-  if (!ids.length) return new Map<number, string>()
+export const getDocNames = cache(
+  async (collection: 'places' | 'facilities' | 'news', locale: Locale, ids: number[]) => {
+    if (!ids.length) return new Map<number, string>()
+    const payload = await getPayloadClient()
+    const common = {
+      where: { id: { in: ids } },
+      locale,
+      depth: 0,
+      limit: ids.length,
+      ...publicQuery,
+    }
+    if (collection === 'news') {
+      const r = await payload.find({ collection: 'news', select: { title: true }, ...common })
+      return new Map(r.docs.map((doc) => [doc.id, doc.title ?? '']))
+    }
+    const r = await payload.find({ collection, select: { name: true }, ...common })
+    return new Map(r.docs.map((doc) => [doc.id, doc.name]))
+  },
+)
+
+export const getPlaceNames = (locale: Locale, ids: number[]) => getDocNames('places', locale, ids)
+
+/**
+ * Languages each document has a name in (entries are not shown in a language without a name,
+ * so sitemaps and language links must leave those addresses out).
+ */
+export const getNamedLocales = async (
+  collection: 'places' | 'facilities' | 'news',
+  ids: number[],
+): Promise<Map<number, Locale[]>> => {
+  const result = new Map<number, Locale[]>(ids.map((id) => [id, []]))
+  for (const locale of locales) {
+    const names = await getDocNames(collection, locale, ids)
+    for (const [id, name] of names) if (name) result.get(id)?.push(locale)
+  }
+  return result
+}
+
+/** Published Places or Facilities in the given categories (all when empty), for directories. */
+export const getDirectoryEntries = cache(
+  async <C extends 'places' | 'facilities'>(
+    collection: C,
+    categories: string[],
+    locale: Locale,
+  ) => {
+    const result = await (
+      await getPayloadClient()
+    ).find<C, Record<string, never>>({
+      collection,
+      where: categories.length ? { category: { in: categories } } : {},
+      locale,
+      depth: 1,
+      limit: 200,
+      pagination: false,
+      sort: collection === 'places' ? ['sortOrder', 'name'] : 'name',
+      ...publicQuery,
+    })
+    return result.docs
+  },
+)
+
+/** A few other published entries of a section (detail pages: "Other temples"…). */
+export const getRelatedEntries = cache(
+  async (
+    collection: 'places' | 'facilities',
+    categories: string[],
+    excludeId: number,
+    locale: Locale,
+    limit: number,
+  ) => {
+    const payload = await getPayloadClient()
+    const where: Where = {
+      and: [
+        { category: { in: categories } },
+        { id: { not_equals: excludeId } },
+        // Only entries with a name in this language (no fallback to the other one).
+        { name: { exists: true } },
+      ],
+    }
+    const options = { where, locale, depth: 1, limit, ...publicQuery }
+    const result =
+      collection === 'places'
+        ? await payload.find({ collection: 'places', ...options, sort: ['sortOrder', 'createdAt'] })
+        : await payload.find({ collection: 'facilities', ...options, sort: 'createdAt' })
+    return result.docs
+  },
+)
+
+/** One Place / Facility by slug (latest draft in an editor's preview). */
+export const getDocBySlug = cache(
+  async (collection: 'places' | 'facilities', slug: string, locale: Locale) => {
+    const payload = await getPayloadClient()
+    const options = {
+      where: { slug: { equals: slug } },
+      locale,
+      depth: 1,
+      limit: 1,
+      pagination: false,
+      ...(await previewableQuery()),
+    } as const
+    const result =
+      collection === 'places'
+        ? await payload.find({ collection: 'places', ...options })
+        : await payload.find({ collection: 'facilities', ...options })
+    return result.docs[0] ?? null
+  },
+)
+
+/** Slugs of published Places / Facilities in some categories, for static generation. */
+export const getSlugs = cache(async (collection: 'places' | 'facilities', categories: string[]) => {
   const result = await (
     await getPayloadClient()
   ).find({
-    collection: 'places',
-    where: { id: { in: ids } },
-    locale,
+    collection,
+    where: { category: { in: categories } },
     depth: 0,
-    limit: ids.length,
-    select: { name: true },
+    limit: 500,
+    pagination: false,
+    select: { slug: true },
     ...publicQuery,
   })
-  return new Map(result.docs.map((doc) => [doc.id, doc.name]))
+  return result.docs.map((doc) => doc.slug)
 })
 
 export const getLatestNews = cache(async (locale: Locale, limit: number) => {
@@ -130,8 +238,10 @@ export const getLatestNews = cache(async (locale: Locale, limit: number) => {
     locale,
     depth: 0,
     limit,
-    sort: '-publishedDate',
-    select: { title: true, slug: true, publishedDate: true },
+    // Only articles that have a headline in this language (no fallback), so the card fills up.
+    where: { title: { exists: true } },
+    sort: '-publishedAt',
+    select: { title: true, slug: true, publishedAt: true },
     ...publicQuery,
   })
   return result.docs
@@ -162,4 +272,105 @@ export const getMapLocations = cache(async (locale: Locale) => {
     ...publicQuery,
   })
   return result.docs
+})
+
+/**
+ * Published Places / Facilities whose coordinates are marked VERIFIED — shown on the village map
+ * automatically, so a location is entered once (on its Place/Facility) instead of twice.
+ */
+export const getVerifiedPlaces = cache(async (locale: Locale) => {
+  const result = await (
+    await getPayloadClient()
+  ).find({
+    collection: 'places',
+    where: { coordinatesVerified: { equals: true } },
+    locale,
+    depth: 1,
+    limit: 500,
+    pagination: false,
+    sort: ['sortOrder', 'createdAt'],
+    ...publicQuery,
+  })
+  return result.docs
+})
+
+export const getVerifiedFacilities = cache(async (locale: Locale) => {
+  const result = await (
+    await getPayloadClient()
+  ).find({
+    collection: 'facilities',
+    where: { coordinatesVerified: { equals: true } },
+    locale,
+    depth: 1,
+    limit: 500,
+    pagination: false,
+    sort: 'createdAt',
+    ...publicQuery,
+  })
+  return result.docs
+})
+
+/** Minimal fields for counting map markers (homepage card): depth 0, no photos. */
+export const getMapPointRefs = cache(async (locale: Locale) => {
+  const payload = await getPayloadClient()
+  const coords = { latitude: true, longitude: true, coordinatesVerified: true, name: true } as const
+  const [locations, places, facilities] = await Promise.all([
+    payload.find({
+      collection: 'map-locations',
+      locale,
+      depth: 0,
+      pagination: false,
+      select: { ...coords, place: true, facility: true },
+      ...publicQuery,
+    }),
+    payload.find({
+      collection: 'places',
+      where: { coordinatesVerified: { equals: true } },
+      locale,
+      depth: 0,
+      pagination: false,
+      select: coords,
+      ...publicQuery,
+    }),
+    payload.find({
+      collection: 'facilities',
+      where: { coordinatesVerified: { equals: true } },
+      locale,
+      depth: 0,
+      pagination: false,
+      select: coords,
+      ...publicQuery,
+    }),
+  ])
+  return { locations: locations.docs, places: places.docs, facilities: facilities.docs }
+})
+
+/**
+ * Places and Facilities featured on the Places overview. Published AND verified only (the
+ * section promises verified places); Places use their own tick, separate from the homepage one.
+ */
+export const getFeaturedLocations = cache(async (locale: Locale, limit: number) => {
+  const payload = await getPayloadClient()
+  const verified: Where = { verificationStatus: { equals: 'verified' } }
+  const [places, facilities] = await Promise.all([
+    payload.find({
+      collection: 'places',
+      where: { and: [{ featuredOnOverview: { equals: true } }, verified] },
+      locale,
+      depth: 1,
+      limit,
+      sort: ['sortOrder', 'createdAt'],
+      ...publicQuery,
+    }),
+    payload.find({
+      collection: 'facilities',
+      where: { and: [{ featured: { equals: true } }, verified] },
+      locale,
+      depth: 1,
+      limit,
+      sort: 'createdAt',
+      ...publicQuery,
+    }),
+  ])
+  return { places: places.docs, facilities: facilities.docs }
 })

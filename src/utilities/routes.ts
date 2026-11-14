@@ -26,14 +26,65 @@ const PATH_PREFIX: Record<LinkableCollection, string> = {
   facilities: '/facilities',
 }
 
-/** Public path of a document, e.g. `docPath('news', 'gram-sabha', 'en')` → `/en/news/gram-sabha`. */
-export const docPath = (collection: LinkableCollection, slug: string, locale: Locale): string =>
-  collection === 'pages' && slug === HOME_SLUG
-    ? `/${locale}`
-    : `/${locale}${PATH_PREFIX[collection]}/${slug}`
+/**
+ * Places and Facilities are split across category sections (approved Places plan):
+ *   temples → /places/temples/<slug>, other places → /places/<slug>,
+ *   schools & college → /education/<slug>, hospitals & clinics → /healthcare/<slug>,
+ *   everything else (bank, bus stop, offices…) → /facilities/<slug>.
+ */
+const CATEGORY_PREFIX: Partial<Record<LinkableCollection, Record<string, string>>> = {
+  places: { temple: '/places/temples' },
+  facilities: {
+    'government-school': '/education',
+    'private-school': '/education',
+    college: '/education',
+    'government-hospital': '/healthcare',
+    'private-hospital': '/healthcare',
+    clinic: '/healthcare',
+  },
+}
+
+/**
+ * Pages served at a nested address by their own route (section landing pages). Every other Page
+ * lives at /<locale>/<slug>.
+ */
+export const PAGE_PATHS: Record<string, string> = {
+  places: '/places',
+  temples: '/places/temples',
+  education: '/education',
+  healthcare: '/healthcare',
+  facilities: '/facilities',
+  news: '/news',
+}
+
+/**
+ * Public path of a document, e.g. `docPath('news', 'gram-sabha', 'en')` → `/en/news/gram-sabha`.
+ * Pass the document's `category` for Places / Facilities so it lands in the right section.
+ */
+export const docPath = (
+  collection: LinkableCollection,
+  slug: string,
+  locale: Locale,
+  category?: string | null,
+): string => {
+  if (collection === 'pages' && slug === HOME_SLUG) return `/${locale}`
+  if (collection === 'pages' && PAGE_PATHS[slug]) return `/${locale}${PAGE_PATHS[slug]}`
+  const prefix = (category && CATEGORY_PREFIX[collection]?.[category]) || PATH_PREFIX[collection]
+  return `/${locale}${prefix}/${slug}`
+}
+
+/** The `category` of a populated document, if it has one (Places / Facilities). */
+export const categoryOf = (doc: unknown): string | undefined =>
+  doc && typeof doc === 'object' && 'category' in doc && typeof doc.category === 'string'
+    ? doc.category
+    : undefined
 
 /** Slug of the Pages document rendered at /kn and /en. */
 export const HOME_SLUG = 'home'
 
 export const isLinkableCollection = (value: string): value is LinkableCollection =>
   (LINKABLE_COLLECTIONS as readonly string[]).includes(value)
+
+/** Google Maps directions to a point; free, no API key. Only for VERIFIED coordinates. */
+export const directionsUrl = (lat: number, lng: number) =>
+  `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`

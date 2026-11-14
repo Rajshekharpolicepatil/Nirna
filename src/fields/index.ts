@@ -19,7 +19,13 @@ const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
  * URL slug (one per document, not per language). Auto-filled from the English name/title
  * when left empty; must be lowercase Latin letters, digits and hyphens.
  */
-export const slugField = (from: string): Field => ({
+export const slugField = (
+  from: string,
+  options: {
+    /** Used when there is no English text to build the slug from (e.g. a Kannada-only article). */
+    fallback?: () => string
+  } = {},
+): Field => ({
   name: 'slug',
   type: 'text',
   required: true,
@@ -37,7 +43,9 @@ export const slugField = (from: string): Field => ({
         const source = data?.[from]
         const english =
           typeof source === 'string' ? (req.locale === 'en' ? source : '') : source?.en
-        return english ? toSlug(english) : value
+        const fromEnglish = english ? toSlug(english) : ''
+        if (fromEnglish) return fromEnglish
+        return value || options.fallback?.() || value
       },
     ],
   },
@@ -145,15 +153,66 @@ export const verificationFields: Field = {
   ],
 }
 
-/** Per-language SEO title/description (requirements §7.3, §16). */
+const URL_OR_PATH = 'Use a full URL (https://…) or a path starting with /'
+
+const isUrlOrPath: TextFieldSingleValidation = (value) => {
+  if (!value || value.startsWith('/')) return true
+  try {
+    return ['http:', 'https:'].includes(new URL(value).protocol) ? true : URL_OR_PATH
+  } catch {
+    return URL_OR_PATH
+  }
+}
+
+/**
+ * Per-language SEO (requirements §7.3, §16). Every field is optional: empty ones fall back to
+ * the document's own title, summary and photo (see `src/seo/documents.ts`).
+ */
 export const seoFields: Field = {
   name: 'seo',
   type: 'group',
   label: 'SEO',
   admin: { position: 'sidebar' },
   fields: [
-    { name: 'title', type: 'text', localized: true, maxLength: 70 },
-    { name: 'description', type: 'textarea', localized: true, maxLength: 170 },
+    {
+      name: 'title',
+      type: 'text',
+      localized: true,
+      maxLength: 70,
+      admin: { description: 'Title in Google results. Leave empty to use the page title.' },
+    },
+    {
+      name: 'description',
+      type: 'textarea',
+      localized: true,
+      maxLength: 170,
+      admin: { description: 'One or two sentences under the title in Google results.' },
+    },
+    {
+      name: 'image',
+      type: 'upload',
+      relationTo: 'media',
+      admin: {
+        description:
+          'Picture shown when the link is shared on WhatsApp or Facebook. Leave empty to use the first photo.',
+      },
+    },
+    {
+      name: 'noindex',
+      type: 'checkbox',
+      label: 'Hide from search engines',
+      admin: { description: 'Also leaves the page out of the sitemap.' },
+    },
+    {
+      name: 'canonicalUrl',
+      type: 'text',
+      label: 'Canonical URL',
+      validate: isUrlOrPath,
+      admin: {
+        description:
+          'Rarely needed: only when this content is a copy of another page. Leave empty to use this page’s own address.',
+      },
+    },
   ],
 }
 
@@ -162,3 +221,19 @@ export const wholeNumber = (value: number | null | undefined): true | string =>
   value == null || (Number.isInteger(value) && value >= 0)
     ? true
     : 'Enter a whole number (0 or more).'
+
+/**
+ * Adds "this address is reserved" to a slug field's own validation — for addresses a section of
+ * the site already uses (e.g. /places/temples, /news/bidar).
+ */
+export const reservedSlug = (field: Field, reserved: readonly string[]): Field => {
+  if (field.type !== 'text') return field
+  const base = field.validate as TextFieldSingleValidation | undefined
+  const validate: TextFieldSingleValidation = (value, args) =>
+    typeof value === 'string' && reserved.includes(value)
+      ? `"${value}" is used by a section of the website. Please choose another address (e.g. "${value}-news").`
+      : base
+        ? base(value, args)
+        : true
+  return { ...field, validate } as Field
+}

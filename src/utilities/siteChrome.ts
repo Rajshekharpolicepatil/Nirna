@@ -9,14 +9,23 @@ import { resolveLink } from '@/utilities/link'
 import { resolveImage } from '@/utilities/media'
 import { getFooter, getHeader, getSiteSettings } from '@/utilities/queries'
 
-type LinkRow = { link?: Partial<PayloadLinkType> | null }
+type LinkRow = { link?: Partial<PayloadLinkType> | null; children?: LinkRow[] | null }
 
 /** Links that can't be resolved (empty, or pointing at a draft) are dropped. */
 const toNavItems = (rows: LinkRow[] | null | undefined, locale: Locale): NavItem[] =>
-  (rows ?? []).flatMap(({ link }) => {
+  (rows ?? []).flatMap(({ link, children }) => {
     if (!link?.label) return []
     const href = resolveLink(link as PayloadLinkType, locale)
-    return href ? [{ href, label: link.label, newTab: Boolean(link.newTab) }] : []
+    if (!href) return []
+    const sub = toNavItems(children, locale)
+    return [
+      {
+        href,
+        label: link.label,
+        newTab: Boolean(link.newTab),
+        ...(sub.length ? { children: sub } : {}),
+      },
+    ]
   })
 
 /** Header, footer and logo for one language, all from the CMS. */

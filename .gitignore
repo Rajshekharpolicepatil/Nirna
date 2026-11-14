@@ -54,3 +54,5 @@ node_modules/
 /media
 src/payload-generated-schema.ts
 .neon
+.env*
+!.env.example

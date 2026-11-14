@@ -1,14 +1,22 @@
 import { AboutBlock } from './About/config'
+import { CategoryCardsBlock } from './CategoryCards/config'
+import { CategoryIntroBlock } from './CategoryIntro/config'
+import { CategoryMapBlock } from './CategoryMap/config'
 import { DevelopmentPreviewBlock } from './DevelopmentPreview/config'
 import { EducationHealthBlock } from './EducationHealth/config'
 import { ExplorePlacesBlock } from './ExplorePlaces/config'
+import { FeaturedPlacesBlock } from './FeaturedPlaces/config'
 import { HeroBlock } from './Hero/config'
 import { LatestNewsBlock } from './LatestNews/config'
 import { LocationCardBlock } from './LocationCard/config'
 import { MapPreviewBlock } from './MapPreview/config'
 import { MediaTextBlock } from './MediaText/config'
 import { PageHeroBlock } from './PageHero/config'
+import { PlaceDirectoryBlock } from './PlaceDirectory/config'
+import { SuggestBoxBlock } from './SuggestBox/config'
+import { NewsPortalBlock } from './NewsPortal/config'
 import { RichContentBlock } from './RichContent/config'
+import { UpcomingEventsBlock } from './UpcomingEvents/config'
 import { VillageIntroBlock } from './VillageIntro/config'
 import { VillageMapBlock } from './VillageMap/config'
 import { VillageStatsBlock } from './VillageStats/config'
@@ -30,4 +38,14 @@ export const pageBlocks = [
   LocationCardBlock,
   VillageMapBlock,
   RichContentBlock,
+  // Places section
+  CategoryIntroBlock,
+  CategoryCardsBlock,
+  FeaturedPlacesBlock,
+  PlaceDirectoryBlock,
+  CategoryMapBlock,
+  SuggestBoxBlock,
+  // News section
+  NewsPortalBlock,
+  UpcomingEventsBlock,
 ]

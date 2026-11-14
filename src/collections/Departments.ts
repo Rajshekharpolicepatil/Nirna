@@ -1,4 +1,5 @@
 import type { CollectionConfig } from 'payload'
+import { hiddenUnlessSuperAdmin } from '@/access/roles'
 
 import { activeOrSuperAdmin, superAdminOnly } from '@/access'
 import { revalidateHooks } from '@/hooks/revalidateSite'
@@ -8,6 +9,7 @@ export const Departments: CollectionConfig = {
   slug: 'departments',
   admin: {
     group: 'Village',
+    hidden: hiddenUnlessSuperAdmin,
     useAsTitle: 'name',
     defaultColumns: ['name', 'type', 'status'],
   },

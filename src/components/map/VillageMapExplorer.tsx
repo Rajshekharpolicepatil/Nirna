@@ -46,7 +46,7 @@ type Props = {
 export function VillageMapExplorer({ points, view, labels }: Props) {
   const [group, setGroup] = useState<MapGroup | 'all'>('all')
   const [query, setQuery] = useState('')
-  const [selectedId, setSelectedId] = useState<number | null>(null)
+  const [selectedId, setSelectedId] = useState<string | null>(null)
   const [fullMap, setFullMap] = useState(false)
 
   const visible = useMemo(() => {
@@ -63,6 +63,18 @@ export function VillageMapExplorer({ points, view, labels }: Props) {
     const c = Object.fromEntries(MAP_GROUP_KEYS.map((g) => [g, 0])) as Record<MapGroup, number>
     for (const p of points) c[p.group] += 1
     return c
+  }, [points])
+
+  // "View on map" links: /map?location=place-2 opens with that marker selected.
+  useEffect(() => {
+    const wanted = new URLSearchParams(window.location.search).get('location')
+    if (!wanted) return
+    const match = points.find((p) => p.id === wanted || p.ref === wanted)
+    if (!match) return
+    // Selecting on mount from the URL (client-only), not derivable during render.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setSelectedId(match.id)
+    document.getElementById('village-map-panel')?.scrollIntoView({ block: 'center' })
   }, [points])
 
   const closeFullMap = useCallback(() => setFullMap(false), [])
@@ -113,6 +125,7 @@ export function VillageMapExplorer({ points, view, labels }: Props) {
           ? 'fixed inset-0 z-50 bg-surface'
           : 'relative h-[26rem] overflow-hidden rounded-2xl border border-border shadow-(--shadow-card) sm:h-[32rem] lg:h-[34rem]'
       }
+      id="village-map-panel"
       role={fullMap ? 'dialog' : undefined}
       aria-modal={fullMap || undefined}
       aria-label={fullMap ? labels.mapAriaLabel : undefined}

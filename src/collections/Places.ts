@@ -1,9 +1,45 @@
-import type { CollectionConfig } from 'payload'
+import type { CollectionConfig, Field } from 'payload'
+import { hiddenUnlessSuperAdmin } from '@/access/roles'
 
 import { publishedOrSuperAdmin, superAdminOnly } from '@/access'
-import { coordinateFields, seoFields, slugField, verificationFields } from '@/fields'
+import { coordinateFields, reservedSlug, seoFields, slugField, verificationFields } from '@/fields'
 import { revalidateHooks } from '@/hooks/revalidateSite'
 import { previewAdmin } from '@/utilities/generatePreviewPath'
+
+/**
+ * Landmarks etc. live at /places/<slug>, so a Place may not take the address of a section page
+ * there (e.g. /places/temples). Keep in sync with the routes under app/[locale]/places/.
+ */
+const RESERVED_PLACE_SLUGS = ['temples']
+
+export const placeCategories = [
+  { label: 'Temple', value: 'temple' },
+  { label: 'Historical place', value: 'historical' },
+  { label: 'Landmark', value: 'landmark' },
+  { label: 'Public place', value: 'public' },
+]
+
+/**
+ * A rich-text section that is shown on the public page ONLY when its "verified" box is ticked
+ * in that language
+ * (history, significance and festivals must never be guessed — requirements §5.5).
+ */
+const verifiedSection = (name: string, label: string): Field => ({
+  type: 'collapsible',
+  label,
+  admin: { initCollapsed: true },
+  fields: [
+    { name, type: 'richText', localized: true, label },
+    {
+      name: `${name}Verified`,
+      type: 'checkbox',
+      // Per language: verifying the Kannada text must not publish an unchecked English one.
+      localized: true,
+      defaultValue: false,
+      label: `${label}: verified (show on the website)`,
+    },
+  ],
+})
 
 /** Temples, historical places and landmarks (requirements §11.5). */
 export const Places: CollectionConfig = {
@@ -11,6 +47,7 @@ export const Places: CollectionConfig = {
   admin: {
     ...previewAdmin('places'),
     group: 'Village',
+    hidden: hiddenUnlessSuperAdmin,
     useAsTitle: 'name',
     defaultColumns: ['name', 'category', 'featured', 'verificationStatus', '_status'],
   },
@@ -30,17 +67,12 @@ export const Places: CollectionConfig = {
       localized: true,
       admin: { description: 'Confirm the official spelling in each language before publishing.' },
     },
-    slugField('name'),
+    reservedSlug(slugField('name'), RESERVED_PLACE_SLUGS),
     {
       name: 'category',
       type: 'select',
       required: true,
-      options: [
-        { label: 'Temple', value: 'temple' },
-        { label: 'Historical place', value: 'historical' },
-        { label: 'Landmark', value: 'landmark' },
-        { label: 'Public place', value: 'public' },
-      ],
+      options: placeCategories,
       admin: { position: 'sidebar' },
     },
     {
@@ -49,6 +81,28 @@ export const Places: CollectionConfig = {
       defaultValue: false,
       label: 'Show on homepage (Explore Nirna)',
       admin: { position: 'sidebar' },
+    },
+    {
+      name: 'featuredOnOverview',
+      type: 'checkbox',
+      defaultValue: false,
+      label: 'Feature on the Places overview',
+      admin: {
+        position: 'sidebar',
+        description: 'Shown under "Featured Places" on /places once the entry is verified.',
+      },
+    },
+    {
+      name: 'major',
+      type: 'checkbox',
+      defaultValue: false,
+      label: 'Major temple',
+      admin: {
+        position: 'sidebar',
+        description:
+          'Tick only when the temple is reliably classified as major. The "Major / Other" filters appear once one temple is ticked.',
+        condition: (data) => data?.category === 'temple',
+      },
     },
     {
       name: 'sortOrder',
@@ -71,9 +125,44 @@ export const Places: CollectionConfig = {
       hasMany: true,
       admin: { description: 'Use genuine Nirna photographs only.' },
     },
+    verifiedSection('history', 'History'),
+    verifiedSection('significance', 'Religious / cultural significance'),
+    verifiedSection('festivals', 'Festivals'),
+    {
+      name: 'locality',
+      type: 'text',
+      localized: true,
+      admin: {
+        description: 'Area of the village (used by the "By location" filter), e.g. "Main Road".',
+      },
+    },
     { name: 'address', type: 'textarea', localized: true },
+    {
+      name: 'contact',
+      type: 'group',
+      label: 'Public contact (verified only)',
+      admin: { description: 'Only contact details the temple / owner has agreed to publish.' },
+      fields: [
+        {
+          type: 'row',
+          fields: [
+            { name: 'phone', type: 'text', admin: { width: '50%' } },
+            { name: 'email', type: 'email', admin: { width: '50%' } },
+          ],
+        },
+      ],
+    },
     coordinateFields(),
     verificationFields,
+    {
+      name: 'lastReviewed',
+      type: 'date',
+      admin: {
+        position: 'sidebar',
+        date: { pickerAppearance: 'dayOnly' },
+        description: 'When this entry was last checked for accuracy.',
+      },
+    },
     seoFields,
   ],
 }

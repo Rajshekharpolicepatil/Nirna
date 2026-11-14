@@ -1,4 +1,7 @@
 import { expect, test } from '@playwright/test'
+import { getPayload } from 'payload'
+
+import config from '../../src/payload.config.js'
 
 test.describe('Locale routing', () => {
   test('root redirects to the Kannada homepage', async ({ page }) => {
@@ -72,7 +75,7 @@ test.describe('Homepage', () => {
     )
     await expect(page.getByRole('link', { name: 'ಬಸವೇಶ್ವರ ದೇವಸ್ಥಾನ' })).toHaveAttribute(
       'href',
-      '/kn/places/basaweshwara-temple',
+      '/kn/places/temples/basaweshwara-temple',
     )
   })
 
@@ -91,7 +94,7 @@ test.describe('Homepage', () => {
     )
     await expect(main.getByRole('link', { name: 'Hanuman Temple' })).toHaveAttribute(
       'href',
-      '/en/places/hanuman-temple',
+      '/en/places/temples/hanuman-temple',
     )
   })
 
@@ -103,8 +106,25 @@ test.describe('Homepage', () => {
     await expect(page.locator('main img')).toHaveCount(0)
     expect(await page.locator('[data-placeholder-image]').count()).toBeGreaterThanOrEqual(6)
     await expect(page.getByText('Locations will be added after verification')).toBeVisible()
+    // News: either the honest empty message, or only REAL published articles (other test files
+    // may publish sample articles in the shared test database while this runs).
     const news = page.getByRole('region', { name: 'Latest News & Announcements' })
-    await expect(news.getByText('No announcements yet.', { exact: false })).toBeVisible()
+    const shown = (await news.getByRole('link').allTextContents()).map((t) => t.trim()).filter(Boolean)
+    const payload = await getPayload({ config })
+    const published = await payload.find({
+      collection: 'news',
+      where: { status: { equals: 'published' } },
+      locale: 'en',
+      limit: 200,
+      depth: 0,
+      select: { title: true },
+    })
+    const titles = new Set(published.docs.map((d) => d.title))
+    const articleLinks = shown.filter((t) => titles.has(t))
+    if (articleLinks.length === 0) {
+      await expect(news.getByText('No announcements yet.', { exact: false })).toBeVisible()
+    }
+    for (const t of articleLinks) expect(titles.has(t)).toBe(true)
   })
 
   test('footer content comes from the CMS', async ({ page }) => {

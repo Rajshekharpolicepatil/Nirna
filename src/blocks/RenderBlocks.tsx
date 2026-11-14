@@ -4,17 +4,25 @@ import { Container } from '@/components/shared/Container'
 import type { Page } from '@/payload-types'
 
 import { AboutBlockComponent } from './About/Component'
+import { CategoryCardsBlockComponent } from './CategoryCards/Component'
+import { CategoryIntroBlockComponent } from './CategoryIntro/Component'
+import { CategoryMapBlockComponent } from './CategoryMap/Component'
 import { DevelopmentPreviewBlockComponent } from './DevelopmentPreview/Component'
 import { EducationHealthBlockComponent } from './EducationHealth/Component'
 import { ExplorePlacesBlockComponent } from './ExplorePlaces/Component'
+import { FeaturedPlacesBlockComponent } from './FeaturedPlaces/Component'
 import { HeroBlockComponent } from './Hero/Component'
 import { LatestNewsBlockComponent } from './LatestNews/Component'
 import { LocationCardBlockComponent } from './LocationCard/Component'
 import { MapPreviewBlockComponent } from './MapPreview/Component'
 import { MediaTextBlockComponent } from './MediaText/Component'
 import { PageHeroBlockComponent } from './PageHero/Component'
+import { PlaceDirectoryBlockComponent } from './PlaceDirectory/Component'
+import { SuggestBoxBlockComponent } from './SuggestBox/Component'
+import { NewsPortalBlockComponent } from './NewsPortal/Component'
 import { RichContentBlockComponent } from './RichContent/Component'
 import type { BlockContext } from './shared'
+import { UpcomingEventsBlockComponent } from './UpcomingEvents/Component'
 import { VillageIntroBlockComponent } from './VillageIntro/Component'
 import { VillageMapBlockComponent } from './VillageMap/Component'
 import { VillageStatsBlockComponent } from './VillageStats/Component'
@@ -64,6 +72,22 @@ function renderBlock(block: LayoutBlock, ctx: BlockContext): ReactNode {
       return <LocationCardBlockComponent block={block} {...ctx} />
     case 'villageMap':
       return <VillageMapBlockComponent block={block} {...ctx} />
+    case 'categoryIntro':
+      return <CategoryIntroBlockComponent block={block} {...ctx} />
+    case 'categoryCards':
+      return <CategoryCardsBlockComponent block={block} {...ctx} />
+    case 'featuredPlaces':
+      return <FeaturedPlacesBlockComponent block={block} {...ctx} />
+    case 'placeDirectory':
+      return <PlaceDirectoryBlockComponent block={block} {...ctx} />
+    case 'suggestBox':
+      return <SuggestBoxBlockComponent block={block} {...ctx} />
+    case 'newsPortal':
+      return <NewsPortalBlockComponent block={block} {...ctx} />
+    case 'upcomingEvents':
+      return <UpcomingEventsBlockComponent block={block} {...ctx} />
+    case 'categoryMap':
+      return <CategoryMapBlockComponent block={block} {...ctx} />
     default: {
       const unknown: never = block
       return unknown

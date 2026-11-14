@@ -8,6 +8,11 @@ import { resolveLink } from '@/utilities/link'
 export type BlockContext = {
   locale: Locale
   t: Dictionary
+  /** Route-specific state for blocks that need it (e.g. the News portal's location and search). */
+  view?: {
+    newsLocation?: 'nirna' | 'bidar' | 'karnataka' | 'india'
+    query?: Record<string, string | undefined>
+  }
 }
 
 /** Shape of any `link()` field value as Payload generates it (all parts optional / nullable). */

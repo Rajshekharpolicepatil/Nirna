@@ -11,14 +11,18 @@ export async function LatestNewsBlockComponent({
 }: { block: LatestNewsBlockProps } & BlockContext) {
   const news = await getLatestNews(locale, block.limit ?? 3)
   // An item without a title in this language is not shown (no silent fallback).
-  const items = news
-    .filter((item) => item.title)
-    .map((item) => ({
-      href: docPath('news', item.slug, locale),
-      title: item.title,
-      date: item.publishedDate ? formatDate(item.publishedDate, locale) : undefined,
-      dateTime: item.publishedDate ?? undefined,
-    }))
+  const items = news.flatMap((item) =>
+    item.title
+      ? [
+          {
+            href: docPath('news', item.slug, locale),
+            title: item.title,
+            date: item.publishedAt ? formatDate(item.publishedAt, locale) : undefined,
+            dateTime: item.publishedAt ?? undefined,
+          },
+        ]
+      : [],
+  )
 
   return (
     <NewsCard

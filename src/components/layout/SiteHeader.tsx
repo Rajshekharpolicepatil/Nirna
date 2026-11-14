@@ -25,7 +25,12 @@ export function SiteHeader({
       <div className="relative mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:h-[4.5rem] sm:px-6 lg:px-8">
         <Logo href={`/${locale}`} data={logo} />
 
-        {items.length > 0 && <MainNav items={items} label={t.nav.label} homeHref={`/${locale}`} />}
+        {items.length > 0 && <MainNav
+            items={items}
+            label={t.nav.label}
+            submenuLabel={t.nav.submenu}
+            homeHref={`/${locale}`}
+          />}
 
         <div className="flex items-center gap-1 sm:gap-2">
           <LanguageSwitcher current={locale} label={t.languageSwitcherLabel} />

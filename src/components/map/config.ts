@@ -32,10 +32,28 @@ export const DISTRICT_OVERVIEW = { center: [17.9104, 77.5199] as [number, number
 /** Filter groups shown on the map page, and the Map Location categories each one covers. */
 export const MAP_GROUPS = {
   temples: { color: '#e08a1e', categories: ['temple'] },
-  education: { color: '#1f6fc4', categories: ['school', 'college'] },
-  healthcare: { color: '#d93a3a', categories: ['hospital'] },
-  public: { color: '#1f7a4d', categories: ['bank', 'bus-stop', 'public-facility'] },
-  other: { color: '#7b4fd0', categories: ['landmark'] },
+  education: {
+    color: '#1f6fc4',
+    categories: ['school', 'college', 'government-school', 'private-school'],
+  },
+  healthcare: {
+    color: '#d93a3a',
+    categories: ['hospital', 'government-hospital', 'private-hospital', 'clinic'],
+  },
+  // Facility "public-facility" and Place "public" (public place) belong together.
+  public: {
+    color: '#1f7a4d',
+    categories: [
+      'bank',
+      'bus-stop',
+      'public-facility',
+      'government-office',
+      'other-service',
+      'public',
+    ],
+  },
+  // Map Location "landmark" and Place "historical"
+  other: { color: '#7b4fd0', categories: ['landmark', 'historical'] },
 } as const
 
 export type MapGroup = keyof typeof MAP_GROUPS
@@ -63,7 +81,8 @@ export const MAP_GROUP_ICONS: Record<MapGroup, string> = {
 
 /** One marker as the map receives it from the server. */
 export type MapPoint = {
-  id: number
+  /** Unique across sources, e.g. "place-2", "facility-5", "location-1". */
+  id: string
   name: string
   group: MapGroup
   description?: string
@@ -71,4 +90,19 @@ export type MapPoint = {
   lng: number
   href?: string
   image?: { src: string; alt: string }
+  /**
+   * The Place / Facility this marker stands for ("place-2", "facility-5"), also when a linked
+   * Map Location draws it — used by "View on map" links (`/map?location=place-2`).
+   */
+  ref?: string
+}
+
+/** Straight-line distance in kilometres between two [lat, lng] points (haversine). */
+export function distanceKm(a: [number, number], b: [number, number]): number {
+  const rad = (d: number) => (d * Math.PI) / 180
+  const dLat = rad(b[0] - a[0])
+  const dLng = rad(b[1] - a[1])
+  const h =
+    Math.sin(dLat / 2) ** 2 + Math.cos(rad(a[0])) * Math.cos(rad(b[0])) * Math.sin(dLng / 2) ** 2
+  return 2 * 6371 * Math.asin(Math.sqrt(h))
 }

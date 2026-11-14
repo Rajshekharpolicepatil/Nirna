@@ -15,6 +15,8 @@ const nextConfig: NextConfig = {
         pathname: '/api/media/file/**',
       },
     ],
+    // Photos stored in Vercel Blob (public store) are served from this domain.
+    remotePatterns: [{ protocol: 'https', hostname: '*.public.blob.vercel-storage.com' }],
   },
   webpack: (webpackConfig) => {
     webpackConfig.resolve.extensionAlias = {
@@ -24,6 +26,16 @@ const nextConfig: NextConfig = {
     }
 
     return webpackConfig
+  },
+  // The reporter screens live inside the admin panel (Payload's editor, media upload and both
+  // languages); these short addresses forward there. Runs before the language proxy.
+  async redirects() {
+    return [
+      { source: '/reporter', destination: '/admin/reporter', permanent: false },
+      { source: '/reporter/dashboard', destination: '/admin/reporter', permanent: false },
+      { source: '/reporter/news/create', destination: '/admin/collections/news/create', permanent: false },
+      { source: '/reporter/news/:id(\\d+)/edit', destination: '/admin/collections/news/:id', permanent: false },
+    ]
   },
   turbopack: {
     root: path.resolve(dirname),

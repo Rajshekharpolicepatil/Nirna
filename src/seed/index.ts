@@ -97,6 +97,7 @@ export async function seedInitialContent(
     })
     log('✓ Header menu')
   } else log('• Header menu already filled — skipped')
+  await seedNavChildren(payload, context, log)
 
   // --- Footer ----------------------------------------------------------------------------
   const footer = await payload.findGlobal({ slug: 'footer', locale: 'kn' })
@@ -168,6 +169,15 @@ export async function seedInitialContent(
     log(`✓ Place: ${name.en}`)
   }
 
+  // --- External news sources (disabled until the Super Admin enables them) ----------------
+  const existingSources = await payload.count({ collection: 'news-sources' })
+  if (existingSources.totalDocs === 0) {
+    for (const source of content.newsSources) {
+      await payload.create({ collection: 'news-sources', context, data: source })
+    }
+    log(`✓ ${content.newsSources.length} news sources (disabled)`)
+  } else log('• News sources already exist — skipped')
+
   // --- Complaint categories ---------------------------------------------------------------
   const categories = await payload.count({ collection: 'complaint-categories' })
   if (categories.totalDocs === 0) {
@@ -189,8 +199,8 @@ export async function seedInitialContent(
     log(`✓ ${content.complaintCategories.length} complaint categories`)
   } else log('• Complaint categories already exist — skipped')
 
-  // --- Pages (homepage, About, Village Map) ------------------------------------------------
-  for (const page of [content.homePage, content.aboutPage, content.mapPage]) {
+  // --- Pages (homepage, About, Village Map, Places) ------------------------------------------------
+  for (const page of [content.homePage, content.aboutPage, content.mapPage, content.placesPage, content.templesPage, content.educationPage, content.healthcarePage, content.facilitiesPage, content.newsPage]) {
     await seedPage(payload, page, { force: force && page.slug === 'home', context, log })
   }
 }
@@ -204,6 +214,21 @@ type SeedPage = {
     localized?: Partial<Record<string, content.L>>
     cta?: Link
     viewAll?: Link
+    /** Other `link()` fields by name (e.g. `breadcrumbParent`). */
+    links?: Record<string, Link>
+    /** Group fields of localized text (e.g. `detail`). */
+    groups?: Record<string, Partial<Record<string, content.L>>>
+    /** Array fields (e.g. `cards`): one entry per row, same shape as a block. */
+    rows?: Partial<
+      Record<
+        string,
+        readonly {
+          shared?: Record<string, unknown>
+          localized?: Partial<Record<string, content.L>>
+          cta?: Link
+        }[]
+      >
+    >
   }[]
 }
 
@@ -237,6 +262,20 @@ async function seedPage(
       }
       if (block.cta) out.cta = linkValue(block.cta, locale)
       if (block.viewAll) out.viewAll = linkValue(block.viewAll, locale)
+      for (const [field, link] of Object.entries(block.links ?? {})) {
+        out[field] = linkValue(link, locale)
+      }
+      for (const [field, group] of Object.entries(block.groups ?? {})) {
+        out[field] = pick(group, locale)
+      }
+      for (const [field, rows] of Object.entries(block.rows ?? {})) {
+        if (!rows) continue
+        out[field] = rows.map((row) => ({
+          ...(row.shared ?? {}),
+          ...pick(row.localized, locale),
+          ...(row.cta ? { cta: linkValue(row.cta, locale) } : {}),
+        }))
+      }
       return out
     })
 
@@ -266,4 +305,67 @@ async function seedPage(
     data: { title: page.title.en, layout: withIds(layout('en'), saved.layout) } as never,
   })
   log(`✓ Page "${page.title.en}" (${page.blocks.length} blocks)`)
+}
+
+/** Add the submenu rows (e.g. under Places) to an existing header, only where none exist yet. */
+async function seedNavChildren(
+  payload: Payload,
+  context: Record<string, unknown>,
+  log: (m: string) => void,
+) {
+  const kn = await payload.findGlobal({ slug: 'header', locale: 'kn', depth: 0 })
+  const items = kn.navItems ?? []
+
+  // A menu item may be a custom URL ("/places") or an internal link to the Places page.
+  const pageIds = items.flatMap((item) =>
+    item.link?.type === 'reference' && item.link.reference?.relationTo === 'pages'
+      ? [item.link.reference.value as number]
+      : [],
+  )
+  const pages = pageIds.length
+    ? await payload.find({
+        collection: 'pages',
+        where: { id: { in: pageIds } },
+        depth: 0,
+        limit: pageIds.length,
+        select: { slug: true },
+      })
+    : { docs: [] }
+  const slugById = new Map(pages.docs.map((p) => [p.id, p.slug]))
+  const pathOf = (item: (typeof items)[number]) =>
+    item.link?.type === 'reference' && item.link.reference?.relationTo === 'pages'
+      ? `/${slugById.get(item.link.reference.value as number) ?? ''}`
+      : (item.link?.url ?? '')
+
+  const wanted = Object.keys(content.navChildren)
+  const targets = items.filter((item) => content.navChildren[pathOf(item)])
+  const missing = wanted.filter((path) => !targets.some((t) => pathOf(t) === path))
+  for (const path of missing) {
+    log(`• Header submenu: no "${path}" menu item found — add the submenu in Header if needed`)
+  }
+  const toFill = targets.filter((item) => !item.children?.length)
+  if (!toFill.length) return
+
+  const children = (path: string, locale: Locale) =>
+    content.navChildren[path]!.map((link) => ({ link: linkValue(link, locale) }))
+  const withChildren = (list: typeof items, locale: Locale) =>
+    list.map((item) => {
+      const target = toFill.find((t) => t.id === item.id)
+      return target ? { ...item, children: children(pathOf(target), locale) } : item
+    })
+
+  const savedKn = await payload.updateGlobal({
+    slug: 'header',
+    locale: 'kn',
+    context,
+    data: { navItems: withChildren(items, 'kn') },
+  })
+  const en = await payload.findGlobal({ slug: 'header', locale: 'en', depth: 0 })
+  await payload.updateGlobal({
+    slug: 'header',
+    locale: 'en',
+    context,
+    data: { navItems: withIds(withChildren(en.navItems ?? [], 'en'), savedKn.navItems) },
+  })
+  log(`✓ Header submenu (${toFill.map(pathOf).join(', ')})`)
 }

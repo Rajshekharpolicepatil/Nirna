@@ -1,4 +1,5 @@
 import type { CollectionConfig } from 'payload'
+import { hiddenUnlessSuperAdmin } from '@/access/roles'
 
 import { publishedOrSuperAdmin, superAdminOnly } from '@/access'
 import { coordinateFields, seoFields, slugField, verificationFields } from '@/fields'
@@ -15,6 +16,8 @@ export const facilityCategories = [
   { label: 'Bank', value: 'bank' },
   { label: 'Bus stop', value: 'bus-stop' },
   { label: 'Public facility', value: 'public-facility' },
+  { label: 'Government office', value: 'government-office' },
+  { label: 'Other important service', value: 'other-service' },
 ]
 
 /** Schools, hospitals, banks, bus stop and other public facilities (requirements §11.4). */
@@ -23,6 +26,7 @@ export const Facilities: CollectionConfig = {
   admin: {
     ...previewAdmin('facilities'),
     group: 'Village',
+    hidden: hiddenUnlessSuperAdmin,
     useAsTitle: 'name',
     defaultColumns: ['name', 'category', 'verificationStatus', '_status'],
   },
@@ -50,6 +54,16 @@ export const Facilities: CollectionConfig = {
       relationTo: 'departments',
       admin: { position: 'sidebar' },
     },
+    {
+      name: 'featured',
+      type: 'checkbox',
+      defaultValue: false,
+      label: 'Feature on the Places overview',
+      admin: {
+        position: 'sidebar',
+        description: 'Shown under "Featured Places" on /places once the entry is verified.',
+      },
+    },
     { name: 'summary', type: 'textarea', localized: true, maxLength: 240 },
     { name: 'description', type: 'richText', localized: true },
     {
@@ -57,6 +71,24 @@ export const Facilities: CollectionConfig = {
       type: 'textarea',
       localized: true,
       admin: { description: 'Verified services only (e.g. classes offered, OPD, emergency).' },
+    },
+    {
+      name: 'programmes',
+      type: 'array',
+      label: 'Levels / programmes',
+      labels: { singular: 'Level or programme', plural: 'Levels / programmes' },
+      admin: {
+        description: 'Verified only, e.g. "Classes 1–7", "PUC Science". Shown as a list.',
+        condition: (data) =>
+          ['government-school', 'private-school', 'college'].includes(data?.category),
+      },
+      fields: [{ name: 'label', type: 'text', localized: true }],
+    },
+    {
+      name: 'locality',
+      type: 'text',
+      localized: true,
+      admin: { description: 'Area of the village (used by the "By location" filter).' },
     },
     { name: 'address', type: 'textarea', localized: true },
     {
@@ -76,6 +108,15 @@ export const Facilities: CollectionConfig = {
     { name: 'images', type: 'upload', relationTo: 'media', hasMany: true },
     coordinateFields(),
     verificationFields,
+    {
+      name: 'lastReviewed',
+      type: 'date',
+      admin: {
+        position: 'sidebar',
+        date: { pickerAppearance: 'dayOnly' },
+        description: 'When this entry was last checked for accuracy.',
+      },
+    },
     seoFields,
   ],
 }

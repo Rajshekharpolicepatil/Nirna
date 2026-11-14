@@ -21,14 +21,19 @@ export const generatePreviewPath = ({
   collection,
   slug,
   locale,
+  category,
 }: {
   collection: LinkableCollection
   slug: unknown
   locale: unknown
+  /** Places / Facilities: decides the section (e.g. /places/temples, /education). */
+  category?: unknown
 }): string | null => {
   if (typeof slug !== 'string' || !slug) return null
   const language: Locale = isLocale(locale) ? locale : defaultLocale
-  return previewUrl(docPath(collection, slug, language))
+  return previewUrl(
+    docPath(collection, slug, language, typeof category === 'string' ? category : undefined),
+  )
 }
 
 /**
@@ -48,8 +53,18 @@ export const previewAdmin = (
       { label: 'Desktop', name: 'desktop', width: 1440, height: 900 },
     ],
     url: ({ data, locale, req }) =>
-      generatePreviewPath({ collection, slug: data?.slug, locale: locale?.code ?? req.locale }),
+      generatePreviewPath({
+        collection,
+        slug: data?.slug,
+        category: data?.category,
+        locale: locale?.code ?? req.locale,
+      }),
   },
   preview: (data, { locale, req }) =>
-    generatePreviewPath({ collection, slug: data?.slug, locale: locale || req.locale }),
+    generatePreviewPath({
+      collection,
+      slug: data?.slug,
+      category: data?.category,
+      locale: locale || req.locale,
+    }),
 })

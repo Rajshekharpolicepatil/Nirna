@@ -3,6 +3,9 @@ import * as migration_20261110_105849_content_collections from './20261110_10584
 import * as migration_20261110_105901_localize_media_alt from './20261110_105901_localize_media_alt';
 import * as migration_20261110_115137_pages_and_website_globals from './20261110_115137_pages_and_website_globals';
 import * as migration_20261110_125047_about_and_map_pages from './20261110_125047_about_and_map_pages';
+import * as migration_20261112_044930_media_blob_storage from './20261112_044930_media_blob_storage';
+import * as migration_20261113_134558_seo_fields from './20261113_134558_seo_fields';
+import * as migration_20261114_163328_places_and_news from './20261114_163328_places_and_news';
 
 export const migrations = [
   {
@@ -28,6 +31,21 @@ export const migrations = [
   {
     up: migration_20261110_125047_about_and_map_pages.up,
     down: migration_20261110_125047_about_and_map_pages.down,
-    name: '20261110_125047_about_and_map_pages'
+    name: '20261110_125047_about_and_map_pages',
+  },
+  {
+    up: migration_20261112_044930_media_blob_storage.up,
+    down: migration_20261112_044930_media_blob_storage.down,
+    name: '20261112_044930_media_blob_storage',
+  },
+  {
+    up: migration_20261113_134558_seo_fields.up,
+    down: migration_20261113_134558_seo_fields.down,
+    name: '20261113_134558_seo_fields',
+  },
+  {
+    up: migration_20261114_163328_places_and_news.up,
+    down: migration_20261114_163328_places_and_news.down,
+    name: '20261114_163328_places_and_news'
   },
 ];

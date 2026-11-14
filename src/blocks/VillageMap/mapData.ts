@@ -1,11 +1,16 @@
 import 'server-only'
 
-import { DISTRICT_OVERVIEW, groupForCategory, type MapPoint } from '@/components/map/config'
+import { DISTRICT_OVERVIEW, type MapPoint } from '@/components/map/config'
 import type { Locale } from '@/i18n/config'
-import type { Facility, Place, VillageProfile } from '@/payload-types'
-import { resolveImage } from '@/utilities/media'
-import { getMapLocations } from '@/utilities/queries'
-import { docPath } from '@/utilities/routes'
+import type { VillageProfile } from '@/payload-types'
+import {
+  getMapLocations,
+  getMapPointRefs,
+  getVerifiedFacilities,
+  getVerifiedPlaces,
+} from '@/utilities/queries'
+
+import { mergeMapPoints } from './mergeMapPoints'
 
 /** Map view: the verified village centre, otherwise the Bidar district overview. */
 export function mapView(profile: VillageProfile) {
@@ -17,37 +22,23 @@ export function mapView(profile: VillageProfile) {
   return { ...DISTRICT_OVERVIEW, verified: false }
 }
 
-/** Published (therefore verified) map locations → markers, linked to their Place/Facility page. */
+/** Every marker for the village map (published items with verified coordinates only). */
 export async function getMapPoints(locale: Locale): Promise<MapPoint[]> {
-  const docs = await getMapLocations(locale)
-  return docs.flatMap((doc) => {
-    // Never show unverified coordinates, even if validation were ever bypassed.
-    if (!doc.coordinatesVerified || doc.latitude == null || doc.longitude == null || !doc.name) {
-      return []
-    }
-    const place = typeof doc.place === 'object' ? (doc.place as Place | null) : null
-    const facility = typeof doc.facility === 'object' ? (doc.facility as Facility | null) : null
-    const linked = place ?? facility
-    const href =
-      place?._status === 'published' && place.slug
-        ? docPath('places', place.slug, locale)
-        : facility?._status === 'published' && facility.slug
-          ? docPath('facilities', facility.slug, locale)
-          : undefined
-    const photo = resolveImage(linked?.images?.[0], 'thumbnail')
-    return [
-      {
-        id: doc.id,
-        name: doc.name,
-        group: groupForCategory(doc.category),
-        description: doc.description ?? linked?.summary ?? undefined,
-        lat: doc.latitude,
-        lng: doc.longitude,
-        href,
-        image: photo ? { src: photo.src, alt: photo.alt } : undefined,
-      },
-    ]
-  })
+  const [locations, places, facilities] = await Promise.all([
+    getMapLocations(locale),
+    getVerifiedPlaces(locale),
+    getVerifiedFacilities(locale),
+  ])
+  return mergeMapPoints(locations, places, facilities, locale)
+}
+
+/**
+ * Number of markers, for the homepage card: same rules, but lightweight queries (depth 0, only
+ * the fields the merge needs) instead of loading every document with its photos.
+ */
+export async function countMapPoints(locale: Locale): Promise<number> {
+  const { locations, places, facilities } = await getMapPointRefs(locale)
+  return mergeMapPoints(locations, places, facilities, locale).length
 }
 
 /** "17.4375° N, 77.4986° E" style text, only for a verified centre. */

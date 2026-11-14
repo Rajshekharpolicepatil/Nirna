@@ -1,6 +1,6 @@
 import type { PayloadLinkType } from '@/components/Link'
 import { getLocaleFromPathname, type Locale } from '@/i18n/config'
-import { docPath } from '@/utilities/routes'
+import { categoryOf, docPath } from '@/utilities/routes'
 
 type ResolvableLink = Pick<PayloadLinkType, 'reference' | 'type' | 'url'>
 
@@ -16,7 +16,7 @@ export const resolveLink = (
   if (link.type === 'reference' && link.reference && typeof value === 'object' && value?.slug) {
     // An unpublished target would 404.
     if ('_status' in value && value._status === 'draft') return undefined
-    return docPath(link.reference.relationTo, value.slug, locale)
+    return docPath(link.reference.relationTo, value.slug, locale, categoryOf(value))
   }
 
   return localizeUrl(link.url, locale)

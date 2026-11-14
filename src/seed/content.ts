@@ -377,3 +377,882 @@ export const mapPage = {
     },
   ],
 }
+
+/** Header submenu rows, added under the matching top-level item when it has none yet. */
+export const navChildren: Record<string, ReturnType<typeof customLink>[]> = {
+  '/places': [
+    customLink('/places/temples', { kn: 'ದೇವಾಲಯಗಳು', en: 'Temples' }),
+    customLink('/education', { kn: 'ಶಿಕ್ಷಣ', en: 'Education' }),
+    customLink('/healthcare', { kn: 'ಆರೋಗ್ಯ', en: 'Healthcare' }),
+    customLink('/facilities', { kn: 'ಇತರ ಸೌಲಭ್ಯಗಳು', en: 'Other Facilities' }),
+  ],
+}
+
+const categoryLabels = {
+  templesLabel: { kn: 'ದೇವಾಲಯಗಳು', en: 'Temples' },
+  educationLabel: { kn: 'ಶಿಕ್ಷಣ', en: 'Education' },
+  healthcareLabel: { kn: 'ಆರೋಗ್ಯ', en: 'Healthcare' },
+  publicLabel: { kn: 'ಸಾರ್ವಜನಿಕ ಸೌಲಭ್ಯಗಳು', en: 'Public Facilities' },
+  otherLabel: { kn: 'ಇತರ ಸ್ಥಳಗಳು', en: 'Other Places' },
+}
+
+const nearMeLabels = {
+  nearMeLabel: { kn: 'ನನ್ನ ಹತ್ತಿರ', en: 'Near Me' },
+  youAreHereLabel: { kn: 'ನೀವು ಇಲ್ಲಿದ್ದೀರಿ', en: 'You are here' },
+  nearMeNote: {
+    kn: 'ನಿಮ್ಮ ಸ್ಥಳವನ್ನು ನಿಮ್ಮ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಮಾತ್ರ ಬಳಸಲಾಗುತ್ತದೆ; ಅದನ್ನು ಉಳಿಸಲಾಗುವುದಿಲ್ಲ.',
+    en: 'Your location is used only in your browser and is never saved.',
+  },
+  nearMeErrorText: {
+    kn: 'ನಿಮ್ಮ ಸ್ಥಳ ಲಭ್ಯವಿಲ್ಲ. ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಸ್ಥಳದ ಅನುಮತಿಯನ್ನು ಪರಿಶೀಲಿಸಿ.',
+    en: 'Your location is not available. Please check location permission in your browser.',
+  },
+}
+
+const viewOnMapLabel = { kn: 'ಗ್ರಾಮ ನಕ್ಷೆಯಲ್ಲಿ ನೋಡಿ', en: 'View on Village Map' }
+
+/** Shared form wording for the "Suggest …" boxes. */
+const suggestFormLabels = {
+  kindLabel: { kn: 'ನೀವು ಏನು ಕಳುಹಿಸುತ್ತಿದ್ದೀರಿ?', en: 'What are you sending?' },
+  kindNewLabel: { kn: 'ಪಟ್ಟಿಯಲ್ಲಿಲ್ಲದ ಸ್ಥಳ', en: 'A missing place' },
+  kindCorrectionLabel: { kn: 'ತಿದ್ದುಪಡಿ / ಹೊಸ ಮಾಹಿತಿ', en: 'A correction or update' },
+  placeNameLabel: { kn: 'ಸ್ಥಳದ ಹೆಸರು', en: 'Name of the place' },
+  locationLabel: { kn: 'ಸ್ಥಳ / ಪ್ರದೇಶ', en: 'Location / area' },
+  detailsLabel: { kn: 'ವಿವರಗಳು', en: 'Details' },
+  detailsHelp: {
+    kn: 'ನಿಮಗೆ ಖಚಿತವಾಗಿ ತಿಳಿದಿರುವುದನ್ನು ಮಾತ್ರ ಬರೆಯಿರಿ. ನಾವು ಪ್ರಕಟಿಸುವ ಮೊದಲು ಪರಿಶೀಲಿಸುತ್ತೇವೆ.',
+    en: 'Please write only what you know for sure. We check everything before publishing.',
+  },
+  submitterNameLabel: { kn: 'ನಿಮ್ಮ ಹೆಸರು', en: 'Your name' },
+  contactLabel: { kn: 'ದೂರವಾಣಿ ಅಥವಾ ಇಮೇಲ್', en: 'Phone or email' },
+  optionalLabel: { kn: '(ಐಚ್ಛಿಕ)', en: '(optional)' },
+  submitLabel: { kn: 'ಕಳುಹಿಸಿ', en: 'Send Suggestion' },
+  sendingLabel: { kn: 'ಕಳುಹಿಸಲಾಗುತ್ತಿದೆ…', en: 'Sending…' },
+  privacyNote: {
+    kn: 'ನಿಮ್ಮ ಸಲಹೆಯನ್ನು ನಿರ್ಣ ನಿರ್ವಾಹಕರು ಮಾತ್ರ ನೋಡುತ್ತಾರೆ. ನಿಮ್ಮ ಹೆಸರು ಮತ್ತು ಸಂಪರ್ಕ ವಿವರಗಳನ್ನು ಎಂದಿಗೂ ಪ್ರಕಟಿಸಲಾಗುವುದಿಲ್ಲ; ಅಗತ್ಯವಿದ್ದರೆ ಮಾಹಿತಿ ಪರಿಶೀಲನೆಗಾಗಿ ಮಾತ್ರ ಬಳಸಲಾಗುತ್ತದೆ.',
+    en: 'Only the NIRNA administrator sees your suggestion. Your name and contact details are never published; they are used only to check the information with you if needed.',
+  },
+  successText: {
+    kn: 'ಧನ್ಯವಾದಗಳು! ನಿಮ್ಮ ಸಲಹೆಯನ್ನು ಸ್ವೀಕರಿಸಲಾಗಿದೆ. ಪರಿಶೀಲನೆಯ ನಂತರವೇ ವೆಬ್‌ಸೈಟ್ ನವೀಕರಿಸಲಾಗುತ್ತದೆ.',
+    en: 'Thank you! Your suggestion has been received. The website is updated only after it has been checked.',
+  },
+  invalidText: {
+    kn: 'ದಯವಿಟ್ಟು ಸ್ಥಳದ ಹೆಸರು ಮತ್ತು ವಿವರಗಳನ್ನು ತುಂಬಿ.',
+    en: 'Please fill in the name of the place and the details.',
+  },
+  rateLimitText: {
+    kn: 'ನೀವು ಈಗಾಗಲೇ ಹಲವು ಸಲಹೆಗಳನ್ನು ಕಳುಹಿಸಿದ್ದೀರಿ. ದಯವಿಟ್ಟು ಒಂದು ಗಂಟೆಯ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
+    en: 'You have already sent several suggestions. Please try again in an hour.',
+  },
+  errorText: {
+    kn: 'ಕ್ಷಮಿಸಿ, ಸಲಹೆಯನ್ನು ಕಳುಹಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
+    en: 'Sorry, your suggestion could not be sent. Please try again later.',
+  },
+}
+
+const suggestBox = (
+  section: string,
+  heading: { kn: string; en: string },
+  text: { kn: string; en: string },
+  openLabel: { kn: string; en: string },
+) => ({
+  blockType: 'suggestBox' as const,
+  shared: { section },
+  localized: { heading, text, openLabel, closeLabel: { kn: 'ಮುಚ್ಚಿ', en: 'Close' } },
+  groups: { form: suggestFormLabels },
+})
+
+/** Shared detail-page labels for Facilities sections (education, healthcare, facilities). */
+const facilityDetailLabels = {
+  viewOnMapLabel,
+  galleryHeading: { kn: 'ಫೋಟೋ ಗ್ಯಾಲರಿ', en: 'Photo Gallery' },
+  locationHeading: { kn: 'ಸ್ಥಳ', en: 'Location' },
+  addressLabel: { kn: 'ವಿಳಾಸ', en: 'Address' },
+  contactHeading: { kn: 'ಸಂಪರ್ಕ', en: 'Contact' },
+  phoneLabel: { kn: 'ದೂರವಾಣಿ', en: 'Phone' },
+  emailLabel: { kn: 'ಇಮೇಲ್', en: 'Email' },
+  openingHoursLabel: { kn: 'ಸಮಯ', en: 'Hours' },
+  directionsLabel: { kn: 'ದಾರಿ ತೋರಿಸಿ', en: 'Get Directions' },
+  lastReviewedLabel: { kn: 'ಕೊನೆಯ ಪರಿಶೀಲನೆ', en: 'Last reviewed' },
+  unverifiedNote: {
+    kn: 'ಈ ವಿವರಗಳನ್ನು ನಿರ್ಣ ತಂಡ ಇನ್ನೂ ಪರಿಶೀಲಿಸಿಲ್ಲ.',
+    en: 'These details have not yet been verified by the NIRNA team.',
+  },
+}
+
+/**
+ * Places overview. Neutral copy only: no counts, names or facts about specific places —
+ * featured cards and map markers come from verified CMS entries.
+ */
+export const placesPage = {
+  slug: 'places',
+  title: { kn: 'ಸ್ಥಳಗಳು', en: 'Places' },
+  blocks: [
+    {
+      blockType: 'pageHero' as const,
+      shared: { showBreadcrumb: true, accentLine: true },
+      localized: {
+        title: { kn: 'ನಿರ್ಣದ ಸ್ಥಳಗಳನ್ನು ಅನ್ವೇಷಿಸಿ', en: 'Discover the Places of NIRNA' },
+        subtitle: {
+          kn: 'ನಮ್ಮ ಗ್ರಾಮದ ಆಧ್ಯಾತ್ಮಿಕ ಪರಂಪರೆ ಮತ್ತು ಪ್ರಮುಖ ಸ್ಥಳಗಳನ್ನು ಅನ್ವೇಷಿಸಿ.',
+          en: 'Explore the spiritual heritage and important places of our village.',
+        },
+        breadcrumbLabel: { kn: 'ಸ್ಥಳಗಳು', en: 'Places' },
+      },
+    },
+    {
+      blockType: 'categoryIntro' as const,
+      localized: {
+        heading: { kn: 'ನಿರ್ಣದಲ್ಲಿನ ಸ್ಥಳಗಳು', en: 'Places in Nirna' },
+        text: {
+          kn: 'ದೇವಾಲಯಗಳು, ಶಾಲೆಗಳು, ಆರೋಗ್ಯ ಸೇವೆಗಳು ಮತ್ತು ಸಾರ್ವಜನಿಕ ಸೌಲಭ್ಯಗಳು ನಮ್ಮ ಗ್ರಾಮದ ದೈನಂದಿನ ಜೀವನದ ಭಾಗವಾಗಿವೆ. ಕೆಳಗಿನ ವಿಭಾಗಗಳ ಮೂಲಕ ಅವುಗಳನ್ನು ಅನ್ವೇಷಿಸಿ.',
+          en: 'Temples, schools, health services and public facilities are part of everyday life in our village. Explore them by category below.',
+        },
+      },
+    },
+    {
+      blockType: 'categoryCards' as const,
+      localized: {
+        heading: { kn: 'ವಿಭಾಗದ ಪ್ರಕಾರ ಅನ್ವೇಷಿಸಿ', en: 'Explore by Category' },
+      },
+      rows: {
+        cards: [
+          {
+            shared: { icon: 'temples' },
+            localized: {
+              title: { kn: 'ದೇವಾಲಯಗಳು', en: 'Temples' },
+              description: {
+                kn: 'ನಿರ್ಣದ ದೇವಾಲಯಗಳು ಮತ್ತು ಆಧ್ಯಾತ್ಮಿಕ ಪರಂಪರೆಯನ್ನು ತಿಳಿಯಿರಿ.',
+                en: 'Discover the temples and spiritual heritage of Nirna.',
+              },
+            },
+            cta: customLink('/places/temples', { kn: 'ಅನ್ವೇಷಿಸಿ', en: 'Explore' }),
+          },
+          {
+            shared: { icon: 'education' },
+            localized: {
+              title: { kn: 'ಶಿಕ್ಷಣ', en: 'Education' },
+              description: {
+                kn: 'ಗ್ರಾಮದ ಶಾಲೆಗಳು ಮತ್ತು ಕಲಿಕೆಯ ಸ್ಥಳಗಳು.',
+                en: 'Schools and places of learning in the village.',
+              },
+            },
+            cta: customLink('/education', { kn: 'ಅನ್ವೇಷಿಸಿ', en: 'Explore' }),
+          },
+          {
+            shared: { icon: 'healthcare' },
+            localized: {
+              title: { kn: 'ಆರೋಗ್ಯ', en: 'Healthcare' },
+              description: {
+                kn: 'ಆಸ್ಪತ್ರೆಗಳು, ಚಿಕಿತ್ಸಾಲಯಗಳು ಮತ್ತು ಆರೋಗ್ಯ ಸೇವೆಗಳು.',
+                en: 'Hospitals, clinics and health services.',
+              },
+            },
+            cta: customLink('/healthcare', { kn: 'ಅನ್ವೇಷಿಸಿ', en: 'Explore' }),
+          },
+          {
+            shared: { icon: 'facilities' },
+            localized: {
+              title: { kn: 'ಇತರ ಸೌಲಭ್ಯಗಳು', en: 'Other Facilities' },
+              description: {
+                kn: 'ಬ್ಯಾಂಕ್‌ಗಳು, ಕಚೇರಿಗಳು, ಸಾರಿಗೆ ಮತ್ತು ಇತರ ಸಾರ್ವಜನಿಕ ಸೇವೆಗಳು.',
+                en: 'Banks, offices, transport and other public services.',
+              },
+            },
+            cta: customLink('/facilities', { kn: 'ಅನ್ವೇಷಿಸಿ', en: 'Explore' }),
+          },
+        ],
+      },
+    },
+    {
+      blockType: 'featuredPlaces' as const,
+      shared: { limit: 4 },
+      localized: {
+        heading: { kn: 'ಪ್ರಮುಖ ಸ್ಥಳಗಳು', en: 'Featured Places' },
+        subheading: {
+          kn: 'ನಮ್ಮ ಗ್ರಾಮದ ಕೆಲವು ಪ್ರಮುಖ ಸ್ಥಳಗಳು',
+          en: 'Some of the important places in our village',
+        },
+        emptyText: {
+          kn: 'ಪರಿಶೀಲನೆಯ ನಂತರ ಪ್ರಮುಖ ಸ್ಥಳಗಳು ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತವೆ.',
+          en: 'Featured places will appear here once they are verified.',
+        },
+        ...categoryLabels,
+      },
+    },
+    {
+      // Landmarks, historical and public places. Hidden until one is published; its labels are
+      // also the headings of their detail pages (/places/<slug>).
+      blockType: 'placeDirectory' as const,
+      shared: { source: 'places', categories: ['historical', 'landmark', 'public'] },
+      localized: {
+        heading: { kn: 'ಹೆಗ್ಗುರುತುಗಳು ಮತ್ತು ಸಾರ್ವಜನಿಕ ಸ್ಥಳಗಳು', en: 'Landmarks and Public Places' },
+        allLabel: { kn: 'ಎಲ್ಲಾ ಸ್ಥಳಗಳು', en: 'All Places' },
+        searchPlaceholder: { kn: 'ಸ್ಥಳಗಳನ್ನು ಹುಡುಕಿ…', en: 'Search places…' },
+        noResultsText: {
+          kn: 'ನಿಮ್ಮ ಹುಡುಕಾಟಕ್ಕೆ ಹೊಂದುವ ಸ್ಥಳಗಳಿಲ್ಲ.',
+          en: 'No places match your search.',
+        },
+        viewDetailsLabel: { kn: 'ವಿವರಗಳನ್ನು ನೋಡಿ', en: 'View Details' },
+      },
+      groups: {
+        detail: {
+          ...facilityDetailLabels,
+          aboutHeading: { kn: 'ಸ್ಥಳದ ಬಗ್ಗೆ', en: 'About this Place' },
+          historyHeading: { kn: 'ಇತಿಹಾಸ', en: 'History' },
+          significanceHeading: { kn: 'ಮಹತ್ವ', en: 'Significance' },
+          festivalsHeading: { kn: 'ಉತ್ಸವಗಳು', en: 'Festivals' },
+          relatedHeading: { kn: 'ಇತರ ಸ್ಥಳಗಳು', en: 'Other Places' },
+          backLabel: { kn: 'ಎಲ್ಲಾ ಸ್ಥಳಗಳು', en: 'All Places' },
+        },
+      },
+    },
+    {
+      blockType: 'categoryMap' as const,
+      shared: { listLimit: 5 },
+      localized: {
+        ...nearMeLabels,
+        heading: { kn: 'ನಕ್ಷೆಯಲ್ಲಿ ಸ್ಥಳಗಳನ್ನು ಹುಡುಕಿ', en: 'Find Places on the Map' },
+        emptyText: {
+          kn: 'ಪರಿಶೀಲಿಸಿದ ಸ್ಥಳಗಳು ಶೀಘ್ರದಲ್ಲೇ ನಕ್ಷೆಯಲ್ಲಿ ಕಾಣಿಸುತ್ತವೆ.',
+          en: 'Verified locations will appear on the map soon.',
+        },
+        viewDetailsLabel: { kn: 'ವಿವರಗಳನ್ನು ನೋಡಿ', en: 'View Details' },
+        ...categoryLabels,
+      },
+      cta: customLink('/map', { kn: 'ಗ್ರಾಮ ನಕ್ಷೆ ತೆರೆಯಿರಿ', en: 'Open Village Map' }),
+    },
+  ],
+}
+
+/**
+ * Temples section (/places/temples). The temple count from planning ("8+") is NOT seeded — it
+ * must be verified first; editors can add it to the stats panel. No histories or festivals.
+ */
+export const templesPage = {
+  slug: 'temples',
+  title: { kn: 'ದೇವಾಲಯಗಳು', en: 'Temples' },
+  blocks: [
+    {
+      blockType: 'pageHero' as const,
+      shared: { showBreadcrumb: true, accentLine: true },
+      localized: {
+        title: { kn: 'ನಿರ್ಣದ ದೇವಾಲಯಗಳು', en: 'Temples of Nirna' },
+        subtitle: {
+          kn: 'ನಮ್ಮ ಗ್ರಾಮದ ಆಧ್ಯಾತ್ಮಿಕ ಪರಂಪರೆ ಮತ್ತು ಸಂಪ್ರದಾಯದ ಮೂಲಕ ಒಂದು ಪಯಣ.',
+          en: "A journey through our village's spiritual heritage and tradition.",
+        },
+        breadcrumbLabel: { kn: 'ದೇವಾಲಯಗಳು', en: 'Temples' },
+      },
+      links: { breadcrumbParent: customLink('/places', { kn: 'ಸ್ಥಳಗಳು', en: 'Places' }) },
+    },
+    {
+      blockType: 'categoryIntro' as const,
+      localized: {
+        heading: { kn: 'ನಮ್ಮ ದೇವಾಲಯಗಳು', en: 'Our Temples' },
+        text: {
+          kn: 'ದೇವಾಲಯಗಳು ನಿರ್ಣದ ಜೀವನದ ಕೇಂದ್ರವಾಗಿವೆ. ಪೂಜೆ, ಹಬ್ಬಗಳು ಮತ್ತು ಆಚರಣೆಗಳಿಗಾಗಿ ಅವು ಸಮುದಾಯವನ್ನು ಒಂದುಗೂಡಿಸುತ್ತವೆ.',
+          en: 'Temples are at the heart of life in Nirna, bringing the community together for worship, festivals and celebrations.',
+        },
+      },
+      rows: {
+        stats: [
+          {
+            shared: { icon: 'heritage' },
+            localized: { label: { kn: 'ಆಧ್ಯಾತ್ಮಿಕ ಪರಂಪರೆ', en: 'Spiritual Heritage' } },
+          },
+          {
+            shared: { icon: 'community' },
+            localized: { label: { kn: 'ಸಮುದಾಯದ ಉತ್ಸವಗಳು', en: 'Community Festivals' } },
+          },
+          {
+            shared: { icon: 'location' },
+            localized: { label: { kn: 'ನಿರ್ಣದಾದ್ಯಂತ ಸ್ಥಳಗಳು', en: 'Locations across Nirna' } },
+          },
+        ],
+      },
+    },
+    {
+      blockType: 'placeDirectory' as const,
+      shared: { source: 'places', categories: ['temple'] },
+      localized: {
+        heading: { kn: 'ದೇವಾಲಯಗಳನ್ನು ಅನ್ವೇಷಿಸಿ', en: 'Explore Temples' },
+        allLabel: { kn: 'ಎಲ್ಲಾ ದೇವಾಲಯಗಳು', en: 'All Temples' },
+        majorLabel: { kn: 'ಪ್ರಮುಖ ದೇವಾಲಯಗಳು', en: 'Major Temples' },
+        otherLabel: { kn: 'ಇತರ ದೇವಾಲಯಗಳು', en: 'Other Temples' },
+        locationLabel: { kn: 'ಸ್ಥಳದ ಪ್ರಕಾರ', en: 'By Location' },
+        searchPlaceholder: { kn: 'ದೇವಾಲಯಗಳನ್ನು ಹುಡುಕಿ…', en: 'Search temples…' },
+        emptyText: {
+          kn: 'ದೇವಾಲಯಗಳನ್ನು ಸೇರಿಸಿದ ನಂತರ ಇಲ್ಲಿ ಪಟ್ಟಿ ಮಾಡಲಾಗುವುದು.',
+          en: 'Temples will be listed here once they are added.',
+        },
+        noResultsText: {
+          kn: 'ನಿಮ್ಮ ಹುಡುಕಾಟಕ್ಕೆ ಹೊಂದುವ ದೇವಾಲಯಗಳಿಲ್ಲ.',
+          en: 'No temples match your search.',
+        },
+        viewDetailsLabel: { kn: 'ವಿವರಗಳನ್ನು ನೋಡಿ', en: 'View Details' },
+      },
+      groups: {
+        detail: {
+          aboutHeading: { kn: 'ದೇವಾಲಯದ ಬಗ್ಗೆ', en: 'About the Temple' },
+          historyHeading: { kn: 'ಇತಿಹಾಸ', en: 'History' },
+          significanceHeading: { kn: 'ಮಹತ್ವ', en: 'Significance' },
+          festivalsHeading: { kn: 'ಉತ್ಸವಗಳು', en: 'Festivals' },
+          galleryHeading: { kn: 'ಫೋಟೋ ಗ್ಯಾಲರಿ', en: 'Photo Gallery' },
+          relatedHeading: { kn: 'ಇತರ ದೇವಾಲಯಗಳು', en: 'Other Temples' },
+          locationHeading: { kn: 'ಸ್ಥಳ', en: 'Location' },
+          addressLabel: { kn: 'ವಿಳಾಸ', en: 'Address' },
+          contactHeading: { kn: 'ಸಂಪರ್ಕ', en: 'Contact' },
+          phoneLabel: { kn: 'ದೂರವಾಣಿ', en: 'Phone' },
+          emailLabel: { kn: 'ಇಮೇಲ್', en: 'Email' },
+          directionsLabel: { kn: 'ದಾರಿ ತೋರಿಸಿ', en: 'Get Directions' },
+          lastReviewedLabel: { kn: 'ಕೊನೆಯ ಪರಿಶೀಲನೆ', en: 'Last reviewed' },
+          unverifiedNote: {
+            kn: 'ಈ ವಿವರಗಳನ್ನು ನಿರ್ಣ ತಂಡ ಇನ್ನೂ ಪರಿಶೀಲಿಸಿಲ್ಲ.',
+            en: 'These details have not yet been verified by the NIRNA team.',
+          },
+          backLabel: { kn: 'ಎಲ್ಲಾ ದೇವಾಲಯಗಳು', en: 'All Temples' },
+          viewOnMapLabel,
+        },
+      },
+    },
+    {
+      blockType: 'categoryMap' as const,
+      shared: { groups: ['temples'], listLimit: 6 },
+      localized: {
+        ...nearMeLabels,
+        heading: { kn: 'ಗ್ರಾಮ ನಕ್ಷೆಯಲ್ಲಿ ದೇವಾಲಯಗಳು', en: 'Temples on the Village Map' },
+        emptyText: {
+          kn: 'ಪರಿಶೀಲನೆಯ ನಂತರ ದೇವಾಲಯಗಳ ಸ್ಥಳಗಳು ನಕ್ಷೆಯಲ್ಲಿ ಕಾಣಿಸುತ್ತವೆ.',
+          en: 'Temple locations will appear on the map once verified.',
+        },
+        viewDetailsLabel: { kn: 'ವಿವರಗಳನ್ನು ನೋಡಿ', en: 'View Details' },
+        directionsLabel: { kn: 'ದಾರಿ ತೋರಿಸಿ', en: 'Get Directions' },
+        templesLabel: { kn: 'ದೇವಾಲಯಗಳು', en: 'Temples' },
+      },
+      cta: customLink('/map', { kn: 'ಪೂರ್ಣ ನಕ್ಷೆ ನೋಡಿ', en: 'View Full Map' }),
+    },
+    suggestBox(
+      'temples',
+      { kn: 'ದೇವಾಲಯವನ್ನು ಸೂಚಿಸಿ', en: 'Suggest a Temple' },
+      { kn: 'ಪಟ್ಟಿಯಲ್ಲಿ ಯಾವುದಾದರೂ ದೇವಾಲಯ ಇಲ್ಲವೇ ಅಥವಾ ಮಾಹಿತಿ ತಪ್ಪಾಗಿದೆಯೇ? ನಮಗೆ ತಿಳಿಸಿ.', en: 'Is a temple missing, or is some information wrong? Let us know.' },
+      { kn: 'ದೇವಾಲಯವನ್ನು ಸೂಚಿಸಿ', en: 'Suggest a Temple' },
+    ),
+  ],
+}
+
+
+/**
+ * Education section (/education). The counts come from Village Profile (owner-provided,
+ * approximate — the same figures as the homepage). No school names, phones or photos.
+ */
+export const educationPage = {
+  slug: 'education',
+  title: { kn: 'ಶಿಕ್ಷಣ', en: 'Education' },
+  blocks: [
+    {
+      blockType: 'pageHero' as const,
+      shared: { showBreadcrumb: true, accentLine: true },
+      localized: {
+        title: { kn: 'ನಿರ್ಣದಲ್ಲಿ ಶಿಕ್ಷಣ', en: 'Education in Nirna' },
+        subtitle: {
+          kn: 'ಉಜ್ವಲ ಭವಿಷ್ಯಕ್ಕಾಗಿ ಯುವ ಮನಸ್ಸುಗಳನ್ನು ಪೋಷಿಸುವುದು.',
+          en: 'Nurturing young minds for a brighter future.',
+        },
+        breadcrumbLabel: { kn: 'ಶಿಕ್ಷಣ', en: 'Education' },
+      },
+      links: { breadcrumbParent: customLink('/places', { kn: 'ಸ್ಥಳಗಳು', en: 'Places' }) },
+    },
+    {
+      blockType: 'categoryIntro' as const,
+      localized: {
+        heading: { kn: 'ನಮ್ಮ ಶಿಕ್ಷಣ ಕ್ಷೇತ್ರ', en: 'Our Education Landscape' },
+        text: {
+          kn: 'ನಿರ್ಣದಲ್ಲಿರುವ ಸರ್ಕಾರಿ ಮತ್ತು ಖಾಸಗಿ ಶಾಲೆಗಳು ಹಾಗೂ ಕಾಲೇಜು ಗ್ರಾಮದ ಮಕ್ಕಳು ಮತ್ತು ಯುವಜನರಿಗೆ ಶಿಕ್ಷಣ ನೀಡುತ್ತವೆ.',
+          en: 'Government and private schools and a college in Nirna serve the children and young people of the village.',
+        },
+      },
+      rows: {
+        stats: [
+          {
+            shared: { icon: 'education', figure: 'governmentSchools' },
+            localized: { label: { kn: 'ಸರ್ಕಾರಿ ಶಾಲೆಗಳು', en: 'Government Schools' } },
+          },
+          {
+            shared: { icon: 'education', figure: 'privateSchools' },
+            localized: { label: { kn: 'ಖಾಸಗಿ ಶಾಲೆಗಳು', en: 'Private Schools' } },
+          },
+          {
+            shared: { icon: 'facilities', figure: 'colleges', figureStyle: 'exact' },
+            localized: { label: { kn: 'ಕಾಲೇಜು', en: 'College' } },
+          },
+        ],
+      },
+    },
+    {
+      blockType: 'placeDirectory' as const,
+      shared: {
+        source: 'facilities',
+        categories: ['government-school', 'private-school', 'college'],
+      },
+      localized: {
+        heading: { kn: 'ಶಾಲೆಗಳು ಮತ್ತು ಕಾಲೇಜು', en: 'Schools and College' },
+        allLabel: { kn: 'ಎಲ್ಲಾ ಸಂಸ್ಥೆಗಳು', en: 'All Institutions' },
+        locationLabel: { kn: 'ಸ್ಥಳದ ಪ್ರಕಾರ', en: 'By Location' },
+        searchPlaceholder: { kn: 'ಸಂಸ್ಥೆಗಳನ್ನು ಹುಡುಕಿ…', en: 'Search institutions…' },
+        emptyText: {
+          kn: 'ಶಾಲೆಗಳು ಮತ್ತು ಕಾಲೇಜಿನ ವಿವರಗಳನ್ನು ಪರಿಶೀಲಿಸಿ ಸೇರಿಸಿದ ನಂತರ ಇಲ್ಲಿ ಪಟ್ಟಿ ಮಾಡಲಾಗುವುದು.',
+          en: 'Schools and the college will be listed here once their details are verified and added.',
+        },
+        noResultsText: {
+          kn: 'ನಿಮ್ಮ ಹುಡುಕಾಟಕ್ಕೆ ಹೊಂದುವ ಸಂಸ್ಥೆಗಳಿಲ್ಲ.',
+          en: 'No institutions match your search.',
+        },
+        viewDetailsLabel: { kn: 'ವಿವರಗಳನ್ನು ನೋಡಿ', en: 'View Details' },
+      },
+      rows: {
+        categoryFilters: [
+          {
+            shared: { categories: ['government-school'] },
+            localized: { label: { kn: 'ಸರ್ಕಾರಿ ಶಾಲೆಗಳು', en: 'Government Schools' } },
+          },
+          {
+            shared: { categories: ['private-school'] },
+            localized: { label: { kn: 'ಖಾಸಗಿ ಶಾಲೆಗಳು', en: 'Private Schools' } },
+          },
+          {
+            shared: { categories: ['college'] },
+            localized: { label: { kn: 'ಕಾಲೇಜು', en: 'College' } },
+          },
+        ],
+      },
+      groups: {
+        detail: {
+          ...facilityDetailLabels,
+          aboutHeading: { kn: 'ಸಂಸ್ಥೆಯ ಬಗ್ಗೆ', en: 'About the Institution' },
+          programmesHeading: { kn: 'ತರಗತಿಗಳು ಮತ್ತು ಕೋರ್ಸ್‌ಗಳು', en: 'Levels and Programmes' },
+          servicesHeading: { kn: 'ಸೌಲಭ್ಯಗಳು', en: 'Facilities' },
+          relatedHeading: { kn: 'ಇತರ ಸಂಸ್ಥೆಗಳು', en: 'Other Institutions' },
+          backLabel: { kn: 'ಎಲ್ಲಾ ಸಂಸ್ಥೆಗಳು', en: 'All Institutions' },
+        },
+      },
+    },
+    {
+      blockType: 'categoryMap' as const,
+      shared: { groups: ['education'], listLimit: 6 },
+      localized: {
+        ...nearMeLabels,
+        heading: { kn: 'ಗ್ರಾಮ ನಕ್ಷೆಯಲ್ಲಿ ಶಿಕ್ಷಣ ಸಂಸ್ಥೆಗಳು', en: 'Education on the Village Map' },
+        emptyText: {
+          kn: 'ಪರಿಶೀಲನೆಯ ನಂತರ ಶಾಲೆಗಳ ಸ್ಥಳಗಳು ನಕ್ಷೆಯಲ್ಲಿ ಕಾಣಿಸುತ್ತವೆ.',
+          en: 'School locations will appear on the map once verified.',
+        },
+        viewDetailsLabel: { kn: 'ವಿವರಗಳನ್ನು ನೋಡಿ', en: 'View Details' },
+        directionsLabel: { kn: 'ದಾರಿ ತೋರಿಸಿ', en: 'Get Directions' },
+        educationLabel: { kn: 'ಶಿಕ್ಷಣ', en: 'Education' },
+      },
+      cta: customLink('/map', { kn: 'ಪೂರ್ಣ ನಕ್ಷೆ ನೋಡಿ', en: 'View Full Map' }),
+    },
+    suggestBox(
+      'education',
+      { kn: 'ಸಂಸ್ಥೆಯನ್ನು ಸೂಚಿಸಿ', en: 'Suggest an Institution' },
+      { kn: 'ಯಾವುದಾದರೂ ಶಾಲೆ ಅಥವಾ ಕಾಲೇಜು ಪಟ್ಟಿಯಲ್ಲಿ ಇಲ್ಲವೇ ಅಥವಾ ಮಾಹಿತಿ ತಪ್ಪಾಗಿದೆಯೇ? ನಮಗೆ ತಿಳಿಸಿ.', en: 'Is a school or college missing, or is some information wrong? Let us know.' },
+      { kn: 'ಸಂಸ್ಥೆಯನ್ನು ಸೂಚಿಸಿ', en: 'Suggest an Institution' },
+    ),
+  ],
+}
+
+/**
+ * Healthcare section (/healthcare). Counts from Village Profile (owner-provided, approximate).
+ * No hospital names, services, timings or phone numbers.
+ */
+export const healthcarePage = {
+  slug: 'healthcare',
+  title: { kn: 'ಆರೋಗ್ಯ', en: 'Healthcare' },
+  blocks: [
+    {
+      blockType: 'pageHero' as const,
+      shared: { showBreadcrumb: true, accentLine: true },
+      localized: {
+        title: { kn: 'ನಿರ್ಣದಲ್ಲಿ ಆರೋಗ್ಯ ಸೇವೆಗಳು', en: 'Healthcare in Nirna' },
+        subtitle: {
+          kn: 'ಆರೋಗ್ಯಕರ ಮತ್ತು ಬಲಿಷ್ಠ ಸಮುದಾಯಕ್ಕಾಗಿ ಅಗತ್ಯ ಆರೋಗ್ಯ ಸೇವೆಗಳ ಲಭ್ಯತೆ.',
+          en: 'Access to essential healthcare services for a healthier and stronger community.',
+        },
+        breadcrumbLabel: { kn: 'ಆರೋಗ್ಯ', en: 'Healthcare' },
+      },
+      links: { breadcrumbParent: customLink('/places', { kn: 'ಸ್ಥಳಗಳು', en: 'Places' }) },
+    },
+    {
+      blockType: 'categoryIntro' as const,
+      localized: {
+        heading: { kn: 'ನಮ್ಮ ಆರೋಗ್ಯ ಸೇವೆಗಳು', en: 'Our Healthcare Services' },
+        text: {
+          kn: 'ನಿರ್ಣದಲ್ಲಿರುವ ಸರ್ಕಾರಿ ಆಸ್ಪತ್ರೆ ಮತ್ತು ಖಾಸಗಿ ಆಸ್ಪತ್ರೆಗಳು ಹಾಗೂ ಚಿಕಿತ್ಸಾಲಯಗಳು ಗ್ರಾಮದ ಜನರಿಗೆ ಆರೋಗ್ಯ ಸೇವೆ ಒದಗಿಸುತ್ತವೆ.',
+          en: 'A government hospital and private hospitals and clinics in Nirna provide healthcare for the people of the village.',
+        },
+      },
+      rows: {
+        stats: [
+          {
+            shared: { icon: 'healthcare', figure: 'governmentHospitals', figureStyle: 'exact' },
+            localized: { label: { kn: 'ಸರ್ಕಾರಿ ಆಸ್ಪತ್ರೆ', en: 'Government Hospital' } },
+          },
+          {
+            shared: {
+              icon: 'healthcare',
+              figure: 'privateHospitalsAndClinics',
+              figureStyle: 'moreThan',
+            },
+            localized: {
+              label: { kn: 'ಖಾಸಗಿ ಆಸ್ಪತ್ರೆಗಳು / ಚಿಕಿತ್ಸಾಲಯಗಳು', en: 'Private Hospitals / Clinics' },
+            },
+          },
+        ],
+      },
+    },
+    {
+      blockType: 'placeDirectory' as const,
+      shared: {
+        source: 'facilities',
+        categories: ['government-hospital', 'private-hospital', 'clinic'],
+        showServices: true,
+      },
+      localized: {
+        heading: { kn: 'ಆಸ್ಪತ್ರೆಗಳು ಮತ್ತು ಚಿಕಿತ್ಸಾಲಯಗಳು', en: 'Hospitals and Clinics' },
+        allLabel: { kn: 'ಎಲ್ಲಾ ಸೌಲಭ್ಯಗಳು', en: 'All Facilities' },
+        locationLabel: { kn: 'ಸ್ಥಳದ ಪ್ರಕಾರ', en: 'By Location' },
+        searchPlaceholder: { kn: 'ಆಸ್ಪತ್ರೆ ಅಥವಾ ಸೇವೆ ಹುಡುಕಿ…', en: 'Search hospitals or services…' },
+        emptyText: {
+          kn: 'ಆಸ್ಪತ್ರೆಗಳು ಮತ್ತು ಚಿಕಿತ್ಸಾಲಯಗಳ ವಿವರಗಳನ್ನು ಪರಿಶೀಲಿಸಿ ಸೇರಿಸಿದ ನಂತರ ಇಲ್ಲಿ ಪಟ್ಟಿ ಮಾಡಲಾಗುವುದು.',
+          en: 'Hospitals and clinics will be listed here once their details are verified and added.',
+        },
+        noResultsText: {
+          kn: 'ನಿಮ್ಮ ಹುಡುಕಾಟಕ್ಕೆ ಹೊಂದುವ ಸೌಲಭ್ಯಗಳಿಲ್ಲ.',
+          en: 'No facilities match your search.',
+        },
+        viewDetailsLabel: { kn: 'ವಿವರಗಳನ್ನು ನೋಡಿ', en: 'View Details' },
+      },
+      rows: {
+        categoryFilters: [
+          {
+            shared: { categories: ['government-hospital'] },
+            localized: { label: { kn: 'ಸರ್ಕಾರಿ ಆಸ್ಪತ್ರೆ', en: 'Government Hospital' } },
+          },
+          {
+            shared: { categories: ['private-hospital', 'clinic'] },
+            localized: {
+              label: { kn: 'ಖಾಸಗಿ ಆಸ್ಪತ್ರೆಗಳು / ಚಿಕಿತ್ಸಾಲಯಗಳು', en: 'Private Hospitals / Clinics' },
+            },
+          },
+        ],
+      },
+      groups: {
+        detail: {
+          ...facilityDetailLabels,
+          aboutHeading: { kn: 'ಸೌಲಭ್ಯದ ಬಗ್ಗೆ', en: 'About the Facility' },
+          servicesHeading: { kn: 'ಲಭ್ಯವಿರುವ ಸೇವೆಗಳು', en: 'Available Services' },
+          relatedHeading: { kn: 'ಇತರ ಆರೋಗ್ಯ ಸೌಲಭ್ಯಗಳು', en: 'Other Healthcare Facilities' },
+          backLabel: { kn: 'ಎಲ್ಲಾ ಆರೋಗ್ಯ ಸೌಲಭ್ಯಗಳು', en: 'All Healthcare Facilities' },
+        },
+      },
+    },
+    {
+      blockType: 'categoryMap' as const,
+      shared: { groups: ['healthcare'], listLimit: 6 },
+      localized: {
+        ...nearMeLabels,
+        heading: { kn: 'ಗ್ರಾಮ ನಕ್ಷೆಯಲ್ಲಿ ಆರೋಗ್ಯ ಸೌಲಭ್ಯಗಳು', en: 'Healthcare on the Village Map' },
+        emptyText: {
+          kn: 'ಪರಿಶೀಲನೆಯ ನಂತರ ಆಸ್ಪತ್ರೆಗಳ ಸ್ಥಳಗಳು ನಕ್ಷೆಯಲ್ಲಿ ಕಾಣಿಸುತ್ತವೆ.',
+          en: 'Hospital locations will appear on the map once verified.',
+        },
+        viewDetailsLabel: { kn: 'ವಿವರಗಳನ್ನು ನೋಡಿ', en: 'View Details' },
+        directionsLabel: { kn: 'ದಾರಿ ತೋರಿಸಿ', en: 'Get Directions' },
+        healthcareLabel: { kn: 'ಆರೋಗ್ಯ', en: 'Healthcare' },
+      },
+      cta: customLink('/map', { kn: 'ಪೂರ್ಣ ನಕ್ಷೆ ನೋಡಿ', en: 'View Full Map' }),
+    },
+    suggestBox(
+      'healthcare',
+      { kn: 'ಆರೋಗ್ಯ ಸೌಲಭ್ಯವನ್ನು ಸೂಚಿಸಿ', en: 'Suggest a Healthcare Facility' },
+      { kn: 'ಯಾವುದಾದರೂ ಆಸ್ಪತ್ರೆ ಅಥವಾ ಚಿಕಿತ್ಸಾಲಯ ಪಟ್ಟಿಯಲ್ಲಿ ಇಲ್ಲವೇ ಅಥವಾ ಮಾಹಿತಿ ತಪ್ಪಾಗಿದೆಯೇ? ನಮಗೆ ತಿಳಿಸಿ.', en: 'Is a hospital or clinic missing, or is some information wrong? Let us know.' },
+      { kn: 'ಸೌಲಭ್ಯವನ್ನು ಸೂಚಿಸಿ', en: 'Suggest a Facility' },
+    ),
+  ],
+}
+
+/**
+ * Other Facilities section (/facilities): banking, transport, government offices and other
+ * services. No bank branch names, office names, timings or phone numbers.
+ */
+export const facilitiesPage = {
+  slug: 'facilities',
+  title: { kn: 'ಇತರ ಸೌಲಭ್ಯಗಳು', en: 'Other Facilities' },
+  blocks: [
+    {
+      blockType: 'pageHero' as const,
+      shared: { showBreadcrumb: true, accentLine: true },
+      localized: {
+        title: { kn: 'ನಿರ್ಣದ ಇತರ ಸೌಲಭ್ಯಗಳು', en: 'Other Facilities in Nirna' },
+        subtitle: {
+          kn: 'ಬ್ಯಾಂಕಿಂಗ್, ಸಾರಿಗೆ, ಸರ್ಕಾರಿ ಕಚೇರಿಗಳು ಮತ್ತು ಅಗತ್ಯ ಸಾರ್ವಜನಿಕ ಸೇವೆಗಳು.',
+          en: 'Banking, transport, government offices and essential public services.',
+        },
+        breadcrumbLabel: { kn: 'ಇತರ ಸೌಲಭ್ಯಗಳು', en: 'Other Facilities' },
+      },
+      links: { breadcrumbParent: customLink('/places', { kn: 'ಸ್ಥಳಗಳು', en: 'Places' }) },
+    },
+    {
+      blockType: 'categoryIntro' as const,
+      localized: {
+        heading: { kn: 'ಅಗತ್ಯ ಸೇವೆಗಳು', en: 'Essential Services' },
+        text: {
+          kn: 'ಗ್ರಾಮದ ದೈನಂದಿನ ಜೀವನಕ್ಕೆ ನೆರವಾಗುವ ಬ್ಯಾಂಕ್‌ಗಳು, ಸಾರಿಗೆ, ಸರ್ಕಾರಿ ಕಚೇರಿಗಳು ಮತ್ತು ಇತರ ಸಾರ್ವಜನಿಕ ಸೌಲಭ್ಯಗಳನ್ನು ಇಲ್ಲಿ ಹುಡುಕಿ.',
+          en: 'Find the banks, transport, government offices and other public facilities that support everyday life in the village.',
+        },
+      },
+      rows: {
+        stats: [
+          {
+            shared: { icon: 'facilities' },
+            localized: { label: { kn: 'ಬ್ಯಾಂಕಿಂಗ್', en: 'Banking' } },
+          },
+          {
+            shared: { icon: 'location' },
+            localized: { label: { kn: 'ಸಾರಿಗೆ', en: 'Transport' } },
+          },
+          {
+            shared: { icon: 'facilities' },
+            localized: { label: { kn: 'ಸರ್ಕಾರಿ ಕಚೇರಿಗಳು', en: 'Government Offices' } },
+          },
+          {
+            shared: { icon: 'community' },
+            localized: { label: { kn: 'ಸಾರ್ವಜನಿಕ ಸೇವೆಗಳು', en: 'Public Services' } },
+          },
+        ],
+      },
+    },
+    {
+      blockType: 'placeDirectory' as const,
+      shared: {
+        source: 'facilities',
+        categories: ['bank', 'bus-stop', 'government-office', 'public-facility', 'other-service'],
+        showServices: true,
+      },
+      localized: {
+        heading: { kn: 'ಸೌಲಭ್ಯಗಳು ಮತ್ತು ಸೇವೆಗಳು', en: 'Facilities and Services' },
+        allLabel: { kn: 'ಎಲ್ಲಾ ಸೌಲಭ್ಯಗಳು', en: 'All Facilities' },
+        locationLabel: { kn: 'ಸ್ಥಳದ ಪ್ರಕಾರ', en: 'By Location' },
+        searchPlaceholder: { kn: 'ಸೌಲಭ್ಯಗಳನ್ನು ಹುಡುಕಿ…', en: 'Search facilities…' },
+        emptyText: {
+          kn: 'ಸೌಲಭ್ಯಗಳ ವಿವರಗಳನ್ನು ಪರಿಶೀಲಿಸಿ ಸೇರಿಸಿದ ನಂತರ ಇಲ್ಲಿ ಪಟ್ಟಿ ಮಾಡಲಾಗುವುದು.',
+          en: 'Facilities will be listed here once their details are verified and added.',
+        },
+        noResultsText: {
+          kn: 'ನಿಮ್ಮ ಹುಡುಕಾಟಕ್ಕೆ ಹೊಂದುವ ಸೌಲಭ್ಯಗಳಿಲ್ಲ.',
+          en: 'No facilities match your search.',
+        },
+        viewDetailsLabel: { kn: 'ವಿವರಗಳನ್ನು ನೋಡಿ', en: 'View Details' },
+      },
+      rows: {
+        categoryFilters: [
+          {
+            shared: { categories: ['bank'] },
+            localized: { label: { kn: 'ಬ್ಯಾಂಕಿಂಗ್', en: 'Banking' } },
+          },
+          {
+            shared: { categories: ['bus-stop'] },
+            localized: { label: { kn: 'ಸಾರಿಗೆ', en: 'Transport' } },
+          },
+          {
+            shared: { categories: ['government-office'] },
+            localized: { label: { kn: 'ಸರ್ಕಾರಿ ಕಚೇರಿಗಳು', en: 'Government Offices' } },
+          },
+          {
+            shared: { categories: ['public-facility', 'other-service'] },
+            localized: { label: { kn: 'ಇತರ ಸೇವೆಗಳು', en: 'Other Services' } },
+          },
+        ],
+      },
+      groups: {
+        detail: {
+          ...facilityDetailLabels,
+          aboutHeading: { kn: 'ಸೌಲಭ್ಯದ ಬಗ್ಗೆ', en: 'About the Facility' },
+          servicesHeading: { kn: 'ಲಭ್ಯವಿರುವ ಸೇವೆಗಳು', en: 'Available Services' },
+          relatedHeading: { kn: 'ಇತರ ಸೌಲಭ್ಯಗಳು', en: 'Other Facilities' },
+          backLabel: { kn: 'ಎಲ್ಲಾ ಸೌಲಭ್ಯಗಳು', en: 'All Facilities' },
+        },
+      },
+    },
+    {
+      blockType: 'categoryMap' as const,
+      shared: { groups: ['public'], listLimit: 6 },
+      localized: {
+        ...nearMeLabels,
+        heading: { kn: 'ಗ್ರಾಮ ನಕ್ಷೆಯಲ್ಲಿ ಸೌಲಭ್ಯಗಳು', en: 'Facilities on the Village Map' },
+        emptyText: {
+          kn: 'ಪರಿಶೀಲನೆಯ ನಂತರ ಸೌಲಭ್ಯಗಳ ಸ್ಥಳಗಳು ನಕ್ಷೆಯಲ್ಲಿ ಕಾಣಿಸುತ್ತವೆ.',
+          en: 'Facility locations will appear on the map once verified.',
+        },
+        viewDetailsLabel: { kn: 'ವಿವರಗಳನ್ನು ನೋಡಿ', en: 'View Details' },
+        directionsLabel: { kn: 'ದಾರಿ ತೋರಿಸಿ', en: 'Get Directions' },
+        publicLabel: { kn: 'ಸಾರ್ವಜನಿಕ ಸೌಲಭ್ಯಗಳು', en: 'Public Facilities' },
+      },
+      cta: customLink('/map', { kn: 'ಪೂರ್ಣ ನಕ್ಷೆ ನೋಡಿ', en: 'View Full Map' }),
+    },
+    suggestBox(
+      'facilities',
+      { kn: 'ಸೌಲಭ್ಯವನ್ನು ಸೂಚಿಸಿ', en: 'Suggest a Facility' },
+      { kn: 'ಯಾವುದಾದರೂ ಸೌಲಭ್ಯ ಅಥವಾ ಸೇವೆ ಪಟ್ಟಿಯಲ್ಲಿ ಇಲ್ಲವೇ ಅಥವಾ ಮಾಹಿತಿ ತಪ್ಪಾಗಿದೆಯೇ? ನಮಗೆ ತಿಳಿಸಿ.', en: 'Is a facility or service missing, or is some information wrong? Let us know.' },
+      { kn: 'ಸೌಲಭ್ಯವನ್ನು ಸೂಚಿಸಿ', en: 'Suggest a Facility' },
+    ),
+  ],
+}
+
+/**
+ * Starter external news sources — created DISABLED and set to review everything. The Super Admin
+ * switches them on in News Management → News Sources after reading each source's terms.
+ * Checked on 2026-11-14: the PIB feed works (Hindi headlines + links only at that time);
+ * no working RSS feed was found for the Karnataka Government or Bidar district websites.
+ */
+export const newsSources = [
+  {
+    name: 'GNews — Nirna, Bidar and Karnataka',
+    provider: 'gnews' as const,
+    enabled: false,
+    autoPublish: false,
+    queries: [
+      { query: 'Nirna AND Bidar', coverageLocation: 'nirna' as const },
+      { query: 'Bidar', coverageLocation: 'bidar' as const },
+      { query: 'Karnataka', coverageLocation: 'karnataka' as const },
+    ],
+    coverageLocations: ['nirna', 'bidar', 'karnataka'] as ('nirna' | 'bidar' | 'karnataka')[],
+    defaultCategory: 'other' as const,
+    sourceLanguage: 'en' as const,
+    trustLevel: 'standard' as const,
+    contentUsage: 'headline-link' as const,
+    allowImages: false,
+    termsUrl: 'https://gnews.io/legal/terms-of-service',
+    notes:
+      'Needs GNEWS_API_KEY in the server environment. Free plan: non-commercial use only, 100 requests/day, 12-hour delay. Articles belong to their publishers: only the headline and a link to the original are shown.',
+  },
+  {
+    name: 'Press Information Bureau (PIB)',
+    provider: 'rss' as const,
+    enabled: false,
+    autoPublish: false,
+    feedUrl: 'https://www.pib.gov.in/RssMain.aspx?ModId=6&Lang=1&Regid=3',
+    coverageLocations: ['india'] as 'india'[],
+    defaultCategory: 'government' as const,
+    sourceLanguage: 'hi' as const,
+    trustLevel: 'official' as const,
+    contentUsage: 'unknown' as const,
+    allowImages: false,
+    attributionText: 'Source: Press Information Bureau, Government of India',
+    termsUrl: 'https://www.pib.gov.in/ViewRss.aspx?lang=1&reg=1',
+    notes:
+      'Checked 2026-11-14: the feed returned Hindi headlines and links only (no dates or summaries), so items need translation and review. Confirm PIB reuse terms before setting "Content use".',
+  },
+]
+
+/**
+ * News section (/news and /news/<area>). Labels only: every article comes from the News
+ * collection (published only); nothing is invented here.
+ */
+export const newsPage = {
+  slug: 'news',
+  title: { kn: 'ಸುದ್ದಿ', en: 'News' },
+  blocks: [
+    {
+      blockType: 'pageHero' as const,
+      shared: { showBreadcrumb: true, accentLine: true },
+      localized: {
+        title: { kn: 'ಸುದ್ದಿ ಮತ್ತು ಪ್ರಕಟಣೆಗಳು', en: 'News & Announcements' },
+        subtitle: {
+          kn: 'ನಿರ್ಣ, ಬೀದರ್ ಜಿಲ್ಲೆ, ಕರ್ನಾಟಕ ಮತ್ತು ಭಾರತದ ಇತ್ತೀಚಿನ ಸುದ್ದಿ.',
+          en: 'The latest news from Nirna, Bidar district, Karnataka and India.',
+        },
+        breadcrumbLabel: { kn: 'ಸುದ್ದಿ', en: 'News' },
+      },
+    },
+    {
+      blockType: 'newsPortal' as const,
+      shared: { pageSize: 9 },
+      localized: {
+        searchLabel: { kn: 'ಸುದ್ದಿ ಹುಡುಕಿ', en: 'Search news' },
+        searchPlaceholder: { kn: 'ಸುದ್ದಿ ಹುಡುಕಿ…', en: 'Search news…' },
+        searchButton: { kn: 'ಹುಡುಕಿ', en: 'Search' },
+        clearLabel: { kn: 'ತೆರವುಗೊಳಿಸಿ', en: 'Clear' },
+        resultsFor: { kn: 'ಹುಡುಕಾಟದ ಫಲಿತಾಂಶ:', en: 'Showing results for' },
+        allLocationsLabel: { kn: 'ಎಲ್ಲಾ', en: 'All' },
+        nirnaLabel: { kn: 'ನಿರ್ಣ', en: 'Nirna' },
+        bidarLabel: { kn: 'ಬೀದರ್', en: 'Bidar' },
+        karnatakaLabel: { kn: 'ಕರ್ನಾಟಕ', en: 'Karnataka' },
+        indiaLabel: { kn: 'ಭಾರತ', en: 'India' },
+        allCategoriesLabel: { kn: 'ಎಲ್ಲಾ ವಿಭಾಗಗಳು', en: 'All categories' },
+        villageLabel: { kn: 'ಗ್ರಾಮದ ಸುದ್ದಿ', en: 'Village News' },
+        educationLabel: { kn: 'ಶಿಕ್ಷಣ', en: 'Education' },
+        healthcareLabel: { kn: 'ಆರೋಗ್ಯ', en: 'Healthcare' },
+        developmentLabel: { kn: 'ಗ್ರಾಮಾಭಿವೃದ್ಧಿ', en: 'Village Development' },
+        governmentLabel: { kn: 'ಸರ್ಕಾರಿ ಪ್ರಕಟಣೆಗಳು', en: 'Government Announcements' },
+        cultureLabel: { kn: 'ಸಂಸ್ಕೃತಿ ಮತ್ತು ಹಬ್ಬಗಳು', en: 'Culture and Festivals' },
+        sportsLabel: { kn: 'ಕ್ರೀಡೆ', en: 'Sports' },
+        otherLabel: { kn: 'ಇತರೆ', en: 'Other' },
+        featuredHeading: { kn: 'ಪ್ರಮುಖ ಸುದ್ದಿ', en: 'Featured News' },
+        latestHeading: { kn: 'ಇತ್ತೀಚಿನ ಸುದ್ದಿ', en: 'Latest News' },
+        announcementsHeading: { kn: 'ಪ್ರಕಟಣೆಗಳು', en: 'Announcements' },
+        announcementsEmptyText: { kn: 'ಇನ್ನೂ ಯಾವುದೇ ಪ್ರಕಟಣೆಗಳಿಲ್ಲ.', en: 'No announcements yet.' },
+        emptyText: {
+          kn: 'ಸುದ್ದಿ ಪ್ರಕಟವಾದ ನಂತರ ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತದೆ.',
+          en: 'News will appear here once it is published.',
+        },
+        noResultsText: { kn: 'ಹೊಂದುವ ಸುದ್ದಿ ಇಲ್ಲ.', en: 'No news matches your selection.' },
+        readMoreLabel: { kn: 'ಇನ್ನಷ್ಟು ಓದಿ', en: 'Read more' },
+        nirnaBadge: { kn: 'ನಿರ್ಣ ವರದಿ', en: 'NIRNA Reporter' },
+        externalBadge: { kn: 'ಬಾಹ್ಯ ಮೂಲ', en: 'External source' },
+        previousLabel: { kn: 'ಹಿಂದಿನ', en: 'Previous' },
+        nextLabel: { kn: 'ಮುಂದಿನ', en: 'Next' },
+        pageLabel: { kn: 'ಪುಟ {page} / {total}', en: 'Page {page} of {total}' },
+      },
+      groups: {
+        article: {
+          byLabel: { kn: 'ವರದಿ:', en: 'By' },
+          publishedLabel: { kn: 'ಪ್ರಕಟಿತ:', en: 'Published' },
+          updatedLabel: { kn: 'ನವೀಕರಿಸಲಾಗಿದೆ:', en: 'Updated' },
+          imageCreditLabel: { kn: 'ಚಿತ್ರ:', en: 'Photo:' },
+          sourceLabel: { kn: 'ಮೂಲ', en: 'Source' },
+          readOriginalLabel: { kn: 'ಪೂರ್ಣ ಲೇಖನ ಓದಿ', en: 'Read the full article' },
+          originalPublishedLabel: { kn: 'ಮೂಲ ಪ್ರಕಟಣೆ:', en: 'Originally published' },
+          externalNote: {
+            kn: 'ಇದು {source} ಪ್ರಕಟಿಸಿದ ಸುದ್ದಿಯ ಕಿರು ಪರಿಚಯ, ನಿರ್ಣದ ಸ್ವಂತ ವರದಿಯಲ್ಲ. ಪೂರ್ಣ ಲೇಖನವನ್ನು ಅವರ ವೆಬ್‌ಸೈಟ್‌ನಲ್ಲಿ ಓದಿ.',
+            en: 'This is a short pointer to news published by {source}. It is not NIRNA’s own reporting. Read the full article on their website.',
+          },
+          shareLabel: { kn: 'ಹಂಚಿಕೊಳ್ಳಿ', en: 'Share' },
+          copyLinkLabel: { kn: 'ಲಿಂಕ್ ನಕಲಿಸಿ', en: 'Copy link' },
+          copiedLabel: { kn: 'ಲಿಂಕ್ ನಕಲಿಸಲಾಗಿದೆ', en: 'Link copied' },
+          whatsappLabel: { kn: 'ವಾಟ್ಸಾಪ್', en: 'WhatsApp' },
+          relatedHeading: { kn: 'ಸಂಬಂಧಿತ ಸುದ್ದಿ', en: 'Related News' },
+          backLabel: { kn: 'ಎಲ್ಲಾ ಸುದ್ದಿ', en: 'All news' },
+          unavailableTitle: { kn: 'ಕನ್ನಡದಲ್ಲಿ ಲಭ್ಯವಿಲ್ಲ', en: 'Not available in English' },
+          unavailableText: {
+            kn: 'ಈ ಲೇಖನವನ್ನು ಇನ್ನೂ ಕನ್ನಡದಲ್ಲಿ ಬರೆಯಲಾಗಿಲ್ಲ.',
+            en: 'This article has not been written in English yet.',
+          },
+          readInOtherLabel: { kn: 'ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿ ಓದಿ', en: 'Read it in Kannada' },
+        },
+      },
+    },
+    {
+      blockType: 'upcomingEvents' as const,
+      shared: { limit: 4 },
+      localized: {
+        heading: { kn: 'ಮುಂಬರುವ ಕಾರ್ಯಕ್ರಮಗಳು', en: 'Upcoming Events' },
+        emptyText: {
+          kn: 'ಮುಂಬರುವ ಕಾರ್ಯಕ್ರಮಗಳನ್ನು ಇಲ್ಲಿ ಪಟ್ಟಿ ಮಾಡಲಾಗುವುದು.',
+          en: 'Upcoming events will be listed here.',
+        },
+      },
+    },
+  ],
+}

@@ -1,4 +1,5 @@
 import type { CollectionConfig } from 'payload'
+import { hiddenUnlessSuperAdmin } from '@/access/roles'
 
 import { publishedOrSuperAdmin, superAdminOnly } from '@/access'
 import { coordinateFields } from '@/fields'
@@ -12,6 +13,7 @@ export const MapLocations: CollectionConfig = {
   slug: 'map-locations',
   admin: {
     group: 'Village',
+    hidden: hiddenUnlessSuperAdmin,
     useAsTitle: 'name',
     defaultColumns: ['name', 'category', 'coordinatesVerified', '_status'],
   },

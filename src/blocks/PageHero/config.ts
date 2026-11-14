@@ -1,5 +1,7 @@
 import type { Block } from 'payload'
 
+import { link } from '@/fields/link'
+
 /** Banner at the top of inner pages (About, Village Map…): title, subtitle, photo, breadcrumb. */
 export const PageHeroBlock: Block = {
   slug: 'pageHero',
@@ -45,5 +47,17 @@ export const PageHeroBlock: Block = {
         },
       ],
     },
+    link({
+      appearances: false,
+      optional: true,
+      overrides: {
+        name: 'breadcrumbParent',
+        label: 'Breadcrumb parent',
+        admin: {
+          description: 'Optional section between Home and this page, e.g. "Places" → /places.',
+          condition: (_, sibling) => sibling?.showBreadcrumb !== false,
+        },
+      },
+    }),
   ],
 }

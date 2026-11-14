@@ -1,0 +1,12 @@
+# Never upload local secrets or local build/test output with `vercel deploy`.
+# Production values come from the Vercel project's Environment Variables.
+.env
+.env.*
+!.env.example
+.neon
+.next
+.next-e2e
+node_modules
+media
+test-results
+playwright-report

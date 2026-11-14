@@ -1,4 +1,5 @@
 import type { GlobalConfig } from 'payload'
+import { hiddenUnlessSuperAdmin } from '@/access/roles'
 
 import { anyone, superAdminOnly } from '@/access'
 import { coordinateFields, wholeNumber } from '@/fields'
@@ -12,7 +13,7 @@ import { revalidateGlobalAfterChange } from '@/hooks/revalidateSite'
 export const VillageProfile: GlobalConfig = {
   slug: 'village-profile',
   label: 'Village Profile',
-  admin: { group: 'Village' },
+  admin: { group: 'Village', hidden: hiddenUnlessSuperAdmin },
   access: { read: anyone, update: superAdminOnly },
   hooks: { afterChange: [revalidateGlobalAfterChange] },
   fields: [

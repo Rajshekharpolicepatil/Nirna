@@ -34,7 +34,8 @@ test.describe('Admin Panel', () => {
 
   test('can navigate to list view', async () => {
     await page.goto(`${base}/admin/collections/users`)
-    await expect(page).toHaveURL(`${base}/admin/collections/users`)
+    // The admin may append remembered list settings, e.g. ?depth=1&limit=10.
+    await expect(page).toHaveURL(new RegExp(`^${base}/admin/collections/users(\\?.*)?$`))
     const listViewArtifact = page.locator('h1', { hasText: 'Users' }).first()
     await expect(listViewArtifact).toBeVisible()
   })
@@ -44,5 +45,11 @@ test.describe('Admin Panel', () => {
     await expect(page).toHaveURL(/\/admin\/collections\/users\/[a-zA-Z0-9-_]+/)
     const editViewArtifact = page.locator('input[name="email"]')
     await expect(editViewArtifact).toBeVisible()
+  })
+
+  test('Super Admin can open the private Suggestions list', async () => {
+    await page.goto(`${base}/admin/collections/content-submissions`)
+    await expect(page).toHaveURL(new RegExp(`^${base}/admin/collections/content-submissions(\\?.*)?$`))
+    await expect(page.locator('h1', { hasText: 'Suggestions' }).first()).toBeVisible()
   })
 })

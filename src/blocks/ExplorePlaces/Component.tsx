@@ -44,7 +44,7 @@ export async function ExplorePlacesBlockComponent({
       illustrativeLabel={t.placeholder.illustrative}
       places={visible.map((place) => ({
         id: place.id,
-        href: docPath('places', place.slug, locale),
+        href: docPath('places', place.slug, locale, place.category),
         name: place.name,
         altName: otherNames.get(place.id),
         altNameLang: localeTags[other],

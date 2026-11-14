@@ -1,7 +1,8 @@
 import type { CollectionConfig } from 'payload'
+import { hiddenUnlessSuperAdmin } from '@/access/roles'
 
 import { publishedOrSuperAdmin, superAdminOnly } from '@/access'
-import { slugField } from '@/fields'
+import { seoFields, slugField } from '@/fields'
 import { revalidateHooks } from '@/hooks/revalidateSite'
 import { previewAdmin } from '@/utilities/generatePreviewPath'
 
@@ -11,6 +12,7 @@ export const Events: CollectionConfig = {
   admin: {
     ...previewAdmin('events'),
     group: 'Content',
+    hidden: hiddenUnlessSuperAdmin,
     useAsTitle: 'name',
     defaultColumns: ['name', 'startDate', 'endDate', '_status'],
   },
@@ -57,5 +59,6 @@ export const Events: CollectionConfig = {
       admin: { description: 'Optional: the Place where it happens.' },
     },
     { name: 'images', type: 'upload', relationTo: 'media', hasMany: true },
+    seoFields,
   ],
 }

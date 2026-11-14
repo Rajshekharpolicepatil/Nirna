@@ -265,15 +265,18 @@ describe('News', () => {
         data: {
           title: `Test news ${run}`,
           slug: `test-news-${run}`,
-          type: 'announcement',
-          _status: 'published',
+          showAsAnnouncement: true,
+          status: 'published',
+          category: 'village',
+          coverageLocation: 'nirna',
+          newsOrigin: 'admin',
         },
         ...asUser(admin),
       }),
     )
     const author = typeof item.author === 'object' ? item.author?.id : item.author
     expect(author).toBe(admin.id)
-    expect(item.publishedDate).toBeTruthy()
+    expect(item.publishedAt).toBeTruthy()
   })
 })
 
@@ -309,18 +312,18 @@ describe('Users and roles', () => {
     ).rejects.toThrow()
   })
 
-  it('a suspended account cannot sign in', async () => {
-    const email = `suspended-${run}@test.local`
+  it('an inactive account cannot sign in', async () => {
+    const email = `inactive-${run}@test.local`
     const password = `pw-${run}-S!`
     track(
       'users',
       await payload.create({
         collection: 'users',
-        data: { email, password, name: 'Suspended', role: 'resident', accountStatus: 'suspended' },
+        data: { email, password, name: 'Inactive', role: 'resident', accountStatus: 'inactive' },
       }),
     )
     await expect(payload.login({ collection: 'users', data: { email, password } })).rejects.toThrow(
-      /suspended/i,
+      /inactive/i,
     )
   })
 })

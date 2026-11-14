@@ -1,6 +1,6 @@
 import type { Access, FieldAccess } from 'payload'
 
-import { isSuperAdmin } from './roles'
+import { isActive, isSuperAdmin } from './roles'
 
 /**
  * Server-side access rules (requirements §10). Hiding UI is never relied on:
@@ -25,9 +25,12 @@ export const activeOrSuperAdmin: Access = ({ req }) => {
   return { status: { equals: 'active' } }
 }
 
-/** Users: Super Admin sees everyone, a signed-in user only themself, the public no one. */
+/**
+ * Users: Super Admin sees everyone, an ACTIVE signed-in user only themself, the public no one.
+ * An inactive account gets nothing, even with a still-valid sign-in token.
+ */
 export const superAdminOrSelf: Access = ({ req }) => {
   if (isSuperAdmin(req.user)) return true
-  if (req.user) return { id: { equals: req.user.id } }
+  if (isActive(req.user)) return { id: { equals: req.user!.id } }
   return false
 }

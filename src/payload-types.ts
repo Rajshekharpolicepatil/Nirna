@@ -76,6 +76,10 @@ export interface Config {
     events: Event;
     media: Media;
     'complaint-categories': ComplaintCategory;
+    'news-sources': NewsSource;
+    'news-sync-logs': NewsSyncLog;
+    'audit-log': AuditLog;
+    'content-submissions': ContentSubmission;
     users: User;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
@@ -97,6 +101,10 @@ export interface Config {
     events: EventsSelect<false> | EventsSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     'complaint-categories': ComplaintCategoriesSelect<false> | ComplaintCategoriesSelect<true>;
+    'news-sources': NewsSourcesSelect<false> | NewsSourcesSelect<true>;
+    'news-sync-logs': NewsSyncLogsSelect<false> | NewsSyncLogsSelect<true>;
+    'audit-log': AuditLogSelect<false> | AuditLogSelect<true>;
+    'content-submissions': ContentSubmissionsSelect<false> | ContentSubmissionsSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
@@ -174,11 +182,37 @@ export interface Page {
         | LocationCardBlock
         | VillageMapBlock
         | RichContentBlock
+        | CategoryIntroBlock
+        | CategoryCardsBlock
+        | FeaturedPlacesBlock
+        | PlaceDirectoryBlock
+        | CategoryMapBlock
+        | SuggestBoxBlock
+        | NewsPortalBlock
+        | UpcomingEventsBlock
       )[]
     | null;
   seo?: {
+    /**
+     * Title in Google results. Leave empty to use the page title.
+     */
     title?: string | null;
+    /**
+     * One or two sentences under the title in Google results.
+     */
     description?: string | null;
+    /**
+     * Picture shown when the link is shared on WhatsApp or Facebook. Leave empty to use the first photo.
+     */
+    image?: (number | null) | Media;
+    /**
+     * Also leaves the page out of the sitemap.
+     */
+    noindex?: boolean | null;
+    /**
+     * Rarely needed: only when this content is a copy of another page. Leave empty to use this page’s own address.
+     */
+    canonicalUrl?: string | null;
   };
   updatedAt: string;
   createdAt: string;
@@ -239,18 +273,14 @@ export interface HeroBlock {
  */
 export interface News {
   id: number;
-  title: string;
+  title?: string | null;
   /**
-   * Used in the page address. Leave empty to generate it from the English title.
+   * Short description for cards and search results.
    */
-  slug: string;
-  type: 'news' | 'announcement';
+  summary?: string | null;
   /**
-   * Filled in automatically when first published.
+   * External items: leave empty unless the source explicitly permits full text.
    */
-  publishedDate?: string | null;
-  author?: (number | null) | User;
-  excerpt?: string | null;
   content?: {
     root: {
       type: string;
@@ -266,14 +296,168 @@ export interface News {
     };
     [k: string]: unknown;
   } | null;
-  coverImage?: (number | null) | Media;
+  /**
+   * From the Media Library. Never upload an external publisher’s photo without permission.
+   */
+  featuredImage?: (number | null) | Media;
+  imageCaption?: string | null;
+  /**
+   * Photographer / owner.
+   */
+  imageCredit?: string | null;
+  newsOrigin: 'reporter' | 'admin' | 'external_api' | 'official_rss';
+  sourceType?: ('nirna-reporter' | 'official-announcement' | 'external-news' | 'government-rss') | null;
+  /**
+   * Publisher, e.g. "Press Information Bureau".
+   */
+  sourceName?: string | null;
+  /**
+   * Publisher’s home page.
+   */
+  sourceUrl?: string | null;
+  /**
+   * Link to the original article (readers are sent here).
+   */
+  originalArticleUrl?: string | null;
+  /**
+   * Credit line shown with the article, as the source requires.
+   */
+  sourceAttribution?: string | null;
+  externalSource?: (number | null) | NewsSource;
+  sourcePermissionStatus?: ('unknown' | 'headline-link' | 'summary' | 'full' | 'not-permitted') | null;
+  /**
+   * ID given by the provider.
+   */
+  externalArticleId?: string | null;
+  originalLanguage?: ('kn' | 'en' | 'hi' | 'other') | null;
+  /**
+   * Fingerprint used to stop the same article being imported twice (set by the sync).
+   */
+  dedupeKey?: string | null;
+  originalPublishedAt?: string | null;
+  importedAt?: string | null;
+  lastSyncedAt?: string | null;
+  /**
+   * Why the sync held this for review (set automatically; editable).
+   */
+  reviewNote?: string | null;
+  /**
+   * Used in the page address. Leave empty to generate it from the English title.
+   */
+  slug: string;
+  /**
+   * Only “Published” is visible on the website.
+   */
+  status: 'draft' | 'published' | 'unpublished' | 'pending-review' | 'deleted' | 'archived';
+  category: 'village' | 'education' | 'healthcare' | 'development' | 'government' | 'culture' | 'sports' | 'other';
+  /**
+   * Reporters can choose only areas within their own coverage.
+   */
+  coverageLocation: 'nirna' | 'bidar' | 'karnataka' | 'india';
+  featured?: boolean | null;
+  showAsAnnouncement?: boolean | null;
+  /**
+   * Set automatically when first published.
+   */
+  publishedAt?: string | null;
+  /**
+   * The NIRNA reporter who wrote it. Empty for external items.
+   */
+  author?: (number | null) | User;
+  /**
+   * Byline shown on the website (copied from the author’s account).
+   */
+  authorName?: string | null;
+  createdBySource?: ('reporter-dashboard' | 'admin' | 'sync') | null;
+  /**
+   * Who moved it to the Trash.
+   */
+  deletedBy?: (number | null) | User;
   seo?: {
+    /**
+     * Title in Google results. Leave empty to use the page title.
+     */
     title?: string | null;
+    /**
+     * One or two sentences under the title in Google results.
+     */
     description?: string | null;
+    /**
+     * Picture shown when the link is shared on WhatsApp or Facebook. Leave empty to use the first photo.
+     */
+    image?: (number | null) | Media;
+    /**
+     * Also leaves the page out of the sitemap.
+     */
+    noindex?: boolean | null;
+    /**
+     * Rarely needed: only when this content is a copy of another page. Leave empty to use this page’s own address.
+     */
+    canonicalUrl?: string | null;
   };
   updatedAt: string;
   createdAt: string;
-  _status?: ('draft' | 'published') | null;
+  deletedAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "media".
+ */
+export interface Media {
+  id: number;
+  /**
+   * Describe the image for screen-reader users, in each language.
+   */
+  alt: string;
+  caption?: string | null;
+  /**
+   * Leave unticked for illustrations, stock or generated images. The website never presents those as Nirna landmarks.
+   */
+  isGenuineNirnaPhoto?: boolean | null;
+  uploadedBy?: (number | null) | User;
+  /**
+   * Photographer or source, and permission to use it.
+   */
+  credit?: string | null;
+  prefix?: string | null;
+  _objectKey?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  focalX?: number | null;
+  focalY?: number | null;
+  sizes?: {
+    thumbnail?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+    card?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+    hero?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+  };
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -282,8 +466,15 @@ export interface News {
 export interface User {
   id: number;
   name: string;
-  role: 'super-admin' | 'resident';
-  accountStatus: 'active' | 'suspended';
+  role: 'super-admin' | 'reporter' | 'resident';
+  /**
+   * Inactive accounts cannot sign in or do anything, effective immediately.
+   */
+  accountStatus: 'active' | 'inactive';
+  /**
+   * Area this reporter covers.
+   */
+  coverageLocation?: ('nirna' | 'bidar' | 'karnataka' | 'india' | 'all') | null;
   /**
    * For future department administrators. Not used for residents.
    */
@@ -361,8 +552,14 @@ export interface Facility {
     | 'clinic'
     | 'bank'
     | 'bus-stop'
-    | 'public-facility';
+    | 'public-facility'
+    | 'government-office'
+    | 'other-service';
   department?: (number | null) | Department;
+  /**
+   * Shown under "Featured Places" on /places once the entry is verified.
+   */
+  featured?: boolean | null;
   summary?: string | null;
   description?: {
     root: {
@@ -383,6 +580,19 @@ export interface Facility {
    * Verified services only (e.g. classes offered, OPD, emergency).
    */
   services?: string | null;
+  /**
+   * Verified only, e.g. "Classes 1–7", "PUC Science". Shown as a list.
+   */
+  programmes?:
+    | {
+        label?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Area of the village (used by the "By location" filter).
+   */
+  locality?: string | null;
   address?: string | null;
   phone?: string | null;
   email?: string | null;
@@ -400,70 +610,98 @@ export interface Facility {
    * Where this information came from (person, document, website).
    */
   source?: string | null;
+  /**
+   * When this entry was last checked for accuracy.
+   */
+  lastReviewed?: string | null;
   seo?: {
+    /**
+     * Title in Google results. Leave empty to use the page title.
+     */
     title?: string | null;
+    /**
+     * One or two sentences under the title in Google results.
+     */
     description?: string | null;
+    /**
+     * Picture shown when the link is shared on WhatsApp or Facebook. Leave empty to use the first photo.
+     */
+    image?: (number | null) | Media;
+    /**
+     * Also leaves the page out of the sitemap.
+     */
+    noindex?: boolean | null;
+    /**
+     * Rarely needed: only when this content is a copy of another page. Leave empty to use this page’s own address.
+     */
+    canonicalUrl?: string | null;
   };
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
 }
 /**
+ * Approved APIs and RSS feeds. Articles they bring in are saved to News; uncertain ones wait in Pending review.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "media".
+ * via the `definition` "news-sources".
  */
-export interface Media {
+export interface NewsSource {
   id: number;
+  name: string;
+  provider: 'gnews' | 'rss';
+  enabled?: boolean | null;
   /**
-   * Describe the image for screen-reader users, in each language.
+   * Off: everything from this source waits in Pending review.
    */
-  alt: string;
-  caption?: string | null;
+  autoPublish?: boolean | null;
   /**
-   * Leave unticked for illustrations, stock or generated images. The website never presents those as Nirna landmarks.
+   * Only feeds checked to work. Do not guess addresses.
    */
-  isGenuineNirnaPhoto?: boolean | null;
+  feedUrl?: string | null;
   /**
-   * Photographer or source, and permission to use it.
+   * One API request each per sync. Keep the number small: the free GNews plan allows 100 requests a day.
    */
-  credit?: string | null;
+  queries?:
+    | {
+        query: string;
+        /**
+         * Most local area this search targets.
+         */
+        coverageLocation: 'nirna' | 'bidar' | 'karnataka' | 'india';
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Areas this source may report on.
+   */
+  coverageLocations?: ('nirna' | 'bidar' | 'karnataka' | 'india')[] | null;
+  defaultCategory?:
+    ('village' | 'education' | 'healthcare' | 'development' | 'government' | 'culture' | 'sports' | 'other') | null;
+  /**
+   * Language the source publishes in.
+   */
+  sourceLanguage?: ('kn' | 'en' | 'hi' | 'other') | null;
+  trustLevel: 'official' | 'trusted' | 'standard';
+  /**
+   * What this source’s terms allow us to show. Unknown = always review.
+   */
+  contentUsage: 'unknown' | 'headline-link' | 'summary' | 'full' | 'not-permitted';
+  allowImages?: boolean | null;
+  /**
+   * Credit line the source requires, e.g. “Source: PIB”.
+   */
+  attributionText?: string | null;
+  /**
+   * Where the terms were checked.
+   */
+  termsUrl?: string | null;
+  notes?: string | null;
+  lastSyncAt?: string | null;
+  lastSuccessAt?: string | null;
+  lastError?: string | null;
   updatedAt: string;
   createdAt: string;
-  url?: string | null;
-  thumbnailURL?: string | null;
-  filename?: string | null;
-  mimeType?: string | null;
-  filesize?: number | null;
-  width?: number | null;
-  height?: number | null;
-  focalX?: number | null;
-  focalY?: number | null;
-  sizes?: {
-    thumbnail?: {
-      url?: string | null;
-      width?: number | null;
-      height?: number | null;
-      mimeType?: string | null;
-      filesize?: number | null;
-      filename?: string | null;
-    };
-    card?: {
-      url?: string | null;
-      width?: number | null;
-      height?: number | null;
-      mimeType?: string | null;
-      filesize?: number | null;
-      filename?: string | null;
-    };
-    hero?: {
-      url?: string | null;
-      width?: number | null;
-      height?: number | null;
-      mimeType?: string | null;
-      filesize?: number | null;
-      filename?: string | null;
-    };
-  };
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -499,6 +737,28 @@ export interface Event {
    */
   place?: (number | null) | Place;
   images?: (number | Media)[] | null;
+  seo?: {
+    /**
+     * Title in Google results. Leave empty to use the page title.
+     */
+    title?: string | null;
+    /**
+     * One or two sentences under the title in Google results.
+     */
+    description?: string | null;
+    /**
+     * Picture shown when the link is shared on WhatsApp or Facebook. Leave empty to use the first photo.
+     */
+    image?: (number | null) | Media;
+    /**
+     * Also leaves the page out of the sitemap.
+     */
+    noindex?: boolean | null;
+    /**
+     * Rarely needed: only when this content is a copy of another page. Leave empty to use this page’s own address.
+     */
+    canonicalUrl?: string | null;
+  };
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -519,6 +779,14 @@ export interface Place {
   slug: string;
   category: 'temple' | 'historical' | 'landmark' | 'public';
   featured?: boolean | null;
+  /**
+   * Shown under "Featured Places" on /places once the entry is verified.
+   */
+  featuredOnOverview?: boolean | null;
+  /**
+   * Tick only when the temple is reliably classified as major. The "Major / Other" filters appear once one temple is ticked.
+   */
+  major?: boolean | null;
   /**
    * Lower numbers appear first.
    */
@@ -546,7 +814,66 @@ export interface Place {
    * Use genuine Nirna photographs only.
    */
   images?: (number | Media)[] | null;
+  history?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  historyVerified?: boolean | null;
+  significance?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  significanceVerified?: boolean | null;
+  festivals?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  festivalsVerified?: boolean | null;
+  /**
+   * Area of the village (used by the "By location" filter), e.g. "Main Road".
+   */
+  locality?: string | null;
   address?: string | null;
+  /**
+   * Only contact details the temple / owner has agreed to publish.
+   */
+  contact?: {
+    phone?: string | null;
+    email?: string | null;
+  };
   latitude?: number | null;
   longitude?: number | null;
   coordinatesVerified?: boolean | null;
@@ -559,9 +886,31 @@ export interface Place {
    * Where this information came from (person, document, website).
    */
   source?: string | null;
+  /**
+   * When this entry was last checked for accuracy.
+   */
+  lastReviewed?: string | null;
   seo?: {
+    /**
+     * Title in Google results. Leave empty to use the page title.
+     */
     title?: string | null;
+    /**
+     * One or two sentences under the title in Google results.
+     */
     description?: string | null;
+    /**
+     * Picture shown when the link is shared on WhatsApp or Facebook. Leave empty to use the first photo.
+     */
+    image?: (number | null) | Media;
+    /**
+     * Also leaves the page out of the sitemap.
+     */
+    noindex?: boolean | null;
+    /**
+     * Rarely needed: only when this content is a copy of another page. Leave empty to use this page’s own address.
+     */
+    canonicalUrl?: string | null;
   };
   updatedAt: string;
   createdAt: string;
@@ -868,6 +1217,36 @@ export interface PageHeroBlock {
    */
   breadcrumbLabel?: string | null;
   accentLine?: boolean | null;
+  /**
+   * Optional section between Home and this page, e.g. "Places" → /places.
+   */
+  breadcrumbParent?: {
+    type?: ('reference' | 'custom') | null;
+    newTab?: boolean | null;
+    reference?:
+      | ({
+          relationTo: 'pages';
+          value: number | Page;
+        } | null)
+      | ({
+          relationTo: 'news';
+          value: number | News;
+        } | null)
+      | ({
+          relationTo: 'events';
+          value: number | Event;
+        } | null)
+      | ({
+          relationTo: 'places';
+          value: number | Place;
+        } | null)
+      | ({
+          relationTo: 'facilities';
+          value: number | Facility;
+        } | null);
+    url?: string | null;
+    label?: string | null;
+  };
   id?: string | null;
   blockName?: string | null;
   blockType: 'pageHero';
@@ -1070,6 +1449,513 @@ export interface RichContentBlock {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "CategoryIntroBlock".
+ */
+export interface CategoryIntroBlock {
+  heading?: string | null;
+  text?: string | null;
+  cta?: {
+    type?: ('reference' | 'custom') | null;
+    newTab?: boolean | null;
+    reference?:
+      | ({
+          relationTo: 'pages';
+          value: number | Page;
+        } | null)
+      | ({
+          relationTo: 'news';
+          value: number | News;
+        } | null)
+      | ({
+          relationTo: 'events';
+          value: number | Event;
+        } | null)
+      | ({
+          relationTo: 'places';
+          value: number | Place;
+        } | null)
+      | ({
+          relationTo: 'facilities';
+          value: number | Facility;
+        } | null);
+    url?: string | null;
+    label?: string | null;
+  };
+  /**
+   * Up to 5 items. Use only verified figures; a stat may also be a short phrase.
+   */
+  stats?:
+    | {
+        icon?: ('temples' | 'education' | 'healthcare' | 'facilities' | 'community' | 'heritage' | 'location') | null;
+        /**
+         * e.g. "8+", "≈ 5". Optional.
+         */
+        value?: string | null;
+        label?: string | null;
+        sublabel?: string | null;
+        /**
+         * Optional: show this Village Profile figure as the value (one source of truth).
+         */
+        figure?:
+          | ('governmentSchools' | 'privateSchools' | 'colleges' | 'governmentHospitals' | 'privateHospitalsAndClinics')
+          | null;
+        /**
+         * Used only while Village Profile says counts are approximate.
+         */
+        figureStyle?: ('approx' | 'moreThan' | 'exact') | null;
+        id?: string | null;
+      }[]
+    | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'categoryIntro';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "CategoryCardsBlock".
+ */
+export interface CategoryCardsBlock {
+  heading?: string | null;
+  subheading?: string | null;
+  cards?:
+    | {
+        icon?: ('temples' | 'education' | 'healthcare' | 'facilities' | 'community' | 'heritage' | 'location') | null;
+        title: string;
+        description?: string | null;
+        /**
+         * Optional. Use a genuine Nirna photo; otherwise the icon is shown.
+         */
+        image?: (number | null) | Media;
+        cta?: {
+          type?: ('reference' | 'custom') | null;
+          newTab?: boolean | null;
+          reference?:
+            | ({
+                relationTo: 'pages';
+                value: number | Page;
+              } | null)
+            | ({
+                relationTo: 'news';
+                value: number | News;
+              } | null)
+            | ({
+                relationTo: 'events';
+                value: number | Event;
+              } | null)
+            | ({
+                relationTo: 'places';
+                value: number | Place;
+              } | null)
+            | ({
+                relationTo: 'facilities';
+                value: number | Facility;
+              } | null);
+          url?: string | null;
+          label?: string | null;
+        };
+        id?: string | null;
+      }[]
+    | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'categoryCards';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "FeaturedPlacesBlock".
+ */
+export interface FeaturedPlacesBlock {
+  heading?: string | null;
+  subheading?: string | null;
+  limit?: number | null;
+  /**
+   * Shown while nothing is featured.
+   */
+  emptyText?: string | null;
+  viewAll?: {
+    type?: ('reference' | 'custom') | null;
+    newTab?: boolean | null;
+    reference?:
+      | ({
+          relationTo: 'pages';
+          value: number | Page;
+        } | null)
+      | ({
+          relationTo: 'news';
+          value: number | News;
+        } | null)
+      | ({
+          relationTo: 'events';
+          value: number | Event;
+        } | null)
+      | ({
+          relationTo: 'places';
+          value: number | Place;
+        } | null)
+      | ({
+          relationTo: 'facilities';
+          value: number | Facility;
+        } | null);
+    url?: string | null;
+    label?: string | null;
+  };
+  templesLabel?: string | null;
+  educationLabel?: string | null;
+  healthcareLabel?: string | null;
+  publicLabel?: string | null;
+  otherLabel?: string | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'featuredPlaces';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "PlaceDirectoryBlock".
+ */
+export interface PlaceDirectoryBlock {
+  heading?: string | null;
+  subheading?: string | null;
+  source: 'places' | 'facilities';
+  /**
+   * Categories to list (of the chosen source). Empty = all.
+   */
+  categories?:
+    | (
+        | 'temple'
+        | 'historical'
+        | 'landmark'
+        | 'public'
+        | 'government-school'
+        | 'private-school'
+        | 'college'
+        | 'government-hospital'
+        | 'private-hospital'
+        | 'clinic'
+        | 'bank'
+        | 'bus-stop'
+        | 'public-facility'
+        | 'government-office'
+        | 'other-service'
+      )[]
+    | null;
+  allLabel?: string | null;
+  /**
+   * Shown once an entry is marked "major".
+   */
+  majorLabel?: string | null;
+  otherLabel?: string | null;
+  /**
+   * Buttons after "All", e.g. "Government Schools" → Government school. Their labels also appear as the type badge on each card.
+   */
+  categoryFilters?:
+    | {
+        label?: string | null;
+        categories: (
+          | 'temple'
+          | 'historical'
+          | 'landmark'
+          | 'public'
+          | 'government-school'
+          | 'private-school'
+          | 'college'
+          | 'government-hospital'
+          | 'private-hospital'
+          | 'clinic'
+          | 'bank'
+          | 'bus-stop'
+          | 'public-facility'
+          | 'government-office'
+          | 'other-service'
+        )[];
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * e.g. "By Location". Shown when entries have a locality.
+   */
+  locationLabel?: string | null;
+  searchPlaceholder?: string | null;
+  emptyText?: string | null;
+  noResultsText?: string | null;
+  viewDetailsLabel?: string | null;
+  /**
+   * Facilities only (e.g. healthcare).
+   */
+  showServices?: boolean | null;
+  detail?: {
+    aboutHeading?: string | null;
+    historyHeading?: string | null;
+    significanceHeading?: string | null;
+    festivalsHeading?: string | null;
+    galleryHeading?: string | null;
+    relatedHeading?: string | null;
+    locationHeading?: string | null;
+    addressLabel?: string | null;
+    contactHeading?: string | null;
+    phoneLabel?: string | null;
+    emailLabel?: string | null;
+    directionsLabel?: string | null;
+    lastReviewedLabel?: string | null;
+    /**
+     * Shown on entries not yet verified by the administrator.
+     */
+    unverifiedNote?: string | null;
+    /**
+     * Schools / college: levels and programmes.
+     */
+    programmesHeading?: string | null;
+    servicesHeading?: string | null;
+    openingHoursLabel?: string | null;
+    /**
+     * e.g. "All temples".
+     */
+    backLabel?: string | null;
+    /**
+     * Link to the village map, e.g. "View on Village Map".
+     */
+    viewOnMapLabel?: string | null;
+  };
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'placeDirectory';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "CategoryMapBlock".
+ */
+export interface CategoryMapBlock {
+  heading?: string | null;
+  subheading?: string | null;
+  /**
+   * Categories to show. Leave empty to show all.
+   */
+  groups?: ('temples' | 'education' | 'healthcare' | 'public' | 'other')[] | null;
+  /**
+   * Shown while no verified locations are published.
+   */
+  emptyText?: string | null;
+  viewDetailsLabel?: string | null;
+  /**
+   * Google Maps link in the list. Empty hides it.
+   */
+  directionsLabel?: string | null;
+  /**
+   * Items listed beside the map (0 hides the list).
+   */
+  listLimit?: number | null;
+  /**
+   * e.g. "Near me". Empty hides the button.
+   */
+  nearMeLabel?: string | null;
+  /**
+   * Tooltip on the visitor’s dot.
+   */
+  youAreHereLabel?: string | null;
+  /**
+   * Privacy note under the button.
+   */
+  nearMeNote?: string | null;
+  /**
+   * Shown when the location is unavailable or permission is denied.
+   */
+  nearMeErrorText?: string | null;
+  cta?: {
+    type?: ('reference' | 'custom') | null;
+    newTab?: boolean | null;
+    reference?:
+      | ({
+          relationTo: 'pages';
+          value: number | Page;
+        } | null)
+      | ({
+          relationTo: 'news';
+          value: number | News;
+        } | null)
+      | ({
+          relationTo: 'events';
+          value: number | Event;
+        } | null)
+      | ({
+          relationTo: 'places';
+          value: number | Place;
+        } | null)
+      | ({
+          relationTo: 'facilities';
+          value: number | Facility;
+        } | null);
+    url?: string | null;
+    label?: string | null;
+  };
+  templesLabel?: string | null;
+  educationLabel?: string | null;
+  healthcareLabel?: string | null;
+  publicLabel?: string | null;
+  otherLabel?: string | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'categoryMap';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "SuggestBoxBlock".
+ */
+export interface SuggestBoxBlock {
+  heading?: string | null;
+  /**
+   * Which section suggestions are filed under.
+   */
+  section: 'temples' | 'education' | 'healthcare' | 'facilities' | 'other';
+  text?: string | null;
+  /**
+   * Button, e.g. "Suggest a Temple".
+   */
+  openLabel?: string | null;
+  closeLabel?: string | null;
+  form?: {
+    kindLabel?: string | null;
+    kindNewLabel?: string | null;
+    kindCorrectionLabel?: string | null;
+    placeNameLabel?: string | null;
+    locationLabel?: string | null;
+    detailsLabel?: string | null;
+    detailsHelp?: string | null;
+    submitterNameLabel?: string | null;
+    /**
+     * Phone or email.
+     */
+    contactLabel?: string | null;
+    /**
+     * e.g. "(optional)".
+     */
+    optionalLabel?: string | null;
+    submitLabel?: string | null;
+    sendingLabel?: string | null;
+    /**
+     * Shown above the button: how the details are used.
+     */
+    privacyNote?: string | null;
+    successText?: string | null;
+    invalidText?: string | null;
+    rateLimitText?: string | null;
+    errorText?: string | null;
+  };
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'suggestBox';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "NewsPortalBlock".
+ */
+export interface NewsPortalBlock {
+  searchLabel?: string | null;
+  searchPlaceholder?: string | null;
+  searchButton?: string | null;
+  clearLabel?: string | null;
+  /**
+   * e.g. "Results for"
+   */
+  resultsFor?: string | null;
+  allLocationsLabel?: string | null;
+  nirnaLabel?: string | null;
+  bidarLabel?: string | null;
+  karnatakaLabel?: string | null;
+  indiaLabel?: string | null;
+  allCategoriesLabel?: string | null;
+  villageLabel?: string | null;
+  educationLabel?: string | null;
+  healthcareLabel?: string | null;
+  developmentLabel?: string | null;
+  governmentLabel?: string | null;
+  cultureLabel?: string | null;
+  sportsLabel?: string | null;
+  otherLabel?: string | null;
+  featuredHeading?: string | null;
+  latestHeading?: string | null;
+  announcementsHeading?: string | null;
+  announcementsEmptyText?: string | null;
+  /**
+   * Shown while there is no news.
+   */
+  emptyText?: string | null;
+  noResultsText?: string | null;
+  readMoreLabel?: string | null;
+  /**
+   * e.g. "NIRNA Reporter"
+   */
+  nirnaBadge?: string | null;
+  /**
+   * e.g. "External source"
+   */
+  externalBadge?: string | null;
+  previousLabel?: string | null;
+  nextLabel?: string | null;
+  /**
+   * e.g. "Page {page} of {total}"
+   */
+  pageLabel?: string | null;
+  pageSize?: number | null;
+  article?: {
+    /**
+     * e.g. "By"
+     */
+    byLabel?: string | null;
+    publishedLabel?: string | null;
+    updatedLabel?: string | null;
+    /**
+     * e.g. "Photo:"
+     */
+    imageCreditLabel?: string | null;
+    /**
+     * e.g. "Source"
+     */
+    sourceLabel?: string | null;
+    /**
+     * e.g. "Read the full article"
+     */
+    readOriginalLabel?: string | null;
+    originalPublishedLabel?: string | null;
+    /**
+     * Shown on external articles. {source} = publisher name.
+     */
+    externalNote?: string | null;
+    shareLabel?: string | null;
+    copyLinkLabel?: string | null;
+    copiedLabel?: string | null;
+    whatsappLabel?: string | null;
+    relatedHeading?: string | null;
+    backLabel?: string | null;
+    unavailableTitle?: string | null;
+    /**
+     * e.g. "Read it in Kannada"
+     */
+    readInOtherLabel?: string | null;
+    /**
+     * Shown when an article has no text in this language.
+     */
+    unavailableText?: string | null;
+  };
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'newsPortal';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "UpcomingEventsBlock".
+ */
+export interface UpcomingEventsBlock {
+  heading?: string | null;
+  limit?: number | null;
+  /**
+   * Shown while no events are planned.
+   */
+  emptyText?: string | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'upcomingEvents';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "map-locations".
  */
 export interface MapLocation {
@@ -1110,6 +1996,116 @@ export interface ComplaintCategory {
   department?: (number | null) | Department;
   status: 'active' | 'inactive';
   sortOrder?: number | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "news-sync-logs".
+ */
+export interface NewsSyncLog {
+  id: number;
+  summary?: string | null;
+  source?: (number | null) | NewsSource;
+  trigger?: ('schedule' | 'manual') | null;
+  status: 'running' | 'success' | 'partial' | 'failed' | 'skipped';
+  startedAt: string;
+  finishedAt?: string | null;
+  fetched?: number | null;
+  imported?: number | null;
+  duplicates?: number | null;
+  published?: number | null;
+  heldForReview?: number | null;
+  excluded?: number | null;
+  errors?: string | null;
+  /**
+   * Requests used / quota information reported by the provider.
+   */
+  apiUsage?: string | null;
+  runLock?: string | null;
+  /**
+   * Schedule run ID: a run delivered twice is handled once.
+   */
+  executionId?: string | null;
+  /**
+   * Overlap guard: another sync may start after this time even if this one hung.
+   */
+  lockExpiresAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "audit-log".
+ */
+export interface AuditLog {
+  id: number;
+  action:
+    | 'article.created'
+    | 'article.edited'
+    | 'article.published'
+    | 'article.unpublished'
+    | 'article.deleted'
+    | 'article.restored'
+    | 'article.purged'
+    | 'external.imported'
+    | 'external.approved'
+    | 'external.rejected'
+    | 'source.enabled'
+    | 'source.disabled'
+    | 'sync.started'
+    | 'sync.completed';
+  actorType: 'user' | 'system';
+  actor?: (number | null) | User;
+  /**
+   * Name/email at the time, or “Automatic sync”.
+   */
+  actorLabel?: string | null;
+  articleId?: number | null;
+  articleTitle?: string | null;
+  source?: (number | null) | NewsSource;
+  /**
+   * e.g. new status, counts, error.
+   */
+  result?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Suggestions from visitors. Private: never published automatically. Check the details, then add or correct the real entry yourself.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "content-submissions".
+ */
+export interface ContentSubmission {
+  id: number;
+  kind: 'new' | 'correction';
+  section: 'temples' | 'education' | 'healthcare' | 'facilities' | 'other';
+  /**
+   * Website language the visitor used.
+   */
+  language?: ('kn' | 'en') | null;
+  placeName: string;
+  location?: string | null;
+  details: string;
+  /**
+   * Page the visitor was on.
+   */
+  pageUrl?: string | null;
+  submitterName?: string | null;
+  /**
+   * Phone or email for follow-up (optional).
+   */
+  contact?: string | null;
+  status: 'new' | 'in-review' | 'accepted' | 'rejected';
+  /**
+   * Internal notes; never shown to the visitor.
+   */
+  adminNotes?: string | null;
+  /**
+   * One-way fingerprint of the sender’s network address, used only to limit repeated submissions. The address itself is not stored.
+   */
+  senderHash?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1172,6 +2168,22 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'complaint-categories';
         value: number | ComplaintCategory;
+      } | null)
+    | ({
+        relationTo: 'news-sources';
+        value: number | NewsSource;
+      } | null)
+    | ({
+        relationTo: 'news-sync-logs';
+        value: number | NewsSyncLog;
+      } | null)
+    | ({
+        relationTo: 'audit-log';
+        value: number | AuditLog;
+      } | null)
+    | ({
+        relationTo: 'content-submissions';
+        value: number | ContentSubmission;
       } | null)
     | ({
         relationTo: 'users';
@@ -1243,12 +2255,23 @@ export interface PagesSelect<T extends boolean = true> {
         locationCard?: T | LocationCardBlockSelect<T>;
         villageMap?: T | VillageMapBlockSelect<T>;
         richContent?: T | RichContentBlockSelect<T>;
+        categoryIntro?: T | CategoryIntroBlockSelect<T>;
+        categoryCards?: T | CategoryCardsBlockSelect<T>;
+        featuredPlaces?: T | FeaturedPlacesBlockSelect<T>;
+        placeDirectory?: T | PlaceDirectoryBlockSelect<T>;
+        categoryMap?: T | CategoryMapBlockSelect<T>;
+        suggestBox?: T | SuggestBoxBlockSelect<T>;
+        newsPortal?: T | NewsPortalBlockSelect<T>;
+        upcomingEvents?: T | UpcomingEventsBlockSelect<T>;
       };
   seo?:
     | T
     | {
         title?: T;
         description?: T;
+        image?: T;
+        noindex?: T;
+        canonicalUrl?: T;
       };
   updatedAt?: T;
   createdAt?: T;
@@ -1428,6 +2451,15 @@ export interface PageHeroBlockSelect<T extends boolean = true> {
   showBreadcrumb?: T;
   breadcrumbLabel?: T;
   accentLine?: T;
+  breadcrumbParent?:
+    | T
+    | {
+        type?: T;
+        newTab?: T;
+        reference?: T;
+        url?: T;
+        label?: T;
+      };
   id?: T;
   blockName?: T;
 }
@@ -1535,6 +2567,280 @@ export interface RichContentBlockSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "CategoryIntroBlock_select".
+ */
+export interface CategoryIntroBlockSelect<T extends boolean = true> {
+  heading?: T;
+  text?: T;
+  cta?:
+    | T
+    | {
+        type?: T;
+        newTab?: T;
+        reference?: T;
+        url?: T;
+        label?: T;
+      };
+  stats?:
+    | T
+    | {
+        icon?: T;
+        value?: T;
+        label?: T;
+        sublabel?: T;
+        figure?: T;
+        figureStyle?: T;
+        id?: T;
+      };
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "CategoryCardsBlock_select".
+ */
+export interface CategoryCardsBlockSelect<T extends boolean = true> {
+  heading?: T;
+  subheading?: T;
+  cards?:
+    | T
+    | {
+        icon?: T;
+        title?: T;
+        description?: T;
+        image?: T;
+        cta?:
+          | T
+          | {
+              type?: T;
+              newTab?: T;
+              reference?: T;
+              url?: T;
+              label?: T;
+            };
+        id?: T;
+      };
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "FeaturedPlacesBlock_select".
+ */
+export interface FeaturedPlacesBlockSelect<T extends boolean = true> {
+  heading?: T;
+  subheading?: T;
+  limit?: T;
+  emptyText?: T;
+  viewAll?:
+    | T
+    | {
+        type?: T;
+        newTab?: T;
+        reference?: T;
+        url?: T;
+        label?: T;
+      };
+  templesLabel?: T;
+  educationLabel?: T;
+  healthcareLabel?: T;
+  publicLabel?: T;
+  otherLabel?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "PlaceDirectoryBlock_select".
+ */
+export interface PlaceDirectoryBlockSelect<T extends boolean = true> {
+  heading?: T;
+  subheading?: T;
+  source?: T;
+  categories?: T;
+  allLabel?: T;
+  majorLabel?: T;
+  otherLabel?: T;
+  categoryFilters?:
+    | T
+    | {
+        label?: T;
+        categories?: T;
+        id?: T;
+      };
+  locationLabel?: T;
+  searchPlaceholder?: T;
+  emptyText?: T;
+  noResultsText?: T;
+  viewDetailsLabel?: T;
+  showServices?: T;
+  detail?:
+    | T
+    | {
+        aboutHeading?: T;
+        historyHeading?: T;
+        significanceHeading?: T;
+        festivalsHeading?: T;
+        galleryHeading?: T;
+        relatedHeading?: T;
+        locationHeading?: T;
+        addressLabel?: T;
+        contactHeading?: T;
+        phoneLabel?: T;
+        emailLabel?: T;
+        directionsLabel?: T;
+        lastReviewedLabel?: T;
+        unverifiedNote?: T;
+        programmesHeading?: T;
+        servicesHeading?: T;
+        openingHoursLabel?: T;
+        backLabel?: T;
+        viewOnMapLabel?: T;
+      };
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "CategoryMapBlock_select".
+ */
+export interface CategoryMapBlockSelect<T extends boolean = true> {
+  heading?: T;
+  subheading?: T;
+  groups?: T;
+  emptyText?: T;
+  viewDetailsLabel?: T;
+  directionsLabel?: T;
+  listLimit?: T;
+  nearMeLabel?: T;
+  youAreHereLabel?: T;
+  nearMeNote?: T;
+  nearMeErrorText?: T;
+  cta?:
+    | T
+    | {
+        type?: T;
+        newTab?: T;
+        reference?: T;
+        url?: T;
+        label?: T;
+      };
+  templesLabel?: T;
+  educationLabel?: T;
+  healthcareLabel?: T;
+  publicLabel?: T;
+  otherLabel?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "SuggestBoxBlock_select".
+ */
+export interface SuggestBoxBlockSelect<T extends boolean = true> {
+  heading?: T;
+  section?: T;
+  text?: T;
+  openLabel?: T;
+  closeLabel?: T;
+  form?:
+    | T
+    | {
+        kindLabel?: T;
+        kindNewLabel?: T;
+        kindCorrectionLabel?: T;
+        placeNameLabel?: T;
+        locationLabel?: T;
+        detailsLabel?: T;
+        detailsHelp?: T;
+        submitterNameLabel?: T;
+        contactLabel?: T;
+        optionalLabel?: T;
+        submitLabel?: T;
+        sendingLabel?: T;
+        privacyNote?: T;
+        successText?: T;
+        invalidText?: T;
+        rateLimitText?: T;
+        errorText?: T;
+      };
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "NewsPortalBlock_select".
+ */
+export interface NewsPortalBlockSelect<T extends boolean = true> {
+  searchLabel?: T;
+  searchPlaceholder?: T;
+  searchButton?: T;
+  clearLabel?: T;
+  resultsFor?: T;
+  allLocationsLabel?: T;
+  nirnaLabel?: T;
+  bidarLabel?: T;
+  karnatakaLabel?: T;
+  indiaLabel?: T;
+  allCategoriesLabel?: T;
+  villageLabel?: T;
+  educationLabel?: T;
+  healthcareLabel?: T;
+  developmentLabel?: T;
+  governmentLabel?: T;
+  cultureLabel?: T;
+  sportsLabel?: T;
+  otherLabel?: T;
+  featuredHeading?: T;
+  latestHeading?: T;
+  announcementsHeading?: T;
+  announcementsEmptyText?: T;
+  emptyText?: T;
+  noResultsText?: T;
+  readMoreLabel?: T;
+  nirnaBadge?: T;
+  externalBadge?: T;
+  previousLabel?: T;
+  nextLabel?: T;
+  pageLabel?: T;
+  pageSize?: T;
+  article?:
+    | T
+    | {
+        byLabel?: T;
+        publishedLabel?: T;
+        updatedLabel?: T;
+        imageCreditLabel?: T;
+        sourceLabel?: T;
+        readOriginalLabel?: T;
+        originalPublishedLabel?: T;
+        externalNote?: T;
+        shareLabel?: T;
+        copyLinkLabel?: T;
+        copiedLabel?: T;
+        whatsappLabel?: T;
+        relatedHeading?: T;
+        backLabel?: T;
+        unavailableTitle?: T;
+        readInOtherLabel?: T;
+        unavailableText?: T;
+      };
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "UpcomingEventsBlock_select".
+ */
+export interface UpcomingEventsBlockSelect<T extends boolean = true> {
+  heading?: T;
+  limit?: T;
+  emptyText?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "places_select".
  */
 export interface PlacesSelect<T extends boolean = true> {
@@ -1542,22 +2848,41 @@ export interface PlacesSelect<T extends boolean = true> {
   slug?: T;
   category?: T;
   featured?: T;
+  featuredOnOverview?: T;
+  major?: T;
   sortOrder?: T;
   summary?: T;
   description?: T;
   images?: T;
+  history?: T;
+  historyVerified?: T;
+  significance?: T;
+  significanceVerified?: T;
+  festivals?: T;
+  festivalsVerified?: T;
+  locality?: T;
   address?: T;
+  contact?:
+    | T
+    | {
+        phone?: T;
+        email?: T;
+      };
   latitude?: T;
   longitude?: T;
   coordinatesVerified?: T;
   coordinatesSource?: T;
   verificationStatus?: T;
   source?: T;
+  lastReviewed?: T;
   seo?:
     | T
     | {
         title?: T;
         description?: T;
+        image?: T;
+        noindex?: T;
+        canonicalUrl?: T;
       };
   updatedAt?: T;
   createdAt?: T;
@@ -1572,9 +2897,17 @@ export interface FacilitiesSelect<T extends boolean = true> {
   slug?: T;
   category?: T;
   department?: T;
+  featured?: T;
   summary?: T;
   description?: T;
   services?: T;
+  programmes?:
+    | T
+    | {
+        label?: T;
+        id?: T;
+      };
+  locality?: T;
   address?: T;
   phone?: T;
   email?: T;
@@ -1586,11 +2919,15 @@ export interface FacilitiesSelect<T extends boolean = true> {
   coordinatesSource?: T;
   verificationStatus?: T;
   source?: T;
+  lastReviewed?: T;
   seo?:
     | T
     | {
         title?: T;
         description?: T;
+        image?: T;
+        noindex?: T;
+        canonicalUrl?: T;
       };
   updatedAt?: T;
   createdAt?: T;
@@ -1640,22 +2977,49 @@ export interface DepartmentsSelect<T extends boolean = true> {
  */
 export interface NewsSelect<T extends boolean = true> {
   title?: T;
-  slug?: T;
-  type?: T;
-  publishedDate?: T;
-  author?: T;
-  excerpt?: T;
+  summary?: T;
   content?: T;
-  coverImage?: T;
+  featuredImage?: T;
+  imageCaption?: T;
+  imageCredit?: T;
+  newsOrigin?: T;
+  sourceType?: T;
+  sourceName?: T;
+  sourceUrl?: T;
+  originalArticleUrl?: T;
+  sourceAttribution?: T;
+  externalSource?: T;
+  sourcePermissionStatus?: T;
+  externalArticleId?: T;
+  originalLanguage?: T;
+  dedupeKey?: T;
+  originalPublishedAt?: T;
+  importedAt?: T;
+  lastSyncedAt?: T;
+  reviewNote?: T;
+  slug?: T;
+  status?: T;
+  category?: T;
+  coverageLocation?: T;
+  featured?: T;
+  showAsAnnouncement?: T;
+  publishedAt?: T;
+  author?: T;
+  authorName?: T;
+  createdBySource?: T;
+  deletedBy?: T;
   seo?:
     | T
     | {
         title?: T;
         description?: T;
+        image?: T;
+        noindex?: T;
+        canonicalUrl?: T;
       };
   updatedAt?: T;
   createdAt?: T;
-  _status?: T;
+  deletedAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1670,6 +3034,15 @@ export interface EventsSelect<T extends boolean = true> {
   location?: T;
   place?: T;
   images?: T;
+  seo?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+        image?: T;
+        noindex?: T;
+        canonicalUrl?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
@@ -1682,7 +3055,10 @@ export interface MediaSelect<T extends boolean = true> {
   alt?: T;
   caption?: T;
   isGenuineNirnaPhoto?: T;
+  uploadedBy?: T;
   credit?: T;
+  prefix?: T;
+  _objectKey?: T;
   updatedAt?: T;
   createdAt?: T;
   url?: T;
@@ -1744,12 +3120,106 @@ export interface ComplaintCategoriesSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "news-sources_select".
+ */
+export interface NewsSourcesSelect<T extends boolean = true> {
+  name?: T;
+  provider?: T;
+  enabled?: T;
+  autoPublish?: T;
+  feedUrl?: T;
+  queries?:
+    | T
+    | {
+        query?: T;
+        coverageLocation?: T;
+        id?: T;
+      };
+  coverageLocations?: T;
+  defaultCategory?: T;
+  sourceLanguage?: T;
+  trustLevel?: T;
+  contentUsage?: T;
+  allowImages?: T;
+  attributionText?: T;
+  termsUrl?: T;
+  notes?: T;
+  lastSyncAt?: T;
+  lastSuccessAt?: T;
+  lastError?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "news-sync-logs_select".
+ */
+export interface NewsSyncLogsSelect<T extends boolean = true> {
+  summary?: T;
+  source?: T;
+  trigger?: T;
+  status?: T;
+  startedAt?: T;
+  finishedAt?: T;
+  fetched?: T;
+  imported?: T;
+  duplicates?: T;
+  published?: T;
+  heldForReview?: T;
+  excluded?: T;
+  errors?: T;
+  apiUsage?: T;
+  runLock?: T;
+  executionId?: T;
+  lockExpiresAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "audit-log_select".
+ */
+export interface AuditLogSelect<T extends boolean = true> {
+  action?: T;
+  actorType?: T;
+  actor?: T;
+  actorLabel?: T;
+  articleId?: T;
+  articleTitle?: T;
+  source?: T;
+  result?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "content-submissions_select".
+ */
+export interface ContentSubmissionsSelect<T extends boolean = true> {
+  kind?: T;
+  section?: T;
+  language?: T;
+  placeName?: T;
+  location?: T;
+  details?: T;
+  pageUrl?: T;
+  submitterName?: T;
+  contact?: T;
+  status?: T;
+  adminNotes?: T;
+  senderHash?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "users_select".
  */
 export interface UsersSelect<T extends boolean = true> {
   name?: T;
   role?: T;
   accountStatus?: T;
+  coverageLocation?: T;
   department?: T;
   facility?: T;
   updatedAt?: T;
@@ -1827,6 +3297,22 @@ export interface SiteSetting {
   logo?: (number | null) | Media;
   logoTitle?: string | null;
   logoSubtitle?: string | null;
+  /**
+   * Shown when a page without its own photo is shared on WhatsApp or Facebook. Best at 1200×630.
+   */
+  ogImageDefault?: (number | null) | Media;
+  /**
+   * Google Search Console: the content="…" value of the HTML tag.
+   */
+  googleSiteVerification?: string | null;
+  /**
+   * Bing Webmaster Tools: the content="…" value of the HTML tag.
+   */
+  bingSiteVerification?: string | null;
+  /**
+   * For a site that isn’t ready yet: every page gets noindex, robots.txt blocks crawlers and the sitemap is empty.
+   */
+  hideFromSearchEngines?: boolean | null;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -1868,6 +3354,41 @@ export interface Header {
           url?: string | null;
           label: string;
         };
+        /**
+         * Optional dropdown items under this menu item (e.g. Places ▾).
+         */
+        children?:
+          | {
+              link: {
+                type?: ('reference' | 'custom') | null;
+                newTab?: boolean | null;
+                reference?:
+                  | ({
+                      relationTo: 'pages';
+                      value: number | Page;
+                    } | null)
+                  | ({
+                      relationTo: 'news';
+                      value: number | News;
+                    } | null)
+                  | ({
+                      relationTo: 'events';
+                      value: number | Event;
+                    } | null)
+                  | ({
+                      relationTo: 'places';
+                      value: number | Place;
+                    } | null)
+                  | ({
+                      relationTo: 'facilities';
+                      value: number | Facility;
+                    } | null);
+                url?: string | null;
+                label: string;
+              };
+              id?: string | null;
+            }[]
+          | null;
         id?: string | null;
       }[]
     | null;
@@ -2003,6 +3524,10 @@ export interface SiteSettingsSelect<T extends boolean = true> {
   logo?: T;
   logoTitle?: T;
   logoSubtitle?: T;
+  ogImageDefault?: T;
+  googleSiteVerification?: T;
+  bingSiteVerification?: T;
+  hideFromSearchEngines?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;
@@ -2023,6 +3548,20 @@ export interface HeaderSelect<T extends boolean = true> {
               reference?: T;
               url?: T;
               label?: T;
+            };
+        children?:
+          | T
+          | {
+              link?:
+                | T
+                | {
+                    type?: T;
+                    newTab?: T;
+                    reference?: T;
+                    url?: T;
+                    label?: T;
+                  };
+              id?: T;
             };
         id?: T;
       };

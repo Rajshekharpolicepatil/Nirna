@@ -6,7 +6,16 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 import L from 'leaflet'
 import Link from 'next/link'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { MapContainer, Marker, Popup, ScaleControl, TileLayer, useMap } from 'react-leaflet'
+import {
+  CircleMarker,
+  MapContainer,
+  Marker,
+  Popup,
+  ScaleControl,
+  TileLayer,
+  Tooltip,
+  useMap,
+} from 'react-leaflet'
 
 import { MAP_GROUP_ICONS, MAP_GROUPS, type MapGroup, type MapPoint, baseMap } from './config'
 
@@ -14,8 +23,8 @@ export type LeafletMapProps = {
   points: MapPoint[]
   /** Verified village centre, or the district overview when not verified. */
   view: { center: [number, number]; zoom: number; verified: boolean }
-  selectedId: number | null
-  onSelect: (id: number | null) => void
+  selectedId: string | null
+  onSelect: (id: string | null) => void
   viewDetailsLabel: string
   ariaLabel: string
   /** Changes when the container is resized (e.g. full-map mode) so Leaflet re-measures. */
@@ -23,6 +32,9 @@ export type LeafletMapProps = {
   interactive?: boolean
   /** A single labelled pin at the centre (About page location card). */
   centerPinLabel?: string
+  /** The visitor's own position ("Near me"); only held in the browser, never sent anywhere. */
+  userLocation?: [number, number] | null
+  userLocationLabel?: string
 }
 
 const iconCache = new Map<string, L.DivIcon>()
@@ -73,14 +85,28 @@ function BaseMap() {
     if (fallback) return
     let layer: L.Layer | undefined
     let cancelled = false
+    let addedCredit = false
     ;(async () => {
       try {
         await import('@maplibre/maplibre-gl-leaflet')
         if (cancelled) return
         layer = L.maplibreGL({ style: baseMap.styleUrl })
         layer.addTo(map)
-        // Required credit (OpenStreetMap ODbL / OpenFreeMap); removed again in cleanup.
+        // Required credit (OpenStreetMap ODbL / OpenFreeMap): shown at once, so it is never
+        // missing. When the map style later adds its own copy, ours is removed (never doubled).
         map.attributionControl?.addAttribution(baseMap.attribution)
+        addedCredit = true
+        const dropDuplicate = () => {
+          if (cancelled || !addedCredit) return
+          const shown = map.attributionControl?.getContainer()?.textContent ?? ''
+          if ((shown.match(/openstreetmap/gi) ?? []).length > 1) {
+            map.attributionControl?.removeAttribution(baseMap.attribution)
+            addedCredit = false
+          }
+        }
+        const gl = (layer as L.MaplibreGL).getMaplibreMap?.()
+        if (gl && !gl.loaded()) gl.once('load', () => setTimeout(dropDuplicate, 0))
+        else dropDuplicate()
       } catch {
         if (!cancelled) setFallback(true)
       }
@@ -89,7 +115,7 @@ function BaseMap() {
       cancelled = true
       if (layer) {
         map.removeLayer(layer)
-        map.attributionControl?.removeAttribution(baseMap.attribution)
+        if (addedCredit) map.attributionControl?.removeAttribution(baseMap.attribution)
       }
     }
   }, [map, fallback])
@@ -111,12 +137,14 @@ function MapController({
   view,
   markers,
   sizeKey,
+  userLocation,
 }: {
   points: MapPoint[]
-  selectedId: number | null
+  selectedId: string | null
   view: LeafletMapProps['view']
-  markers: React.RefObject<Map<number, L.Marker>>
+  markers: React.RefObject<Map<string, L.Marker>>
   sizeKey?: string
+  userLocation?: [number, number] | null
 }) {
   const map = useMap()
   const fitted = useRef(false)
@@ -134,9 +162,22 @@ function MapController({
     if (selectedId == null) return
     const point = points.find((p) => p.id === selectedId)
     if (!point) return
+    // Open after the fly-to: on first load (e.g. /map?location=…) this effect runs before the
+    // markers have been added to the map, so opening immediately would do nothing.
+    const open = () => markers.current?.get(selectedId)?.openPopup()
+    map.once('moveend', open)
     map.flyTo([point.lat, point.lng], Math.max(map.getZoom(), 16), { duration: 0.6 })
-    markers.current?.get(selectedId)?.openPopup()
+    return () => {
+      map.off('moveend', open)
+    }
   }, [map, points, selectedId, markers])
+
+  // "Near me": show the visitor together with the markers (or alone when there are none).
+  useEffect(() => {
+    if (!userLocation) return
+    const bounds = L.latLngBounds([userLocation, ...points.map((p) => [p.lat, p.lng] as [number, number])])
+    map.flyToBounds(bounds, { padding: [48, 48], maxZoom: 15, duration: 0.6 })
+  }, [map, userLocation, points])
 
   useEffect(() => {
     const t = setTimeout(() => map.invalidateSize(), 150)
@@ -156,8 +197,10 @@ export default function LeafletMap({
   sizeKey,
   interactive = true,
   centerPinLabel,
+  userLocation,
+  userLocationLabel,
 }: LeafletMapProps) {
-  const markers = useRef(new Map<number, L.Marker>())
+  const markers = useRef(new Map<string, L.Marker>())
   const center = useMemo(() => view.center, [view.center])
 
   return (
@@ -182,7 +225,18 @@ export default function LeafletMap({
         view={view}
         markers={markers}
         sizeKey={sizeKey}
+        userLocation={userLocation}
       />
+
+      {userLocation && (
+        <CircleMarker
+          center={userLocation}
+          radius={9}
+          pathOptions={{ color: '#ffffff', weight: 3, fillColor: '#2563eb', fillOpacity: 1 }}
+        >
+          {userLocationLabel && <Tooltip direction="top">{userLocationLabel}</Tooltip>}
+        </CircleMarker>
+      )}
 
       {centerPinLabel && view.verified && (
         <Marker position={view.center} icon={centerIcon(centerPinLabel)} interactive={false} />
