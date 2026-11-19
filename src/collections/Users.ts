@@ -5,11 +5,28 @@ import {
   accountStatuses,
   coverageLocations,
   DEFAULT_ROLE,
+  hiddenUnlessSuperAdmin,
+  isPastExpiry,
   isReporter,
+  isStaff,
   isSuperAdmin,
   roles,
-  hiddenUnlessSuperAdmin,
 } from '@/access/roles'
+import { ACTIONS, MODULES, SCOPES } from '@/access/permissions'
+import { randomSecret, sendInvitation } from '@/auth/invitations'
+import { limitFailedLogins } from '@/auth/loginLimit'
+import { authCookieSettings } from '@/auth/residentCookie'
+import { SESSION_SECONDS } from '@/auth/session'
+import { lastLoginField, stampStatusChange, statusChangeFields } from '@/fields/accountFields'
+import {
+  auditAccountChange,
+  auditAccountDelete,
+  auditFailedAdminLogin,
+  auditForgotPassword,
+  auditLogin,
+  auditLogout,
+  notePasswordChange,
+} from '@/hooks/auditTrail'
 
 /** Active Super Admins other than `exceptId` (never leave the site without one). */
 const otherActiveSuperAdmins = async (req: PayloadRequest, exceptId: number | string) =>
@@ -30,45 +47,120 @@ const otherActiveSuperAdmins = async (req: PayloadRequest, exceptId: number | st
 export const Users: CollectionConfig = {
   slug: 'users',
   admin: {
-    group: 'Settings',
+    group: 'User Management',
     hidden: hiddenUnlessSuperAdmin,
     useAsTitle: 'email',
-    defaultColumns: ['name', 'email', 'role', 'accountStatus', 'coverageLocation'],
+    defaultColumns: ['name', 'email', 'role', 'accountStatus', 'accessExpiresAt'],
+    description:
+      'Super Admin, Panchayat Staff and News Reporters. When you add someone, type any temporary password — it is discarded. They receive an email invitation and choose their own password.',
+    components: {
+      // Super Admin: resend invitation, password-reset email, sign out everywhere (the "⋮" menu).
+      edit: { editMenuItems: ['/components/admin/users/AccountMenuItems#AccountMenuItems'] },
+    },
   },
+  // Saved list views (Panchayat Staff, News Reporters, Suspended…).
+  enableQueryPresets: true,
   auth: {
-    // Brute-force protection (requirements §18): lock the account after repeated failures.
+    // Brute-force protection: lock the account for 15 minutes after 5 wrong passwords.
     maxLoginAttempts: 5,
     lockTime: 15 * 60 * 1000,
+    // A session lasts 7 days and is renewed while the person keeps using the admin (Payload's
+    // own refresh), so it ends after 7 days of inactivity. Sessions are stored on the account,
+    // so signing out, a password reset or a suspension ends them on the server.
+    tokenExpiration: SESSION_SECONDS,
+    useSessions: true,
+    // Payload's own `payload-token` cookie (admin panel); Secure in production, SameSite=Lax.
+    cookies: authCookieSettings,
   },
   access: {
     // Active Super Admins and active reporters. Reporters see only News, the Media Library and
     // their dashboard (everything else is hidden, and protected by access rules anyway).
     // Residents use the public site.
-    admin: ({ req }) => isSuperAdmin(req.user) || isReporter(req.user),
+    admin: ({ req }) => isSuperAdmin(req.user) || isReporter(req.user) || isStaff(req.user),
     read: superAdminOrSelf,
     // Only Super Admin creates accounts (§8.1). The very first account is created through
     // Payload's first-user screen, which the hook below makes the Super Admin.
     create: superAdminOnly,
     update: superAdminOrSelf,
     delete: superAdminOnly,
+    // Unlocking an account locked after wrong passwords: Super Admin only (Payload's default
+    // would allow any signed-in account).
+    unlock: superAdminOnly,
   },
   hooks: {
+    // Too many failed sign-ins from one network address: refused for 15 minutes.
+    beforeOperation: [limitFailedLogins],
     beforeLogin: [
       ({ user }) => {
-        // Only active accounts may sign in (requirements: "only active accounts can act").
-        if (user?.accountStatus !== 'active') {
-          throw new APIError('This account is inactive.', 403, undefined, true)
+        // Active accounts sign in; an invited account signs in once, by setting its password from
+        // the invitation link (it never knew the temporary one). Suspended, expired and
+        // deactivated accounts cannot.
+        const status = user?.accountStatus
+        if ((status !== 'active' && status !== 'invited') || isPastExpiry(user)) {
+          throw new APIError(
+            'This account cannot sign in. Please contact the Super Admin.',
+            403,
+            undefined,
+            true,
+          )
         }
         return user
       },
     ],
+    afterLogout: [auditLogout],
+    afterForgotPassword: [auditForgotPassword],
+    afterError: [auditFailedAdminLogin],
+    afterDelete: [auditAccountDelete],
+    afterLogin: [
+      auditLogin,
+      async ({ user, req }) => {
+        // Record the sign-in; the first sign-in from the invitation makes the account Active.
+        const activating = user?.accountStatus === 'invited'
+        const lastLoginAt = new Date().toISOString()
+        if (activating) {
+          // A real status change: run the normal save (status history, audit).
+          await req.payload.update({
+            collection: 'users',
+            id: user.id,
+            data: { lastLoginAt, accountStatus: 'active' },
+            overrideAccess: true,
+            // Same database transaction as the sign-in (which holds this account's row).
+            req,
+            context: { invitationAccepted: true },
+          })
+        } else {
+          // Only the timestamp: a direct write, without running every account hook.
+          await req.payload.db.updateOne({ collection: 'users', id: user.id, data: { lastLoginAt }, req, returning: false })
+        }
+        if (activating) user.accountStatus = 'active'
+        return user
+      },
+    ],
     beforeChange: [
+      notePasswordChange,
+      stampStatusChange,
       async ({ data, operation, originalDoc, req }) => {
         if (operation === 'create') {
           const { totalDocs } = await req.payload.count({ collection: 'users', req })
           // The very first account (Payload's first-user screen) becomes an active Super Admin.
           if (totalDocs === 0) return { ...data, role: 'super-admin', accountStatus: 'active' }
+          // Accounts the Super Admin creates (admin screen or API) are invited: whatever password
+          // was typed is replaced by an unknown random one, so nobody — the Super Admin included —
+          // ever knows it. The person chooses their own from the invitation email. (Server
+          // scripts without a signed-in user, e.g. the seed, keep what they set.)
+          if (req.user) {
+            data.password = randomSecret()
+            data.accountStatus = 'invited'
+          }
           return data
+        }
+        // Leaving Active (suspended, expired, deactivated): end every session at once.
+        if (
+          originalDoc?.accountStatus === 'active' &&
+          data.accountStatus &&
+          data.accountStatus !== 'active'
+        ) {
+          data.sessions = []
         }
         // Never lock the site out of its own administration.
         const wasActiveAdmin =
@@ -95,6 +187,19 @@ export const Users: CollectionConfig = {
           }
         }
         return data
+      },
+    ],
+    afterChange: [
+      auditAccountChange,
+      async ({ doc, operation, req, context }) => {
+        // Invite new accounts (not the first Super Admin). A failed email never undoes the
+        // account; the Super Admin can resend the invitation.
+        if (operation === 'create' && doc.accountStatus === 'invited' && !context?.skipInvitation) {
+          await sendInvitation(req.payload, doc, req).catch((err) =>
+            req.payload.logger.error({ err }, 'Invitation email could not be sent'),
+          )
+        }
+        return doc
       },
     ],
     beforeDelete: [
@@ -130,14 +235,87 @@ export const Users: CollectionConfig = {
       name: 'accountStatus',
       type: 'select',
       required: true,
-      defaultValue: 'active',
+      defaultValue: 'invited',
       options: [...accountStatuses],
+      index: true,
       // Users can never change their own status (§9, §10).
       access: { create: superAdminFieldOnly, update: superAdminFieldOnly },
       admin: {
         position: 'sidebar',
-        description: 'Inactive accounts cannot sign in or do anything, effective immediately.',
+        description:
+          'Only Active accounts can do anything. Suspending ends the person’s sessions at once; their articles and history are kept.',
       },
+    },
+    {
+      name: 'permissions',
+      label: 'Module permissions',
+      type: 'array',
+      labels: { singular: 'Module', plural: 'Modules' },
+      // The row heading shows the module and switches ("Events — View, Create").
+      // Only the Super Admin sets permissions; the person can see their own.
+      access: { create: superAdminFieldOnly, update: superAdminFieldOnly },
+      admin: {
+        condition: (data) => data?.role === 'staff',
+        components: { RowLabel: '/components/admin/users/PermissionRowLabel#PermissionRowLabel' },
+        description:
+          'One row per module. Each switch is independent (Create does not include Edit, Edit does not include Publish). Changes apply at once.',
+      },
+      validate: (rows: unknown) => {
+        const modules = (Array.isArray(rows) ? rows : []).map((r) => (r as { module?: string })?.module)
+        return new Set(modules).size === modules.length ? true : 'Each module can be listed only once.'
+      },
+      fields: [
+        {
+          type: 'row',
+          fields: [
+            {
+              name: 'module',
+              type: 'select',
+              required: true,
+              options: MODULES.map(({ label, value }) => ({ label, value })),
+              admin: { width: '50%' },
+            },
+            {
+              name: 'scope',
+              label: 'Records',
+              type: 'select',
+              required: true,
+              defaultValue: 'all',
+              options: [...SCOPES],
+              admin: { width: '50%' },
+            },
+          ],
+        },
+        {
+          type: 'row',
+          fields: ACTIONS.map((action) => ({
+            name: action,
+            type: 'checkbox' as const,
+            defaultValue: false,
+            admin: { width: '20%' },
+          })),
+        },
+      ],
+    },
+    statusChangeFields,
+    lastLoginField,
+    {
+      name: 'accessExpiresAt',
+      label: 'Access expires',
+      type: 'date',
+      index: true,
+      access: { create: superAdminFieldOnly, update: superAdminFieldOnly },
+      admin: {
+        position: 'sidebar',
+        date: { pickerAppearance: 'dayAndTime' },
+        description: 'Optional, for temporary staff. Access stops automatically at this time.',
+      },
+    },
+    {
+      name: 'invitationSentAt',
+      type: 'date',
+      access: { create: () => false, update: () => false },
+      admin: { position: 'sidebar', readOnly: true, condition: (data) => data?.accountStatus === 'invited' },
     },
     {
       name: 'coverageLocation',
@@ -172,6 +350,40 @@ export const Users: CollectionConfig = {
         description: 'For future facility administrators (a specific school, hospital, temple).',
       },
       access: { create: superAdminFieldOnly, update: superAdminFieldOnly },
+    },
+    {
+      // Everything this person did (Audit Log entries where they are the actor), newest first.
+      name: 'activity',
+      label: 'Account activity',
+      type: 'join',
+      collection: 'audit-log',
+      on: 'actor',
+      defaultSort: '-createdAt',
+      defaultLimit: 10,
+      access: { read: ({ req }) => isSuperAdmin(req.user) },
+      admin: {
+        allowCreate: false,
+        defaultColumns: ['createdAt', 'action', 'recordTitle', 'result'],
+        condition: (_data, _sibling, { user }) => isSuperAdmin(user as never),
+        description: 'What this person did (from the Audit Log).',
+      },
+    },
+    {
+      // The News articles this person wrote, newest first (Payload's join table). Each row opens
+      // the article; what is listed still follows the News rules for whoever is looking.
+      name: 'articles',
+      label: 'Articles',
+      type: 'join',
+      collection: 'news',
+      on: 'author',
+      defaultSort: '-updatedAt',
+      defaultLimit: 10,
+      admin: {
+        allowCreate: false,
+        defaultColumns: ['title', 'status', 'coverageLocation', 'publishedAt', 'updatedAt'],
+        condition: (data) => data?.role === 'reporter' || data?.role === 'staff',
+        description: 'News articles written by this person. Deleted ones are in the News Trash.',
+      },
     },
   ],
 }

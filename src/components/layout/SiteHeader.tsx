@@ -2,6 +2,7 @@ import { Icon } from '@/components/shared/Icon'
 import type { Locale } from '@/i18n/config'
 import type { Dictionary } from '@/i18n/dictionaries/en'
 
+import { AccountButton, type AccountLinks } from './AccountButton'
 import { LanguageSwitcher } from './LanguageSwitcher'
 import { Logo, type LogoData } from './Logo'
 import { MainNav } from './MainNav'
@@ -13,12 +14,15 @@ export function SiteHeader({
   t,
   logo,
   items,
+  account,
 }: {
   locale: Locale
   t: Dictionary
   logo: LogoData
   /** Menu items from the Header global, already resolved to localized hrefs. */
   items: NavItem[]
+  /** The resident "Sign in" / "My account" button (Header global); null when switched off. */
+  account: AccountLinks | null
 }) {
   return (
     <header className="sticky top-0 z-30 border-b border-border/70 bg-surface/95 backdrop-blur supports-[backdrop-filter]:bg-surface/85">
@@ -44,8 +48,10 @@ export function SiteHeader({
           >
             <Icon name="search" className="size-5" />
           </button>
+          {account && <AccountButton links={account} />}
           {items.length > 0 && (
             <MobileNav
+              account={account}
               items={items}
               homeHref={`/${locale}`}
               label={t.nav.label}

@@ -2,8 +2,18 @@ import type { CollectionConfig } from 'payload'
 
 import { APIError } from 'payload'
 
-import { newsCreate, newsDelete, newsRead, newsUpdate, superAdminNewsField } from '@/access/news'
-import { isReporter, isSuperAdmin } from '@/access/roles'
+import {
+  hiddenUnlessNews,
+  newsCreate,
+  newsDelete,
+  newsPlacementField,
+  newsRead,
+  newsReadVersions,
+  newsUpdate,
+  superAdminNewsField,
+} from '@/access/news'
+import { assignedToField, can, changesContent, scopeWhere } from '@/access/permissions'
+import { isStaff, isSuperAdmin } from '@/access/roles'
 import { reservedSlug, seoFields, slugField } from '@/fields'
 import { auditNewsChange, auditNewsDelete } from '@/hooks/auditNews'
 import { revalidateHooks } from '@/hooks/revalidateSite'
@@ -39,8 +49,7 @@ const fallbackSlug = () => {
  * Trash view); `status` is kept in step — trashing sets "deleted", restoring sets "unpublished"
  * so nothing goes live again without a deliberate publish. Revision history is kept with versions.
  *
- * Access here is the Stage 2 baseline (Super Admin writes, public reads published). Reporter
- * ownership rules are added in the permissions stage.
+ * Who may do what: access/news.ts (reporters, Panchayat Staff, public) and access/permissions.ts.
  */
 export const News: CollectionConfig = {
   slug: 'news',
@@ -55,17 +64,23 @@ export const News: CollectionConfig = {
       'newsOrigin',
       'coverageLocation',
       'category',
+      'authorName',
       'publishedAt',
     ],
     listSearchableFields: ['title', 'slug', 'sourceName'],
-    // Reporters' lists (and link pickers) show only their own articles.
-    baseFilter: ({ req }) => (isReporter(req.user) ? { author: { equals: req.user!.id } } : null),
+    // Payload's list "Group by" (e.g. by Status or News Origin).
+    groupBy: true,
+    // Reporters see all News (read-only except their own); staff see what their switches allow.
+    hidden: hiddenUnlessNews,
   },
+  // Saved list views ("Pending review", "External news", …) — see queryPresets in payload.config.
+  enableQueryPresets: true,
   versions: { maxPerDoc: 30 },
   trash: true,
   defaultSort: '-publishedAt',
   access: {
     read: newsRead,
+    readVersions: newsReadVersions,
     create: newsCreate,
     update: newsUpdate,
     delete: newsDelete,
@@ -78,9 +93,48 @@ export const News: CollectionConfig = {
         const now = new Date().toISOString()
         const superAdmin = isSuperAdmin(req.user)
 
-        if (req.user && !superAdmin) {
-          // A reporter (the only other role allowed to write, see access/news.ts). The server
-          // decides ownership and origin; values sent by the browser are ignored or refused.
+        if (isStaff(req.user)) {
+          // Panchayat Staff: their News switches (access/news.ts decided they may write at all).
+          const user = req.user!
+          const trashingNow = Boolean(data.deletedAt) && !originalDoc?.deletedAt
+          if (originalDoc?.deletedAt && data.deletedAt === null) {
+            throw new APIError('Only the Super Admin can restore deleted articles.', 403, undefined, true)
+          }
+          if (trashingNow && !can(user, 'news', 'edit')) {
+            // Delete lets you move an article to the Trash — not change it on the way.
+            const { deletedAt: _d, deletedBy: _b, status: _s, ...rest } = data
+            if (changesContent(rest, originalDoc)) {
+              throw new APIError('You can delete this article, but not change it.', 403, undefined, true)
+            }
+          }
+          if (!trashingNow) {
+            // Anything that is or becomes public (publish, unpublish, editing a live article)
+            // needs Publish. Without it, work is saved as a draft for someone who has it.
+            const before = originalDoc?.status
+            const after = data.status ?? before
+            if ((after === 'published' || before === 'published') && !can(user, 'news', 'publish')) {
+              throw new APIError(
+                'You can save drafts, but you do not have permission to publish or change published news.',
+                403,
+                undefined,
+                true,
+              )
+            }
+            if (after && !['draft', 'published', 'unpublished', 'pending-review', 'archived'].includes(after)) {
+              throw new APIError('Use Delete to remove an article.', 403, undefined, true)
+            }
+            if (operation === 'update' && !can(user, 'news', 'edit') && changesContent(data, originalDoc)) {
+              throw new APIError('You can publish this article, but you do not have permission to edit it.', 403, undefined, true)
+            }
+          }
+          if (operation === 'create') {
+            data.author = user.id
+            data.createdBySource = 'admin'
+            if (scopeWhere(user, 'news') !== true) data.assignedTo = [user.id]
+          }
+        } else if (req.user && !superAdmin) {
+          // A reporter. The server decides ownership and origin; values sent by the browser are
+          // ignored or refused.
           if (operation === 'create') {
             data.author = req.user.id
             data.newsOrigin = 'reporter'
@@ -403,6 +457,11 @@ export const News: CollectionConfig = {
             },
           ],
         },
+        {
+          // Google result and link-sharing preview (Payload SEO plugin; see fields/index.ts).
+          label: 'SEO',
+          fields: [seoFields],
+        },
       ],
     },
     // --- Sidebar --------------------------------------------------------------------------
@@ -444,20 +503,20 @@ export const News: CollectionConfig = {
       type: 'row',
       admin: { position: 'sidebar' },
       fields: [
-        // Site-wide placement is the Super Admin's call, not the reporter's.
+        // Site-wide placement: Super Admin, or staff with News → Publish. Never reporters.
         {
           name: 'featured',
           type: 'checkbox',
           defaultValue: false,
           label: 'Featured on homepage',
-          access: PROTECTED,
+          access: { create: newsPlacementField, update: newsPlacementField },
         },
         {
           name: 'showAsAnnouncement',
           type: 'checkbox',
           defaultValue: false,
           label: 'Show as announcement',
-          access: PROTECTED,
+          access: { create: newsPlacementField, update: newsPlacementField },
         },
       ],
     },
@@ -517,6 +576,6 @@ export const News: CollectionConfig = {
         description: 'Who moved it to the Trash.',
       },
     },
-    seoFields,
+    assignedToField,
   ],
 }

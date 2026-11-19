@@ -3,7 +3,8 @@ import { hiddenUnlessSuperAdmin } from '@/access/roles'
 
 import { publishedOrSuperAdmin, superAdminOnly } from '@/access'
 import { pageBlocks } from '@/blocks'
-import { seoFields, slugField } from '@/fields'
+import { reservedSlug, seoFields, slugField } from '@/fields'
+import { ACCOUNT_PAGE_SLUGS } from '@/auth/paths'
 import { revalidateHooks } from '@/hooks/revalidateSite'
 import { previewAdmin } from '@/utilities/generatePreviewPath'
 
@@ -23,6 +24,8 @@ export const Pages: CollectionConfig = {
   versions: { drafts: true, maxPerDoc: 30 },
   access: {
     read: publishedOrSuperAdmin,
+    // Draft history: Super Admin only (Payload's default would allow any signed-in account).
+    readVersions: superAdminOnly,
     create: superAdminOnly,
     update: superAdminOnly,
     delete: superAdminOnly,
@@ -30,7 +33,8 @@ export const Pages: CollectionConfig = {
   hooks: revalidateHooks,
   fields: [
     { name: 'title', type: 'text', required: true, localized: true },
-    slugField('title'),
+    // Addresses used by the account pages (sign in, register…) cannot be taken by a page.
+    reservedSlug(slugField('title'), ACCOUNT_PAGE_SLUGS),
     {
       name: 'layout',
       type: 'blocks',

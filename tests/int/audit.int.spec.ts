@@ -18,7 +18,7 @@ const sourceIds: number[] = []
 const as = (user: User | null) => ({ overrideAccess: false, user })
 
 const entriesFor = async (articleId: number) =>
-  (await payload.find({ collection: 'audit-log', where: { articleId: { equals: articleId } }, sort: 'createdAt', limit: 50, depth: 0 })).docs
+  (await payload.find({ collection: 'audit-log', where: { and: [{ targetCollection: { equals: 'news' } }, { recordId: { equals: articleId } }] }, sort: 'createdAt', limit: 50, depth: 0 })).docs
 
 beforeAll(async () => {
   payload = await getPayload({ config: await config })
@@ -39,7 +39,7 @@ afterAll(async () => {
     await payload.delete({ collection: 'news-sources', id }).catch(() => undefined)
   }
   for (const u of [reporter, admin]) {
-    await payload.update({ collection: 'users', id: u.id, data: { accountStatus: 'inactive' } }).catch(() => undefined)
+    await payload.update({ collection: 'users', id: u.id, data: { accountStatus: 'deactivated' } }).catch(() => undefined)
     await payload.delete({ collection: 'users', id: u.id }).catch(() => undefined)
   }
 })
@@ -83,7 +83,7 @@ describe('Audit history', () => {
     await payload.update({ collection: 'news', id: doc.id, data: { deletedAt: new Date().toISOString() }, ...as(admin) })
     await payload.delete({ collection: 'news', id: doc.id, trash: true, ...as(admin) })
     const log = await entriesFor(doc.id)
-    expect(log.at(-1)).toMatchObject({ action: 'article.purged', articleTitle: `Purge me ${run}`, actor: admin.id })
+    expect(log.at(-1)).toMatchObject({ action: 'article.purged', recordTitle: `Purge me ${run}`, actor: admin.id })
   })
 
   it('records external approve / reject by the Super Admin', async () => {

@@ -4,8 +4,13 @@ import { getPayload, type Payload } from 'payload'
 import config from '../../src/payload.config.js'
 
 /**
- * Super Admin News Management (/admin/news) and Reporter Management (/admin/reporters),
- * News stage 5. Accounts, sources and articles are created here and removed afterwards.
+ * The Super Admin's News and reporter management in Payload's OWN admin screens: dashboard
+ * widgets, the News list with saved views, Payload's Trash, "Sync now" above the News Sources
+ * list, and reporters in the Users list with their articles on the account page. Accounts,
+ * sources and articles are created here and removed afterwards (local test database).
+ *
+ * Lists are opened with `locale=en`: these test articles have English titles only, and the admin
+ * shows missing Kannada text as missing (no fallback, requirements §7.4).
  */
 const base = process.env.E2E_BASE_URL || 'http://localhost:3100'
 const run = `m${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`
@@ -30,7 +35,25 @@ async function signIn(page: Page, who: { email: string; password: string }) {
 const statusOf = async (id: number) =>
   (await payload.find({ collection: 'news', trash: true, where: { id: { equals: id } }, depth: 0 })).docs[0]
 
-test.describe('News Management (Super Admin)', () => {
+/** A row of Payload's list table. */
+const rowOf = (page: Page, text: string) => page.locator('tbody tr', { hasText: text })
+
+/** Payload's own select field: open it and pick an option. */
+async function choose(page: Page, field: string, option: string) {
+  await page.locator(`#field-${field} .rs__control`).click()
+  await page.locator('.rs__option', { hasText: new RegExp(`^${option}$`) }).click()
+}
+
+/** Tick one row, then use a button of Payload's selection bar and confirm its dialog. */
+async function onSelected(page: Page, text: string, button: 'Delete' | 'Restore', dialogText: RegExp) {
+  await rowOf(page, text).locator('input[type="checkbox"]').check()
+  await page.locator('.list-selection').getByRole('button', { name: button, exact: true }).click()
+  const dialog = page.locator('.confirmation-modal').filter({ hasText: dialogText })
+  await expect(dialog).toBeVisible()
+  await dialog.getByRole('button', { name: 'Confirm' }).click()
+}
+
+test.describe('News and reporters in Payload’s admin (Super Admin)', () => {
   test.describe.configure({ mode: 'serial', timeout: 150_000 })
 
   test.beforeAll(async () => {
@@ -79,91 +102,139 @@ test.describe('News Management (Super Admin)', () => {
     for (const id of ids.users) await payload.delete({ collection: 'users', id }).catch(() => undefined)
   })
 
-  test('one area with every tab; reporter and external news side by side', async ({ page }) => {
+  test('dashboard: Payload widgets whose cards open the filtered lists', async ({ page }) => {
     await signIn(page, admin)
-    await page.goto(`${base}/admin/news?q=${run}`)
-    for (const tab of ['All News', 'Reporter News', 'External News', 'Pending Review', 'Published', 'Drafts', 'Unpublished', 'Deleted', 'News Sources', 'Sync History']) {
-      await expect(page.getByRole('link', { name: new RegExp(`^${tab}`) })).toBeVisible()
-    }
-    const table = page.locator('.nnm-table')
-    await expect(table.locator('.nnm-title', { hasText: `Reporter story ${run}` })).toBeVisible()
-    await expect(table.locator('.nnm-title', { hasText: `External item ${run}` })).toBeVisible()
-    await expect(table.getByText(`Ravi ${run}`)).toBeVisible() // author shown for reporter news
-    await expect(table.getByText('Example Feed')).toBeVisible() // source shown for external news
+    await expect(page.getByRole('heading', { name: 'Accounts', exact: true })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'News overview', exact: true })).toBeVisible()
+    await expect(page.locator('.card', { hasText: /· News Reporters$/ }).locator('a.card__click')).toHaveAttribute(
+      'href',
+      /\/admin\/collections\/users\?.*role.*=reporter/,
+    )
+    const pending = page.locator('.card', { hasText: /· Pending review$/ }).locator('a.card__click')
+    await expect(pending).toHaveAttribute('href', /\/admin\/collections\/news\?.*status.*=pending-review/)
+    await pending.click()
+    await expect(page).toHaveURL(/\/admin\/collections\/news\?.*pending-review/)
   })
 
-  test('Pending Review: approve publishes the external article (no NIRNA author added)', async ({ page }) => {
+  test('News list: the "Pending review" saved view, then approving (Status → Published)', async ({ page }) => {
     await signIn(page, admin)
-    await page.goto(`${base}/admin/news?tab=pending&q=${run}`)
-    const row = page.locator('tr', { hasText: `External item ${run}` })
-    await row.getByRole('button', { name: 'Approve' }).click()
-    await page.getByRole('dialog', { name: 'Approve and publish?' }).getByRole('button', { name: 'Approve' }).click()
-    await expect(row).toHaveCount(0)
+    await page.goto(`${base}/admin/collections/news?locale=en`)
+    await page.getByRole('button', { name: 'Select Preset' }).click()
+    await page.locator('.list-drawer').getByRole('button', { name: 'Pending review', exact: true }).click()
+    await expect(page).toHaveURL(/preset=/)
+    await page.getByPlaceholder(/Search by/).fill(run)
+    await expect(rowOf(page, `External item ${run}`)).toBeVisible()
+    await expect(rowOf(page, `Reporter story ${run}`)).toHaveCount(0)
+    // Payload remembers the chosen view for each person: clear it again (the ✕ on the view).
+    await page.locator('#clear-preset').click()
+    await expect(page).not.toHaveURL(/preset=/)
+
+    await page.goto(`${base}/admin/collections/news/${external}?locale=en`)
+    await choose(page, 'status', 'Published')
+    await page.locator('#action-save').click()
     await expect.poll(async () => (await statusOf(external))?.status).toBe('published')
-    const doc = await statusOf(external)
-    expect(doc?.author ?? null).toBeNull()
+    expect((await statusOf(external))?.author ?? null).toBeNull()
   })
 
-  test('Delete → Deleted tab → Restore (as unpublished) → Delete permanently', async ({ page }) => {
+  test('Delete → Payload’s Trash → Restore (as unpublished) → Delete permanently', async ({ page }) => {
     await signIn(page, admin)
-    await page.goto(`${base}/admin/news?tab=drafts&q=${run}`)
-    await page.locator('tr', { hasText: `Admin draft ${run}` }).getByRole('button', { name: 'Delete' }).click()
-    await page.getByRole('dialog', { name: 'Delete this news article?' }).getByRole('button', { name: 'Delete Article' }).click()
-    await expect(page.locator('tr', { hasText: `Admin draft ${run}` })).toHaveCount(0)
+    await page.goto(`${base}/admin/collections/news?locale=en&search=${encodeURIComponent(`Admin draft ${run}`)}`)
+    await onSelected(page, `Admin draft ${run}`, 'Delete', /move 1 News article to the trash/)
     await expect.poll(async () => (await statusOf(draft))?.status).toBe('deleted')
 
-    await page.goto(`${base}/admin/news?tab=deleted&q=${run}`)
-    await page.locator('tr', { hasText: `Admin draft ${run}` }).getByRole('button', { name: 'Restore' }).click()
-    await expect(page.locator('tr', { hasText: `Admin draft ${run}` })).toHaveCount(0)
+    await page.goto(`${base}/admin/collections/news/trash?locale=en&search=${encodeURIComponent(`Admin draft ${run}`)}`)
+    await onSelected(page, `Admin draft ${run}`, 'Restore', /restore 1 News article/)
     await expect.poll(async () => (await statusOf(draft))?.status).toBe('unpublished')
 
-    // Trash it again, then remove for good.
+    // Trash it again, then remove it for good from the Trash.
     await payload.update({ collection: 'news', id: draft, data: { deletedAt: new Date().toISOString() } })
-    await page.goto(`${base}/admin/news?tab=deleted&q=${run}`)
-    await page.locator('tr', { hasText: `Admin draft ${run}` }).getByRole('button', { name: 'Delete permanently' }).click()
-    await page.getByRole('dialog', { name: 'Delete permanently?' }).getByRole('button', { name: 'Delete permanently' }).click()
-    await expect(page.locator('tr', { hasText: `Admin draft ${run}` })).toHaveCount(0)
+    await page.goto(`${base}/admin/collections/news/trash?locale=en&search=${encodeURIComponent(`Admin draft ${run}`)}`)
+    await onSelected(page, `Admin draft ${run}`, 'Delete', /permanently delete 1 News article/)
     await expect.poll(async () => statusOf(draft)).toBeUndefined()
   })
 
-  test('News Sources and Sync History tabs', async ({ page }) => {
+  test('"Sync now" above the News Sources and Sync History lists', async ({ page }) => {
     await signIn(page, admin)
-    await page.goto(`${base}/admin/news?tab=sources`)
-    await expect(page.locator('tr', { hasText: `Test feed ${run}` })).toBeVisible()
-    await expect(page.getByRole('link', { name: '+ Add source' })).toBeVisible()
-    await page.goto(`${base}/admin/news?tab=sync`)
-    await expect(page.getByRole('region', { name: 'Sync History' })).toBeVisible()
+    await page.goto(`${base}/admin/collections/news-sources?search=${run}`)
+    await expect(rowOf(page, `Test feed ${run}`)).toBeVisible()
+    await page.getByRole('button', { name: 'Sync now' }).click()
+    await expect(page.getByText(/No sources are enabled|source\(s\) checked|already running/).first()).toBeVisible({
+      timeout: 90_000,
+    })
+    await page.goto(`${base}/admin/collections/news-sync-logs`)
+    await expect(page.getByRole('button', { name: 'Sync now' })).toBeVisible()
   })
 
-  test('Sync Now runs and reports (no sources enabled in the test database)', async ({ page }) => {
+  test('SEO tab (Payload SEO plugin): Auto-generate, Google preview, and the saved title on the website', async ({ page }) => {
     await signIn(page, admin)
-    await page.goto(`${base}/admin/news?tab=sync`)
-    await page.getByRole('button', { name: 'Sync Now' }).click()
-    await expect(page.locator('.nnm-sync-result')).toContainText(/No sources are enabled|source\(s\) checked|already running/)
-    await expect(page.locator('tr', { hasText: 'All sources' }).first()).toBeVisible()
+    await page.goto(`${base}/admin/collections/news/${reporterArticle}?locale=en`)
+    await page.getByRole('button', { name: 'SEO', exact: true }).click()
+    const titleField = page.locator('.plugin-seo__field', { has: page.locator('label[for="field-seo__title"]') })
+    await titleField.getByRole('button', { name: 'Auto-generate' }).click()
+    await expect(page.locator('#field-seo__title')).toHaveValue(new RegExp(`^Reporter story ${run}`))
+    // The preview shows the article's real public address.
+    const slug = (await statusOf(reporterArticle))?.slug
+    await expect(page.locator(`a[href$="/en/news/${slug}"]`).first()).toBeVisible()
+
+    await page.locator('#field-seo__title').fill(`SEO title ${run}`)
+    await page.locator('#action-save').click()
+    await expect
+      .poll(async () => (await payload.findByID({ collection: 'news', id: reporterArticle, locale: 'en', depth: 0 })).seo?.title)
+      .toBe(`SEO title ${run}`)
+
+    await page.goto(`${base}/en/news/${slug}`)
+    await expect(page).toHaveTitle(new RegExp(`^SEO title ${run}`))
+    const graphs = await page.locator('script[type="application/ld+json"]').allTextContents()
+    const nodes = graphs.flatMap((g) => (JSON.parse(g)['@graph'] ?? []) as { '@type': string; headline?: string }[])
+    expect(nodes.find((n) => n['@type'] === 'NewsArticle')?.headline).toBe(`Reporter story ${run}`)
+    expect(nodes.map((n) => n['@type'])).toEqual(expect.arrayContaining(['WebSite', 'Organization', 'BreadcrumbList']))
   })
 
-  test('Reporters: list, view articles, deactivate', async ({ page }) => {
+  test('Reporters: the Users list, their articles on the account page, deactivate', async ({ page }) => {
     await signIn(page, admin)
-    await page.goto(`${base}/admin/reporters?q=${run}`)
-    const row = page.locator('tr', { hasText: `Ravi ${run}` })
-    await expect(row).toContainText('Bidar')
+    // The old /admin/reporters address opens the Users list filtered to reporters.
+    await page.goto(`${base}/admin/reporters`)
+    await expect(page).toHaveURL(/\/admin\/collections\/users\?.*reporter/)
+    await page.goto(`${base}/admin/collections/users?search=${encodeURIComponent(reporter.email)}`)
+    const row = rowOf(page, reporter.email)
+    await expect(row).toContainText('News Reporter')
     await expect(row).toContainText('Active')
-    await expect(row.getByRole('link', { name: 'Articles' })).toHaveAttribute('href', `/admin/news?tab=all&author=${reporterId}`)
-    await row.getByRole('button', { name: 'Deactivate' }).click()
-    await page.getByRole('dialog', { name: 'Deactivate this reporter?' }).getByRole('button', { name: 'Deactivate' }).click()
-    await expect(row).toContainText('Inactive')
-    const u = await payload.findByID({ collection: 'users', id: reporterId, depth: 0 })
-    expect(u.accountStatus).toBe('inactive')
+
+    await page.goto(`${base}/admin/collections/users/${reporterId}?locale=en`)
+    await expect(page.locator('#field-articles')).toContainText(`Reporter story ${run}`)
+    await choose(page, 'accountStatus', 'Deactivated')
+    await page.locator('#action-save').click()
+    await expect
+      .poll(async () => (await payload.findByID({ collection: 'users', id: reporterId, depth: 0 })).accountStatus)
+      .toBe('deactivated')
     await payload.update({ collection: 'users', id: reporterId, data: { accountStatus: 'active' } })
   })
 
-  test('a reporter cannot open News Management or Reporters', async ({ page }) => {
+  test('account ⋮ menu: "Sign out everywhere" asks first, then ends the person’s sessions', async ({ page }) => {
+    // The reporter signs in somewhere else first.
+    await payload.login({ collection: 'users', data: reporter })
+    const sessions = async () =>
+      ((await payload.db.findOne<{ id: number; sessions?: unknown[] }>({ collection: 'users', where: { id: { equals: reporterId } } }))?.sessions ?? [])
+        .length
+    expect(await sessions()).toBeGreaterThan(0)
+
+    await signIn(page, admin)
+    await page.goto(`${base}/admin/collections/users/${reporterId}`)
+    await page.locator('.doc-controls__popup .popup-button').click()
+    await page.locator('.popup-button-list__button', { hasText: 'Sign out everywhere' }).click()
+    const dialog = page.locator('.confirmation-modal').filter({ hasText: 'Sign out everywhere?' })
+    await expect(dialog).toBeVisible()
+    await dialog.getByRole('button', { name: 'Sign out everywhere' }).click()
+    await expect(page.getByText('Signed out everywhere. They must sign in again.')).toBeVisible()
+    expect(await sessions()).toBe(0)
+  })
+
+  test('a reporter cannot open News Sources or the Users list', async ({ page }) => {
     await signIn(page, reporter)
-    await page.goto(`${base}/admin/news`)
-    await expect(page).toHaveURL(/\/admin\/reporter$/)
-    await page.goto(`${base}/admin/reporters`)
-    await expect(page).toHaveURL(/\/admin\/reporter$/)
+    for (const path of ['/admin/collections/news-sources', '/admin/reporters', '/admin/collections/users']) {
+      await page.goto(`${base}${path}`)
+      await expect(page.getByText('Nothing found'), path).toBeVisible()
+    }
     expect(reporterArticle).toBeGreaterThan(0)
   })
 })

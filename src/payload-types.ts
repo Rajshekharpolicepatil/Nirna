@@ -64,6 +64,7 @@ export type SupportedTimezones =
 export interface Config {
   auth: {
     users: UserAuthOperations;
+    residents: ResidentAuthOperations;
   };
   blocks: {};
   collections: {
@@ -81,14 +82,27 @@ export interface Config {
     'audit-log': AuditLog;
     'content-submissions': ContentSubmission;
     users: User;
+    residents: Resident;
+    notifications: Notification;
+    exports: Export;
+    imports: Import;
     'payload-kv': PayloadKv;
+    'payload-jobs': PayloadJob;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
     'payload-migrations': PayloadMigration;
+    'payload-query-presets': PayloadQueryPreset;
   };
   collectionsJoins: {
     departments: {
       facilities: 'facilities';
+    };
+    users: {
+      activity: 'audit-log';
+      articles: 'news';
+    };
+    residents: {
+      activity: 'audit-log';
     };
   };
   collectionsSelect: {
@@ -106,10 +120,16 @@ export interface Config {
     'audit-log': AuditLogSelect<false> | AuditLogSelect<true>;
     'content-submissions': ContentSubmissionsSelect<false> | ContentSubmissionsSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
+    residents: ResidentsSelect<false> | ResidentsSelect<true>;
+    notifications: NotificationsSelect<false> | NotificationsSelect<true>;
+    exports: ExportsSelect<false> | ExportsSelect<true>;
+    imports: ImportsSelect<false> | ImportsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
+    'payload-jobs': PayloadJobsSelect<false> | PayloadJobsSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
     'payload-migrations': PayloadMigrationsSelect<false> | PayloadMigrationsSelect<true>;
+    'payload-query-presets': PayloadQueryPresetsSelect<false> | PayloadQueryPresetsSelect<true>;
   };
   db: {
     defaultIDType: number;
@@ -120,24 +140,56 @@ export interface Config {
     header: Header;
     footer: Footer;
     'village-profile': VillageProfile;
+    'account-texts': AccountText;
+    'resident-dashboard-texts': ResidentDashboardText;
   };
   globalsSelect: {
     'site-settings': SiteSettingsSelect<false> | SiteSettingsSelect<true>;
     header: HeaderSelect<false> | HeaderSelect<true>;
     footer: FooterSelect<false> | FooterSelect<true>;
     'village-profile': VillageProfileSelect<false> | VillageProfileSelect<true>;
+    'account-texts': AccountTextsSelect<false> | AccountTextsSelect<true>;
+    'resident-dashboard-texts': ResidentDashboardTextsSelect<false> | ResidentDashboardTextsSelect<true>;
   };
   locale: 'kn' | 'en';
   widgets: {
+    accounts: AccountsWidget;
+    'news-overview': NewsOverviewWidget;
+    'my-articles': MyArticlesWidget;
     collections: CollectionsWidget;
   };
-  user: User;
+  user: User | Resident;
   jobs: {
-    tasks: unknown;
+    tasks: {
+      createCollectionExport: TaskCreateCollectionExport;
+      createCollectionImport: TaskCreateCollectionImport;
+      inline: {
+        input: unknown;
+        output: unknown;
+      };
+    };
     workflows: unknown;
   };
 }
 export interface UserAuthOperations {
+  forgotPassword: {
+    email: string;
+    password: string;
+  };
+  login: {
+    email: string;
+    password: string;
+  };
+  registerFirstUser: {
+    email: string;
+    password: string;
+  };
+  unlock: {
+    email: string;
+    password: string;
+  };
+}
+export interface ResidentAuthOperations {
   forgotPassword: {
     email: string;
     password: string;
@@ -176,6 +228,7 @@ export interface Page {
         | EducationHealthBlock
         | LatestNewsBlock
         | DevelopmentPreviewBlock
+        | ResidentServicesBlock
         | PageHeroBlock
         | VillageIntroBlock
         | MediaTextBlock
@@ -192,17 +245,14 @@ export interface Page {
         | UpcomingEventsBlock
       )[]
     | null;
+  /**
+   * How this page appears in Google and when its link is shared on WhatsApp or Facebook. Empty fields use the page’s own title, summary and first photo — or press “Auto-generate” to fill a field from them, then adjust it.
+   */
   seo?: {
-    /**
-     * Title in Google results. Leave empty to use the page title.
-     */
     title?: string | null;
-    /**
-     * One or two sentences under the title in Google results.
-     */
     description?: string | null;
     /**
-     * Picture shown when the link is shared on WhatsApp or Facebook. Leave empty to use the first photo.
+     * Empty: the first photo is used. Best under 500 KB (uploads up to 10 MB).
      */
     image?: (number | null) | Media;
     /**
@@ -342,6 +392,25 @@ export interface News {
    */
   reviewNote?: string | null;
   /**
+   * How this page appears in Google and when its link is shared on WhatsApp or Facebook. Empty fields use the page’s own title, summary and first photo — or press “Auto-generate” to fill a field from them, then adjust it.
+   */
+  seo?: {
+    title?: string | null;
+    description?: string | null;
+    /**
+     * Empty: the first photo is used. Best under 500 KB (uploads up to 10 MB).
+     */
+    image?: (number | null) | Media;
+    /**
+     * Also leaves the page out of the sitemap.
+     */
+    noindex?: boolean | null;
+    /**
+     * Rarely needed: only when this content is a copy of another page. Leave empty to use this page’s own address.
+     */
+    canonicalUrl?: string | null;
+  };
+  /**
    * Used in the page address. Leave empty to generate it from the English title.
    */
   slug: string;
@@ -373,28 +442,10 @@ export interface News {
    * Who moved it to the Trash.
    */
   deletedBy?: (number | null) | User;
-  seo?: {
-    /**
-     * Title in Google results. Leave empty to use the page title.
-     */
-    title?: string | null;
-    /**
-     * One or two sentences under the title in Google results.
-     */
-    description?: string | null;
-    /**
-     * Picture shown when the link is shared on WhatsApp or Facebook. Leave empty to use the first photo.
-     */
-    image?: (number | null) | Media;
-    /**
-     * Also leaves the page out of the sitemap.
-     */
-    noindex?: boolean | null;
-    /**
-     * Rarely needed: only when this content is a copy of another page. Leave empty to use this page’s own address.
-     */
-    canonicalUrl?: string | null;
-  };
+  /**
+   * Staff with “Assigned records only” can work on this record. Does not grant any permission by itself.
+   */
+  assignedTo?: (number | User)[] | null;
   updatedAt: string;
   createdAt: string;
   deletedAt?: string | null;
@@ -460,17 +511,48 @@ export interface Media {
   };
 }
 /**
+ * Super Admin, Panchayat Staff and News Reporters. When you add someone, type any temporary password — it is discarded. They receive an email invitation and choose their own password.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "users".
  */
 export interface User {
   id: number;
   name: string;
-  role: 'super-admin' | 'reporter' | 'resident';
+  role: 'super-admin' | 'staff' | 'reporter';
   /**
-   * Inactive accounts cannot sign in or do anything, effective immediately.
+   * Only Active accounts can do anything. Suspending ends the person’s sessions at once; their articles and history are kept.
    */
-  accountStatus: 'active' | 'inactive';
+  accountStatus: 'invited' | 'active' | 'suspended' | 'expired' | 'deactivated';
+  /**
+   * One row per module. Each switch is independent (Create does not include Edit, Edit does not include Publish). Changes apply at once.
+   */
+  permissions?:
+    | {
+        module: 'news' | 'events' | 'places' | 'facilities' | 'map-locations';
+        scope: 'all' | 'assigned';
+        view?: boolean | null;
+        create?: boolean | null;
+        edit?: boolean | null;
+        publish?: boolean | null;
+        delete?: boolean | null;
+        id?: string | null;
+      }[]
+    | null;
+  statusChange?: {
+    /**
+     * Why the account was suspended, deactivated or reactivated (internal).
+     */
+    reason?: string | null;
+    changedAt?: string | null;
+    changedBy?: (number | null) | User;
+  };
+  lastLoginAt?: string | null;
+  /**
+   * Optional, for temporary staff. Access stops automatically at this time.
+   */
+  accessExpiresAt?: string | null;
+  invitationSentAt?: string | null;
   /**
    * Area this reporter covers.
    */
@@ -483,6 +565,22 @@ export interface User {
    * For future facility administrators (a specific school, hospital, temple).
    */
   facility?: (number | null) | Facility;
+  /**
+   * What this person did (from the Audit Log).
+   */
+  activity?: {
+    docs?: (number | AuditLog)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  /**
+   * News articles written by this person. Deleted ones are in the News Trash.
+   */
+  articles?: {
+    docs?: (number | News)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
   updatedAt: string;
   createdAt: string;
   email: string;
@@ -614,17 +712,14 @@ export interface Facility {
    * When this entry was last checked for accuracy.
    */
   lastReviewed?: string | null;
+  /**
+   * How this page appears in Google and when its link is shared on WhatsApp or Facebook. Empty fields use the page’s own title, summary and first photo — or press “Auto-generate” to fill a field from them, then adjust it.
+   */
   seo?: {
-    /**
-     * Title in Google results. Leave empty to use the page title.
-     */
     title?: string | null;
-    /**
-     * One or two sentences under the title in Google results.
-     */
     description?: string | null;
     /**
-     * Picture shown when the link is shared on WhatsApp or Facebook. Leave empty to use the first photo.
+     * Empty: the first photo is used. Best under 500 KB (uploads up to 10 MB).
      */
     image?: (number | null) | Media;
     /**
@@ -636,9 +731,208 @@ export interface Facility {
      */
     canonicalUrl?: string | null;
   };
+  /**
+   * Staff with “Assigned records only” can work on this record. Does not grant any permission by itself.
+   */
+  assignedTo?: (number | User)[] | null;
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "audit-log".
+ */
+export interface AuditLog {
+  id: number;
+  action:
+    | 'article.created'
+    | 'article.edited'
+    | 'article.published'
+    | 'article.unpublished'
+    | 'article.deleted'
+    | 'article.restored'
+    | 'article.purged'
+    | 'external.imported'
+    | 'external.approved'
+    | 'external.rejected'
+    | 'source.enabled'
+    | 'source.disabled'
+    | 'sync.started'
+    | 'sync.completed'
+    | 'record.created'
+    | 'record.edited'
+    | 'record.published'
+    | 'record.unpublished'
+    | 'record.deleted'
+    | 'media.uploaded'
+    | 'media.edited'
+    | 'media.deleted'
+    | 'account.created'
+    | 'account.invited'
+    | 'account.invitation_accepted'
+    | 'account.updated'
+    | 'account.role_changed'
+    | 'account.permissions_changed'
+    | 'account.status_changed'
+    | 'account.expiry_changed'
+    | 'account.deleted'
+    | 'account.sessions_revoked'
+    | 'resident.registered'
+    | 'resident.registration_duplicate'
+    | 'resident.verified'
+    | 'resident.profile_updated'
+    | 'resident.status_changed'
+    | 'resident.email_change_requested'
+    | 'resident.email_changed'
+    | 'resident.deletion_requested'
+    | 'resident.deletion_cancelled'
+    | 'resident.deletion_approved'
+    | 'resident.deletion_rejected'
+    | 'auth.login'
+    | 'auth.logout'
+    | 'auth.login_failed'
+    | 'auth.password_reset_requested'
+    | 'auth.password_reset_unknown'
+    | 'auth.password_changed'
+    | 'users.exported';
+  module?:
+    | (
+        | 'news'
+        | 'events'
+        | 'places'
+        | 'facilities'
+        | 'map-locations'
+        | 'media'
+        | 'accounts'
+        | 'residents'
+        | 'auth'
+        | 'exports'
+      )
+    | null;
+  actorType: 'user' | 'resident' | 'system';
+  actor?: (number | null) | User;
+  actorResident?: (number | null) | Resident;
+  /**
+   * Name/email at the time.
+   */
+  actorLabel?: string | null;
+  targetCollection?: string | null;
+  recordId?: number | null;
+  recordTitle?: string | null;
+  source?: (number | null) | NewsSource;
+  /**
+   * Short summary, e.g. the new status.
+   */
+  result?: string | null;
+  /**
+   * Changed fields: previous and new values (secrets removed).
+   */
+  changes?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  /**
+   * Context, e.g. the assignment or Super Admin acting on a staff record.
+   */
+  details?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  ipHash?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Villagers registered on the public website. They cannot open this admin panel.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "residents".
+ */
+export interface Resident {
+  id: number;
+  name: string;
+  mobile?: string | null;
+  ward?: string | null;
+  preferredLanguage: 'kn' | 'en';
+  /**
+   * Emergency alerts are always shown and cannot be switched off.
+   */
+  notificationPreferences?: {
+    complaint?: boolean | null;
+    feedback?: boolean | null;
+    project?: boolean | null;
+    meeting?: boolean | null;
+    event?: boolean | null;
+    scheme?: boolean | null;
+    announcement?: boolean | null;
+  };
+  emailChange?: {
+    newEmail?: string | null;
+    tokenHash?: string | null;
+    expiresAt?: string | null;
+  };
+  accountStatus: 'pending-verification' | 'active' | 'suspended' | 'deletion-requested' | 'deleted';
+  statusChange?: {
+    /**
+     * Why the account was suspended, deactivated or reactivated (internal).
+     */
+    reason?: string | null;
+    changedAt?: string | null;
+    changedBy?: (number | null) | User;
+  };
+  lastLoginAt?: string | null;
+  /**
+   * To decide: choose Approve or Reject, give a reason and save. Approving erases the name, email, mobile and ward permanently and keeps the record anonymously; it cannot be undone. Rejecting makes the account active again.
+   */
+  deletionRequest?: {
+    requestedAt?: string | null;
+    reason?: string | null;
+    decision?: ('pending' | 'approved' | 'rejected') | null;
+    decisionReason?: string | null;
+    decidedAt?: string | null;
+    decidedBy?: (number | null) | User;
+  };
+  registrationKey?: string | null;
+  /**
+   * What this resident did (from the Audit Log).
+   */
+  activity?: {
+    docs?: (number | AuditLog)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  updatedAt: string;
+  createdAt: string;
+  email: string;
+  resetPasswordToken?: string | null;
+  resetPasswordExpiration?: string | null;
+  salt?: string | null;
+  hash?: string | null;
+  resetPasswordRequestedAt?: string | null;
+  _verified?: boolean | null;
+  _verificationToken?: string | null;
+  loginAttempts?: number | null;
+  lockUntil?: string | null;
+  sessions?:
+    | {
+        id: string;
+        createdAt?: string | null;
+        expiresAt: string;
+      }[]
+    | null;
+  password?: string | null;
+  collection: 'residents';
 }
 /**
  * Approved APIs and RSS feeds. Articles they bring in are saved to News; uncertain ones wait in Pending review.
@@ -737,17 +1031,14 @@ export interface Event {
    */
   place?: (number | null) | Place;
   images?: (number | Media)[] | null;
+  /**
+   * How this page appears in Google and when its link is shared on WhatsApp or Facebook. Empty fields use the page’s own title, summary and first photo — or press “Auto-generate” to fill a field from them, then adjust it.
+   */
   seo?: {
-    /**
-     * Title in Google results. Leave empty to use the page title.
-     */
     title?: string | null;
-    /**
-     * One or two sentences under the title in Google results.
-     */
     description?: string | null;
     /**
-     * Picture shown when the link is shared on WhatsApp or Facebook. Leave empty to use the first photo.
+     * Empty: the first photo is used. Best under 500 KB (uploads up to 10 MB).
      */
     image?: (number | null) | Media;
     /**
@@ -759,6 +1050,10 @@ export interface Event {
      */
     canonicalUrl?: string | null;
   };
+  /**
+   * Staff with “Assigned records only” can work on this record. Does not grant any permission by itself.
+   */
+  assignedTo?: (number | User)[] | null;
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -890,17 +1185,14 @@ export interface Place {
    * When this entry was last checked for accuracy.
    */
   lastReviewed?: string | null;
+  /**
+   * How this page appears in Google and when its link is shared on WhatsApp or Facebook. Empty fields use the page’s own title, summary and first photo — or press “Auto-generate” to fill a field from them, then adjust it.
+   */
   seo?: {
-    /**
-     * Title in Google results. Leave empty to use the page title.
-     */
     title?: string | null;
-    /**
-     * One or two sentences under the title in Google results.
-     */
     description?: string | null;
     /**
-     * Picture shown when the link is shared on WhatsApp or Facebook. Leave empty to use the first photo.
+     * Empty: the first photo is used. Best under 500 KB (uploads up to 10 MB).
      */
     image?: (number | null) | Media;
     /**
@@ -912,6 +1204,10 @@ export interface Place {
      */
     canonicalUrl?: string | null;
   };
+  /**
+   * Staff with “Assigned records only” can work on this record. Does not grant any permission by itself.
+   */
+  assignedTo?: (number | User)[] | null;
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -1199,6 +1495,33 @@ export interface DevelopmentPreviewBlock {
   id?: string | null;
   blockName?: string | null;
   blockType: 'developmentPreview';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ResidentServicesBlock".
+ */
+export interface ResidentServicesBlock {
+  heading?: string | null;
+  text?: string | null;
+  items?:
+    | {
+        icon: 'bell' | 'alert' | 'chat' | 'idea' | 'calendar' | 'megaphone';
+        title?: string | null;
+        description?: string | null;
+        comingSoon?: boolean | null;
+        id?: string | null;
+      }[]
+    | null;
+  registerLabel?: string | null;
+  signInLabel?: string | null;
+  /**
+   * e.g. "Open my account".
+   */
+  accountLabel?: string | null;
+  comingSoonLabel?: string | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'residentServices';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1978,6 +2301,10 @@ export interface MapLocation {
    * How the coordinates were verified (e.g. "GPS on site, 2026-11-10").
    */
   coordinatesSource?: string | null;
+  /**
+   * Staff with “Assigned records only” can work on this record. Does not grant any permission by itself.
+   */
+  assignedTo?: (number | User)[] | null;
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -2035,43 +2362,6 @@ export interface NewsSyncLog {
   createdAt: string;
 }
 /**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "audit-log".
- */
-export interface AuditLog {
-  id: number;
-  action:
-    | 'article.created'
-    | 'article.edited'
-    | 'article.published'
-    | 'article.unpublished'
-    | 'article.deleted'
-    | 'article.restored'
-    | 'article.purged'
-    | 'external.imported'
-    | 'external.approved'
-    | 'external.rejected'
-    | 'source.enabled'
-    | 'source.disabled'
-    | 'sync.started'
-    | 'sync.completed';
-  actorType: 'user' | 'system';
-  actor?: (number | null) | User;
-  /**
-   * Name/email at the time, or “Automatic sync”.
-   */
-  actorLabel?: string | null;
-  articleId?: number | null;
-  articleTitle?: string | null;
-  source?: (number | null) | NewsSource;
-  /**
-   * e.g. new status, counts, error.
-   */
-  result?: string | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
  * Suggestions from visitors. Private: never published automatically. Check the details, then add or correct the real entry yourself.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -2110,6 +2400,108 @@ export interface ContentSubmission {
   createdAt: string;
 }
 /**
+ * Your notifications (for example, staff accounts about to expire).
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "notifications".
+ */
+export interface Notification {
+  id: number;
+  title: string;
+  message?: string | null;
+  category:
+    'account' | 'complaint' | 'feedback' | 'project' | 'meeting' | 'event' | 'scheme' | 'announcement' | 'emergency';
+  /**
+   * Where to go to act on it (a page of this site).
+   */
+  link?: string | null;
+  /**
+   * Language the text was written in.
+   */
+  language?: ('kn' | 'en') | null;
+  readAt?: string | null;
+  recipientUser?: (number | null) | User;
+  recipientResident?: (number | null) | Resident;
+  dedupeKey?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "exports".
+ */
+export interface Export {
+  id: number;
+  name?: string | null;
+  format: 'csv' | 'json';
+  limit?: number | null;
+  page?: number | null;
+  sort?: string | null;
+  sortOrder?: ('asc' | 'desc') | null;
+  locale?: ('all' | 'kn' | 'en') | null;
+  drafts?: ('yes' | 'no') | null;
+  selectionToUse?: ('currentSelection' | 'currentFilters' | 'all') | null;
+  fields?: string[] | null;
+  collectionSlug: string;
+  where?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  focalX?: number | null;
+  focalY?: number | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "imports".
+ */
+export interface Import {
+  id: number;
+  collectionSlug: string;
+  importMode?: ('create' | 'update' | 'upsert') | null;
+  matchField?: string | null;
+  status?: ('pending' | 'completed' | 'partial' | 'failed') | null;
+  summary?: {
+    imported?: number | null;
+    updated?: number | null;
+    total?: number | null;
+    issues?: number | null;
+    issueDetails?:
+      | {
+          [k: string]: unknown;
+        }
+      | unknown[]
+      | string
+      | number
+      | boolean
+      | null;
+  };
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  focalX?: number | null;
+  focalY?: number | null;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
@@ -2125,6 +2517,98 @@ export interface PayloadKv {
     | number
     | boolean
     | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "payload-jobs".
+ */
+export interface PayloadJob {
+  id: number;
+  /**
+   * Input data provided to the job
+   */
+  input?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  taskStatus?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  completedAt?: string | null;
+  totalTried?: number | null;
+  /**
+   * If hasError is true this job will not be retried
+   */
+  hasError?: boolean | null;
+  /**
+   * If hasError is true, this is the error that caused it
+   */
+  error?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  /**
+   * Task execution log
+   */
+  log?:
+    | {
+        executedAt: string;
+        completedAt: string;
+        taskSlug: 'inline' | 'createCollectionExport' | 'createCollectionImport';
+        taskID: string;
+        input?:
+          | {
+              [k: string]: unknown;
+            }
+          | unknown[]
+          | string
+          | number
+          | boolean
+          | null;
+        output?:
+          | {
+              [k: string]: unknown;
+            }
+          | unknown[]
+          | string
+          | number
+          | boolean
+          | null;
+        state: 'failed' | 'succeeded';
+        error?:
+          | {
+              [k: string]: unknown;
+            }
+          | unknown[]
+          | string
+          | number
+          | boolean
+          | null;
+        id?: string | null;
+      }[]
+    | null;
+  taskSlug?: ('inline' | 'createCollectionExport' | 'createCollectionImport') | null;
+  queue?: string | null;
+  waitUntil?: string | null;
+  processing?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -2188,12 +2672,25 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'users';
         value: number | User;
+      } | null)
+    | ({
+        relationTo: 'residents';
+        value: number | Resident;
+      } | null)
+    | ({
+        relationTo: 'notifications';
+        value: number | Notification;
       } | null);
   globalSlug?: string | null;
-  user: {
-    relationTo: 'users';
-    value: number | User;
-  };
+  user:
+    | {
+        relationTo: 'users';
+        value: number | User;
+      }
+    | {
+        relationTo: 'residents';
+        value: number | Resident;
+      };
   updatedAt: string;
   createdAt: string;
 }
@@ -2203,10 +2700,15 @@ export interface PayloadLockedDocument {
  */
 export interface PayloadPreference {
   id: number;
-  user: {
-    relationTo: 'users';
-    value: number | User;
-  };
+  user:
+    | {
+        relationTo: 'users';
+        value: number | User;
+      }
+    | {
+        relationTo: 'residents';
+        value: number | Resident;
+      };
   key?: string | null;
   value?:
     | {
@@ -2233,6 +2735,55 @@ export interface PayloadMigration {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "payload-query-presets".
+ */
+export interface PayloadQueryPreset {
+  id: number;
+  title: string;
+  isShared?: boolean | null;
+  access?: {
+    read?: {
+      constraint?: ('everyone' | 'onlyMe' | 'specificUsers') | null;
+      users?: (number | User)[] | null;
+    };
+    update?: {
+      constraint?: ('everyone' | 'onlyMe' | 'specificUsers') | null;
+      users?: (number | User)[] | null;
+    };
+    delete?: {
+      constraint?: ('everyone' | 'onlyMe' | 'specificUsers') | null;
+      users?: (number | User)[] | null;
+    };
+  };
+  where?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  columns?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  groupBy?: string | null;
+  relatedCollection: 'news' | 'users' | 'residents';
+  /**
+   * This is a temporary field used to determine if updating the preset would remove the user's access to it. When `true`, this record will be deleted after running the preset's `validate` function.
+   */
+  isTemp?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "pages_select".
  */
 export interface PagesSelect<T extends boolean = true> {
@@ -2249,6 +2800,7 @@ export interface PagesSelect<T extends boolean = true> {
         educationHealth?: T | EducationHealthBlockSelect<T>;
         latestNews?: T | LatestNewsBlockSelect<T>;
         developmentPreview?: T | DevelopmentPreviewBlockSelect<T>;
+        residentServices?: T | ResidentServicesBlockSelect<T>;
         pageHero?: T | PageHeroBlockSelect<T>;
         villageIntro?: T | VillageIntroBlockSelect<T>;
         mediaText?: T | MediaTextBlockSelect<T>;
@@ -2437,6 +2989,29 @@ export interface DevelopmentPreviewBlockSelect<T extends boolean = true> {
         url?: T;
         label?: T;
       };
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ResidentServicesBlock_select".
+ */
+export interface ResidentServicesBlockSelect<T extends boolean = true> {
+  heading?: T;
+  text?: T;
+  items?:
+    | T
+    | {
+        icon?: T;
+        title?: T;
+        description?: T;
+        comingSoon?: T;
+        id?: T;
+      };
+  registerLabel?: T;
+  signInLabel?: T;
+  accountLabel?: T;
+  comingSoonLabel?: T;
   id?: T;
   blockName?: T;
 }
@@ -2884,6 +3459,7 @@ export interface PlacesSelect<T extends boolean = true> {
         noindex?: T;
         canonicalUrl?: T;
       };
+  assignedTo?: T;
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
@@ -2929,6 +3505,7 @@ export interface FacilitiesSelect<T extends boolean = true> {
         noindex?: T;
         canonicalUrl?: T;
       };
+  assignedTo?: T;
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
@@ -2947,6 +3524,7 @@ export interface MapLocationsSelect<T extends boolean = true> {
   longitude?: T;
   coordinatesVerified?: T;
   coordinatesSource?: T;
+  assignedTo?: T;
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
@@ -2997,6 +3575,15 @@ export interface NewsSelect<T extends boolean = true> {
   importedAt?: T;
   lastSyncedAt?: T;
   reviewNote?: T;
+  seo?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+        image?: T;
+        noindex?: T;
+        canonicalUrl?: T;
+      };
   slug?: T;
   status?: T;
   category?: T;
@@ -3008,15 +3595,7 @@ export interface NewsSelect<T extends boolean = true> {
   authorName?: T;
   createdBySource?: T;
   deletedBy?: T;
-  seo?:
-    | T
-    | {
-        title?: T;
-        description?: T;
-        image?: T;
-        noindex?: T;
-        canonicalUrl?: T;
-      };
+  assignedTo?: T;
   updatedAt?: T;
   createdAt?: T;
   deletedAt?: T;
@@ -3043,6 +3622,7 @@ export interface EventsSelect<T extends boolean = true> {
         noindex?: T;
         canonicalUrl?: T;
       };
+  assignedTo?: T;
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
@@ -3181,13 +3761,19 @@ export interface NewsSyncLogsSelect<T extends boolean = true> {
  */
 export interface AuditLogSelect<T extends boolean = true> {
   action?: T;
+  module?: T;
   actorType?: T;
   actor?: T;
+  actorResident?: T;
   actorLabel?: T;
-  articleId?: T;
-  articleTitle?: T;
+  targetCollection?: T;
+  recordId?: T;
+  recordTitle?: T;
   source?: T;
   result?: T;
+  changes?: T;
+  details?: T;
+  ipHash?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -3219,9 +3805,33 @@ export interface UsersSelect<T extends boolean = true> {
   name?: T;
   role?: T;
   accountStatus?: T;
+  permissions?:
+    | T
+    | {
+        module?: T;
+        scope?: T;
+        view?: T;
+        create?: T;
+        edit?: T;
+        publish?: T;
+        delete?: T;
+        id?: T;
+      };
+  statusChange?:
+    | T
+    | {
+        reason?: T;
+        changedAt?: T;
+        changedBy?: T;
+      };
+  lastLoginAt?: T;
+  accessExpiresAt?: T;
+  invitationSentAt?: T;
   coverageLocation?: T;
   department?: T;
   facility?: T;
+  activity?: T;
+  articles?: T;
   updatedAt?: T;
   createdAt?: T;
   email?: T;
@@ -3242,11 +3852,186 @@ export interface UsersSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "residents_select".
+ */
+export interface ResidentsSelect<T extends boolean = true> {
+  name?: T;
+  mobile?: T;
+  ward?: T;
+  preferredLanguage?: T;
+  notificationPreferences?:
+    | T
+    | {
+        complaint?: T;
+        feedback?: T;
+        project?: T;
+        meeting?: T;
+        event?: T;
+        scheme?: T;
+        announcement?: T;
+      };
+  emailChange?:
+    | T
+    | {
+        newEmail?: T;
+        tokenHash?: T;
+        expiresAt?: T;
+      };
+  accountStatus?: T;
+  statusChange?:
+    | T
+    | {
+        reason?: T;
+        changedAt?: T;
+        changedBy?: T;
+      };
+  lastLoginAt?: T;
+  deletionRequest?:
+    | T
+    | {
+        requestedAt?: T;
+        reason?: T;
+        decision?: T;
+        decisionReason?: T;
+        decidedAt?: T;
+        decidedBy?: T;
+      };
+  registrationKey?: T;
+  activity?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  email?: T;
+  resetPasswordToken?: T;
+  resetPasswordExpiration?: T;
+  salt?: T;
+  hash?: T;
+  resetPasswordRequestedAt?: T;
+  _verified?: T;
+  _verificationToken?: T;
+  loginAttempts?: T;
+  lockUntil?: T;
+  sessions?:
+    | T
+    | {
+        id?: T;
+        createdAt?: T;
+        expiresAt?: T;
+      };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "notifications_select".
+ */
+export interface NotificationsSelect<T extends boolean = true> {
+  title?: T;
+  message?: T;
+  category?: T;
+  link?: T;
+  language?: T;
+  readAt?: T;
+  recipientUser?: T;
+  recipientResident?: T;
+  dedupeKey?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "exports_select".
+ */
+export interface ExportsSelect<T extends boolean = true> {
+  name?: T;
+  format?: T;
+  limit?: T;
+  page?: T;
+  sort?: T;
+  sortOrder?: T;
+  locale?: T;
+  drafts?: T;
+  selectionToUse?: T;
+  fields?: T;
+  collectionSlug?: T;
+  where?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
+  focalX?: T;
+  focalY?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "imports_select".
+ */
+export interface ImportsSelect<T extends boolean = true> {
+  collectionSlug?: T;
+  importMode?: T;
+  matchField?: T;
+  status?: T;
+  summary?:
+    | T
+    | {
+        imported?: T;
+        updated?: T;
+        total?: T;
+        issues?: T;
+        issueDetails?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
+  focalX?: T;
+  focalY?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv_select".
  */
 export interface PayloadKvSelect<T extends boolean = true> {
   key?: T;
   data?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "payload-jobs_select".
+ */
+export interface PayloadJobsSelect<T extends boolean = true> {
+  input?: T;
+  taskStatus?: T;
+  completedAt?: T;
+  totalTried?: T;
+  hasError?: T;
+  error?: T;
+  log?:
+    | T
+    | {
+        executedAt?: T;
+        completedAt?: T;
+        taskSlug?: T;
+        taskID?: T;
+        input?: T;
+        output?: T;
+        state?: T;
+        error?: T;
+        id?: T;
+      };
+  taskSlug?: T;
+  queue?: T;
+  waitUntil?: T;
+  processing?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -3277,6 +4062,43 @@ export interface PayloadPreferencesSelect<T extends boolean = true> {
 export interface PayloadMigrationsSelect<T extends boolean = true> {
   name?: T;
   batch?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "payload-query-presets_select".
+ */
+export interface PayloadQueryPresetsSelect<T extends boolean = true> {
+  title?: T;
+  isShared?: T;
+  access?:
+    | T
+    | {
+        read?:
+          | T
+          | {
+              constraint?: T;
+              users?: T;
+            };
+        update?:
+          | T
+          | {
+              constraint?: T;
+              users?: T;
+            };
+        delete?:
+          | T
+          | {
+              constraint?: T;
+              users?: T;
+            };
+      };
+  where?: T;
+  columns?: T;
+  groupBy?: T;
+  relatedCollection?: T;
+  isTemp?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -3392,6 +4214,19 @@ export interface Header {
         id?: string | null;
       }[]
     | null;
+  /**
+   * The button at the right of the menu: "Sign in" for visitors, "My account" for signed-in residents (with the number of unread notices). The phone menu also shows "Create account".
+   */
+  account?: {
+    show?: boolean | null;
+    signIn?: string | null;
+    register?: string | null;
+    myAccount?: string | null;
+    /**
+     * {count} = number of unread notices, e.g. "{count} unread notices".
+     */
+    unread?: string | null;
+  };
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -3515,6 +4350,289 @@ export interface VillageProfile {
   createdAt?: string | null;
 }
 /**
+ * Wording of the sign-in, registration and password pages and of the account emails.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "account-texts".
+ */
+export interface AccountText {
+  id: number;
+  login?: {
+    heading?: string | null;
+    intro?: string | null;
+    email?: string | null;
+    password?: string | null;
+    submit?: string | null;
+    submitting?: string | null;
+    forgotLink?: string | null;
+    registerPrompt?: string | null;
+    registerLink?: string | null;
+  };
+  register?: {
+    heading?: string | null;
+    intro?: string | null;
+    name?: string | null;
+    email?: string | null;
+    mobile?: string | null;
+    ward?: string | null;
+    password?: string | null;
+    confirmPassword?: string | null;
+    /**
+     * {min} = minimum length
+     */
+    passwordHelp?: string | null;
+    optional?: string | null;
+    submit?: string | null;
+    submitting?: string | null;
+    success?: string | null;
+    loginPrompt?: string | null;
+    loginLink?: string | null;
+  };
+  forgot?: {
+    heading?: string | null;
+    intro?: string | null;
+    email?: string | null;
+    submit?: string | null;
+    submitting?: string | null;
+    /**
+     * {email} = the address typed in
+     */
+    success?: string | null;
+    differentEmail?: string | null;
+    backToLogin?: string | null;
+  };
+  reset?: {
+    heading?: string | null;
+    intro?: string | null;
+    password?: string | null;
+    confirmPassword?: string | null;
+    submit?: string | null;
+    submitting?: string | null;
+    invalidLink?: string | null;
+  };
+  verify?: {
+    successHeading?: string | null;
+    successText?: string | null;
+    failedHeading?: string | null;
+    failedText?: string | null;
+    continue?: string | null;
+  };
+  messages?: {
+    invalid?: string | null;
+    required?: string | null;
+    nameInvalid?: string | null;
+    emailInvalid?: string | null;
+    mobileInvalid?: string | null;
+    /**
+     * {min} = minimum length
+     */
+    passwordTooShort?: string | null;
+    passwordCommon?: string | null;
+    passwordMismatch?: string | null;
+    loginFailed?: string | null;
+    notVerified?: string | null;
+    locked?: string | null;
+    blocked?: string | null;
+    rateLimited?: string | null;
+    retry?: string | null;
+    error?: string | null;
+  };
+  emailInvitation?: {
+    subject?: string | null;
+    heading?: string | null;
+    /**
+     * {name} = person’s name, {role} = their role
+     */
+    body?: string | null;
+    button?: string | null;
+    /**
+     * {hours} = hours the link stays valid
+     */
+    note?: string | null;
+  };
+  emailVerify?: {
+    subject?: string | null;
+    heading?: string | null;
+    /**
+     * {name} = resident’s name
+     */
+    body?: string | null;
+    button?: string | null;
+    note?: string | null;
+  };
+  emailChange?: {
+    subject?: string | null;
+    heading?: string | null;
+    /**
+     * {name} = resident’s name
+     */
+    body?: string | null;
+    button?: string | null;
+    /**
+     * {hours} = hours the link stays valid
+     */
+    note?: string | null;
+  };
+  emailReset?: {
+    subject?: string | null;
+    heading?: string | null;
+    /**
+     * {name} = person’s name
+     */
+    body?: string | null;
+    button?: string | null;
+    /**
+     * {minutes} = minutes the link stays valid
+     */
+    note?: string | null;
+  };
+  emailNoAccount?: {
+    subject?: string | null;
+    heading?: string | null;
+    body?: string | null;
+    button?: string | null;
+    note?: string | null;
+  };
+  emailAlreadyRegistered?: {
+    subject?: string | null;
+    heading?: string | null;
+    /**
+     * {name} = the resident’s name
+     */
+    body?: string | null;
+    button?: string | null;
+    note?: string | null;
+  };
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * Wording of the Resident Dashboard, account settings and notifications pages.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "resident-dashboard-texts".
+ */
+export interface ResidentDashboardText {
+  id: number;
+  dashboard?: {
+    heading?: string | null;
+    /**
+     * {name} = the resident’s name
+     */
+    welcome?: string | null;
+    intro?: string | null;
+    profileHeading?: string | null;
+    emailLabel?: string | null;
+    mobileLabel?: string | null;
+    wardLabel?: string | null;
+    notProvided?: string | null;
+    logout?: string | null;
+  };
+  dashboardSections?: {
+    complaints?: string | null;
+    feedback?: string | null;
+    suggestions?: string | null;
+    comingSoon?: string | null;
+    notificationsLink?: string | null;
+    settingsLink?: string | null;
+  };
+  accountArea?: {
+    menuLabel?: string | null;
+    overview?: string | null;
+    notifications?: string | null;
+    settings?: string | null;
+    /**
+     * {date} = the date the account was created
+     */
+    memberSince?: string | null;
+    unreadTile?: string | null;
+    languageTile?: string | null;
+    statusTile?: string | null;
+    statusActive?: string | null;
+    statusDeletion?: string | null;
+    completeProfile?: string | null;
+    completeProfileLink?: string | null;
+    editDetails?: string | null;
+    markAllRead?: string | null;
+    servicesHeading?: string | null;
+    comingSoonBadge?: string | null;
+    complaintsText?: string | null;
+    feedbackText?: string | null;
+    suggestionsText?: string | null;
+  };
+  profile?: {
+    heading?: string | null;
+    detailsHeading?: string | null;
+    name?: string | null;
+    mobile?: string | null;
+    ward?: string | null;
+    language?: string | null;
+    languageHelp?: string | null;
+    save?: string | null;
+    saving?: string | null;
+    saved?: string | null;
+    emailHeading?: string | null;
+    currentEmail?: string | null;
+    newEmail?: string | null;
+    emailButton?: string | null;
+    /**
+     * {email} = the new address
+     */
+    emailSent?: string | null;
+    /**
+     * {email} = the new address
+     */
+    emailPending?: string | null;
+    emailChanged?: string | null;
+    emailLinkInvalid?: string | null;
+    passwordHeading?: string | null;
+    currentPassword?: string | null;
+    newPassword?: string | null;
+    confirmPassword?: string | null;
+    passwordButton?: string | null;
+    passwordChanged?: string | null;
+    wrongPassword?: string | null;
+    backToDashboard?: string | null;
+  };
+  notifications?: {
+    heading?: string | null;
+    empty?: string | null;
+    markRead?: string | null;
+    unread?: string | null;
+    emergency?: string | null;
+    /**
+     * {language} = the language name
+     */
+    notTranslated?: string | null;
+    preferencesHeading?: string | null;
+    preferencesIntro?: string | null;
+    topicComplaint?: string | null;
+    topicFeedback?: string | null;
+    topicProject?: string | null;
+    topicMeeting?: string | null;
+    topicEvent?: string | null;
+    topicScheme?: string | null;
+    topicAnnouncement?: string | null;
+    emergencyAlways?: string | null;
+    savePreferences?: string | null;
+  };
+  deletion?: {
+    heading?: string | null;
+    intro?: string | null;
+    reason?: string | null;
+    button?: string | null;
+    confirm?: string | null;
+    pending?: string | null;
+    /**
+     * {reason} = the Super Admin’s reason
+     */
+    rejected?: string | null;
+    cancel?: string | null;
+  };
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "site-settings_select".
  */
@@ -3564,6 +4682,15 @@ export interface HeaderSelect<T extends boolean = true> {
               id?: T;
             };
         id?: T;
+      };
+  account?:
+    | T
+    | {
+        show?: T;
+        signIn?: T;
+        register?: T;
+        myAccount?: T;
+        unread?: T;
       };
   updatedAt?: T;
   createdAt?: T;
@@ -3640,6 +4767,300 @@ export interface VillageProfileSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "account-texts_select".
+ */
+export interface AccountTextsSelect<T extends boolean = true> {
+  login?:
+    | T
+    | {
+        heading?: T;
+        intro?: T;
+        email?: T;
+        password?: T;
+        submit?: T;
+        submitting?: T;
+        forgotLink?: T;
+        registerPrompt?: T;
+        registerLink?: T;
+      };
+  register?:
+    | T
+    | {
+        heading?: T;
+        intro?: T;
+        name?: T;
+        email?: T;
+        mobile?: T;
+        ward?: T;
+        password?: T;
+        confirmPassword?: T;
+        passwordHelp?: T;
+        optional?: T;
+        submit?: T;
+        submitting?: T;
+        success?: T;
+        loginPrompt?: T;
+        loginLink?: T;
+      };
+  forgot?:
+    | T
+    | {
+        heading?: T;
+        intro?: T;
+        email?: T;
+        submit?: T;
+        submitting?: T;
+        success?: T;
+        differentEmail?: T;
+        backToLogin?: T;
+      };
+  reset?:
+    | T
+    | {
+        heading?: T;
+        intro?: T;
+        password?: T;
+        confirmPassword?: T;
+        submit?: T;
+        submitting?: T;
+        invalidLink?: T;
+      };
+  verify?:
+    | T
+    | {
+        successHeading?: T;
+        successText?: T;
+        failedHeading?: T;
+        failedText?: T;
+        continue?: T;
+      };
+  messages?:
+    | T
+    | {
+        invalid?: T;
+        required?: T;
+        nameInvalid?: T;
+        emailInvalid?: T;
+        mobileInvalid?: T;
+        passwordTooShort?: T;
+        passwordCommon?: T;
+        passwordMismatch?: T;
+        loginFailed?: T;
+        notVerified?: T;
+        locked?: T;
+        blocked?: T;
+        rateLimited?: T;
+        retry?: T;
+        error?: T;
+      };
+  emailInvitation?:
+    | T
+    | {
+        subject?: T;
+        heading?: T;
+        body?: T;
+        button?: T;
+        note?: T;
+      };
+  emailVerify?:
+    | T
+    | {
+        subject?: T;
+        heading?: T;
+        body?: T;
+        button?: T;
+        note?: T;
+      };
+  emailChange?:
+    | T
+    | {
+        subject?: T;
+        heading?: T;
+        body?: T;
+        button?: T;
+        note?: T;
+      };
+  emailReset?:
+    | T
+    | {
+        subject?: T;
+        heading?: T;
+        body?: T;
+        button?: T;
+        note?: T;
+      };
+  emailNoAccount?:
+    | T
+    | {
+        subject?: T;
+        heading?: T;
+        body?: T;
+        button?: T;
+        note?: T;
+      };
+  emailAlreadyRegistered?:
+    | T
+    | {
+        subject?: T;
+        heading?: T;
+        body?: T;
+        button?: T;
+        note?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "resident-dashboard-texts_select".
+ */
+export interface ResidentDashboardTextsSelect<T extends boolean = true> {
+  dashboard?:
+    | T
+    | {
+        heading?: T;
+        welcome?: T;
+        intro?: T;
+        profileHeading?: T;
+        emailLabel?: T;
+        mobileLabel?: T;
+        wardLabel?: T;
+        notProvided?: T;
+        logout?: T;
+      };
+  dashboardSections?:
+    | T
+    | {
+        complaints?: T;
+        feedback?: T;
+        suggestions?: T;
+        comingSoon?: T;
+        notificationsLink?: T;
+        settingsLink?: T;
+      };
+  accountArea?:
+    | T
+    | {
+        menuLabel?: T;
+        overview?: T;
+        notifications?: T;
+        settings?: T;
+        memberSince?: T;
+        unreadTile?: T;
+        languageTile?: T;
+        statusTile?: T;
+        statusActive?: T;
+        statusDeletion?: T;
+        completeProfile?: T;
+        completeProfileLink?: T;
+        editDetails?: T;
+        markAllRead?: T;
+        servicesHeading?: T;
+        comingSoonBadge?: T;
+        complaintsText?: T;
+        feedbackText?: T;
+        suggestionsText?: T;
+      };
+  profile?:
+    | T
+    | {
+        heading?: T;
+        detailsHeading?: T;
+        name?: T;
+        mobile?: T;
+        ward?: T;
+        language?: T;
+        languageHelp?: T;
+        save?: T;
+        saving?: T;
+        saved?: T;
+        emailHeading?: T;
+        currentEmail?: T;
+        newEmail?: T;
+        emailButton?: T;
+        emailSent?: T;
+        emailPending?: T;
+        emailChanged?: T;
+        emailLinkInvalid?: T;
+        passwordHeading?: T;
+        currentPassword?: T;
+        newPassword?: T;
+        confirmPassword?: T;
+        passwordButton?: T;
+        passwordChanged?: T;
+        wrongPassword?: T;
+        backToDashboard?: T;
+      };
+  notifications?:
+    | T
+    | {
+        heading?: T;
+        empty?: T;
+        markRead?: T;
+        unread?: T;
+        emergency?: T;
+        notTranslated?: T;
+        preferencesHeading?: T;
+        preferencesIntro?: T;
+        topicComplaint?: T;
+        topicFeedback?: T;
+        topicProject?: T;
+        topicMeeting?: T;
+        topicEvent?: T;
+        topicScheme?: T;
+        topicAnnouncement?: T;
+        emergencyAlways?: T;
+        savePreferences?: T;
+      };
+  deletion?:
+    | T
+    | {
+        heading?: T;
+        intro?: T;
+        reason?: T;
+        button?: T;
+        confirm?: T;
+        pending?: T;
+        rejected?: T;
+        cancel?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "accounts_widget".
+ */
+export interface AccountsWidget {
+  data?: {
+    [k: string]: unknown;
+  };
+  width: 'medium' | 'large' | 'x-large' | 'full';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "news-overview_widget".
+ */
+export interface NewsOverviewWidget {
+  data?: {
+    [k: string]: unknown;
+  };
+  width: 'medium' | 'large' | 'x-large' | 'full';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "my-articles_widget".
+ */
+export interface MyArticlesWidget {
+  data?: {
+    [k: string]: unknown;
+  };
+  width: 'medium' | 'large' | 'x-large' | 'full';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "collections_widget".
  */
 export interface CollectionsWidget {
@@ -3647,6 +5068,74 @@ export interface CollectionsWidget {
     [k: string]: unknown;
   };
   width: 'full';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskCreateCollectionExport".
+ */
+export interface TaskCreateCollectionExport {
+  input: {
+    id: string;
+    name: string;
+    batchSize?: number | null;
+    collectionSlug:
+      | 'pages'
+      | 'places'
+      | 'facilities'
+      | 'map-locations'
+      | 'departments'
+      | 'news'
+      | 'events'
+      | 'media'
+      | 'complaint-categories'
+      | 'news-sources'
+      | 'news-sync-logs'
+      | 'audit-log'
+      | 'content-submissions'
+      | 'users'
+      | 'residents'
+      | 'notifications'
+      | 'exports'
+      | 'imports';
+    drafts?: ('yes' | 'no') | null;
+    exportCollection: string;
+    fields?: string[] | null;
+    format: 'csv' | 'json';
+    limit?: number | null;
+    locale?: string | null;
+    maxLimit?: number | null;
+    page?: number | null;
+    sort?: string | null;
+    userCollection?: string | null;
+    userID?: string | null;
+    where?:
+      | {
+          [k: string]: unknown;
+        }
+      | unknown[]
+      | string
+      | number
+      | boolean
+      | null;
+  };
+  output?: unknown;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskCreateCollectionImport".
+ */
+export interface TaskCreateCollectionImport {
+  input: {
+    importId: string;
+    importCollection: string;
+    userID?: string | null;
+    userCollection?: string | null;
+    batchSize?: number | null;
+    debug?: boolean | null;
+    defaultVersionStatus?: ('draft' | 'published') | null;
+    maxLimit?: number | null;
+  };
+  output?: unknown;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

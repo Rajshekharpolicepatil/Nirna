@@ -10,7 +10,7 @@ import { PlaceholderImage } from '@/components/shared/PlaceholderImage'
 import type { Locale } from '@/i18n/config'
 import type { Dictionary } from '@/i18n/dictionaries/en'
 import type { News, NewsPortalBlock } from '@/payload-types'
-import { breadcrumbLd } from '@/seo/jsonLd'
+import { breadcrumbLd, newsArticleLd } from '@/seo/jsonLd'
 import { richTextToPlain } from '@/seo/documents'
 import { resolveImage } from '@/utilities/media'
 import { docPath } from '@/utilities/routes'
@@ -64,20 +64,7 @@ export function NewsArticleView({
             { name: doc.title ?? '', path },
           ]),
           // Structured data only for NIRNA's own reporting (not for other publishers' items).
-          external
-            ? null
-            : {
-                '@context': 'https://schema.org',
-                '@type': 'NewsArticle',
-                headline: doc.title,
-                datePublished: doc.publishedAt,
-                dateModified: doc.updatedAt,
-                inLanguage: locale === 'kn' ? 'kn-IN' : 'en-IN',
-                ...(doc.authorName && { author: { '@type': 'Person', name: doc.authorName } }),
-                publisher: { '@type': 'Organization', name: siteName },
-                mainEntityOfPage: url,
-                ...(image && { image: absoluteUrl(image.src) }),
-              },
+          external ? null : newsArticleLd(doc, locale, siteName),
         ]}
       />
       <Container className="max-w-3xl">

@@ -6,10 +6,14 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react'
 
 import { Icon } from '@/components/shared/Icon'
 
+import { AccountMenuButtons, type AccountLinks } from './AccountButton'
+
 import { isActive, type NavItem } from './navItems'
 
 type Props = {
   items: NavItem[]
+  /** Resident sign-in buttons at the end of the menu (null when switched off). */
+  account?: AccountLinks | null
   homeHref: string
   label: string
   openLabel: string
@@ -20,7 +24,7 @@ type Props = {
  * Compact menu below the lg breakpoint.
  * Keyboard: Escape closes, Tab is kept inside the open panel, focus returns to the toggle.
  */
-export function MobileNav({ items, homeHref, label, openLabel, closeLabel }: Props) {
+export function MobileNav({ items, account, homeHref, label, openLabel, closeLabel }: Props) {
   const [open, setOpen] = useState(false)
   const pathname = usePathname() || ''
   const panelId = useId()
@@ -140,6 +144,11 @@ export function MobileNav({ items, homeHref, label, openLabel, closeLabel }: Pro
             })}
           </ul>
         </nav>
+        {account && (
+          <div className="mx-auto max-w-6xl border-t border-border px-4 pt-3 pb-4 sm:px-6">
+            <AccountMenuButtons links={account} onNavigate={() => setOpen(false)} />
+          </div>
+        )}
       </div>
     </div>
   )

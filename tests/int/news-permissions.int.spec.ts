@@ -60,14 +60,14 @@ beforeAll(async () => {
   admin = await user('super-admin')
   reporterA = await user('reporter')
   reporterB = await user('reporter')
-  inactiveReporter = await user('reporter', { accountStatus: 'inactive' })
+  inactiveReporter = await user('reporter', { accountStatus: 'deactivated' })
 })
 
 afterAll(async () => {
   for (const id of newsIds) await payload.delete({ collection: 'news', id, trash: true }).catch(() => undefined)
   for (const id of mediaIds) await payload.delete({ collection: 'media', id }).catch(() => undefined)
   for (const id of userIds) {
-    await payload.update({ collection: 'users', id, data: { accountStatus: 'inactive' } }).catch(() => undefined)
+    await payload.update({ collection: 'users', id, data: { accountStatus: 'deactivated' } }).catch(() => undefined)
     await payload.delete({ collection: 'users', id }).catch(() => undefined)
   }
 })
@@ -149,13 +149,16 @@ describe('Reporter: own articles', () => {
     }
   })
 
-  it('sees published news and their own articles, but not other reporters’ drafts', async () => {
+  it('sees all news in the admin, including other reporters’ drafts (requirements §5.1)', async () => {
     const mine = await article(reporterA)
     const theirsDraft = await article(reporterB)
     const theirsPublished = await article(reporterB, { status: 'published' })
     const ids = [mine.id, theirsDraft.id, theirsPublished.id]
     const seen = await payload.find({ collection: 'news', where: { id: { in: ids } }, ...as(reporterA) })
-    expect(seen.docs.map((d) => d.id).sort()).toEqual([mine.id, theirsPublished.id].sort())
+    expect(seen.docs.map((d) => d.id).sort()).toEqual(ids.sort())
+    // The public still sees only the published one.
+    const pub = await payload.find({ collection: 'news', where: { id: { in: ids } }, overrideAccess: false })
+    expect(pub.docs.map((d) => d.id)).toEqual([theirsPublished.id])
   })
 })
 
@@ -185,9 +188,10 @@ describe('Reporter: limits', () => {
     await expect(
       payload.update({ collection: 'news', id: external.id, data: { status: 'published' }, ...as(reporterA) }),
     ).rejects.toThrow()
-    // And cannot even see it while it is waiting for review.
+    // They may read it (requirements §5.1: view external news), but never change it.
     const seen = await payload.find({ collection: 'news', where: { id: { equals: external.id } }, ...as(reporterA) })
-    expect(seen.docs).toHaveLength(0)
+    expect(seen.docs).toHaveLength(1)
+    await expect(payload.delete({ collection: 'news', id: external.id, ...as(reporterA) })).rejects.toThrow()
   })
 
   it('cannot file an article as an external or government-feed source', async () => {

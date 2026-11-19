@@ -4,7 +4,8 @@ import { getPayload, type Where } from 'payload'
 
 import { defaultLocale, locales, localeTags, type Locale } from '@/i18n/config'
 import { SECTIONS } from '@/components/places/sections'
-import { isHiddenFromSearch } from '@/seo/metadata'
+import { pageImage } from '@/seo/documents'
+import { isHiddenFromSearch, shareImage } from '@/seo/metadata'
 import { getNamedLocales, getSiteSettings } from '@/utilities/queries'
 import { docPath, type LinkableCollection } from '@/utilities/routes'
 import { absoluteUrl } from '@/utilities/siteUrl'
@@ -27,11 +28,37 @@ const SITEMAP_COLLECTIONS: { collection: LinkableCollection; where?: Where }[] =
   })),
 ]
 
+type Media = Parameters<typeof shareImage>[0]
+
 type Entry = {
   slug?: null | string
   category?: null | string
   updatedAt?: null | string
-  seo?: { canonicalUrl?: null | string } | null
+  seo?: { canonicalUrl?: null | string; image?: Media } | null
+  featuredImage?: Media
+  images?: Media[] | null
+  layout?: unknown
+}
+
+/** Only what the sitemap needs; uploads are loaded (depth 1) for their addresses. */
+const SELECT: Record<LinkableCollection, Record<string, true>> = {
+  pages: { slug: true, updatedAt: true, seo: true, layout: true },
+  news: { slug: true, updatedAt: true, seo: true, featuredImage: true },
+  events: { slug: true, updatedAt: true, seo: true },
+  places: { slug: true, category: true, updatedAt: true, seo: true, images: true },
+  facilities: { slug: true, category: true, updatedAt: true, seo: true, images: true },
+}
+
+/** Photos shown on the page (share image first), for Google Images. At most five. */
+const imagesOf = (collection: LinkableCollection, doc: Entry): string[] => {
+  const own =
+    collection === 'news'
+      ? [doc.featuredImage]
+      : collection === 'pages'
+        ? [pageImage(doc.layout) as Media]
+        : (doc.images ?? [])
+  const urls = [doc.seo?.image, ...own].map((m) => shareImage(m)?.url).filter((u): u is string => Boolean(u))
+  return [...new Set(urls)].slice(0, 5)
 }
 
 /** One URL per language, each listing the other languages (hreflang) for Google. */
@@ -47,10 +74,12 @@ const toUrls = (
     ...Object.fromEntries(available.map((l) => [localeTags[l], url(l)])),
     'x-default': url(available.includes(defaultLocale) ? defaultLocale : available[0]!),
   }
+  const images = imagesOf(collection, doc)
   return available.map((locale) => ({
     url: url(locale),
     lastModified: doc.updatedAt ?? undefined,
     alternates: { languages },
+    ...(images.length && { images }),
   }))
 }
 
@@ -65,7 +94,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         draft: false,
         overrideAccess: false,
         pagination: false,
-        depth: 0,
+        depth: 1,
+        select: SELECT[collection] as never,
         sort: '-updatedAt',
         // Published, not hidden by the editor, and not pointing its canonical elsewhere.
         where: {
@@ -88,17 +118,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
           ],
         },
       })
+      const rows = docs as unknown as (Entry & { id: number })[]
       // Entries without a name/headline in a language are not shown there: leave those out.
       const named =
         collection === 'places' || collection === 'facilities' || collection === 'news'
           ? await getNamedLocales(
               collection,
-              docs.map((d) => d.id as number),
+              rows.map((d) => d.id),
             )
           : null
-      return (docs as (Entry & { id: number })[]).flatMap((doc) =>
-        toUrls(collection, doc, named ? (named.get(doc.id) ?? []) : locales),
-      )
+      return rows.flatMap((doc) => toUrls(collection, doc, named ? (named.get(doc.id) ?? []) : locales))
     }),
   )
   return lists.flat()

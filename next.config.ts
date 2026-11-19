@@ -31,10 +31,32 @@ const nextConfig: NextConfig = {
   // languages); these short addresses forward there. Runs before the language proxy.
   async redirects() {
     return [
-      { source: '/reporter', destination: '/admin/reporter', permanent: false },
-      { source: '/reporter/dashboard', destination: '/admin/reporter', permanent: false },
+      // Reporters work in Payload's own admin: the dashboard ("My articles") and the News list.
+      { source: '/reporter', destination: '/admin', permanent: false },
+      { source: '/reporter/dashboard', destination: '/admin', permanent: false },
       { source: '/reporter/news/create', destination: '/admin/collections/news/create', permanent: false },
       { source: '/reporter/news/:id(\\d+)/edit', destination: '/admin/collections/news/:id', permanent: false },
+      // Old addresses of the former custom admin screens → Payload's own screens.
+      { source: '/admin/reporter', destination: '/admin', permanent: false },
+      { source: '/admin/news', destination: '/admin/collections/news', permanent: false },
+      { source: '/admin/reporters', destination: '/admin/collections/users?where%5Brole%5D%5Bequals%5D=reporter', permanent: false },
+    ]
+  },
+  // Basic security headers on every response. (HTTPS-only is enforced by Vercel; the admin and
+  // live preview are same-site, so framing stays allowed for this site only.)
+  poweredByHeader: false,
+  async headers() {
+    return [
+      {
+        source: '/:path*',
+        headers: [
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+          { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+          // The map's "near me" uses location on this site only; nothing else is allowed.
+          { key: 'Permissions-Policy', value: 'camera=(), microphone=(), payment=(), geolocation=(self)' },
+        ],
+      },
     ]
   },
   turbopack: {

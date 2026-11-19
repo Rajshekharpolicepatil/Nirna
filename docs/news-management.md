@@ -18,10 +18,12 @@ and history only: **News Sources**, **Sync History** (`news-sync-logs`) and the 
 
 ## Permissions (enforced on the server for admin, REST, GraphQL and server code)
 
+(Panchayat Staff get News rights only through their News switches — see `docs/user-roles-and-permissions.md`.)
+
 | | Super Admin | Active reporter | Public |
 |---|---|---|---|
 | Read published news | ✓ | ✓ | ✓ |
-| Read drafts / pending / deleted | all | **own only** (not external) | ✗ |
+| Read drafts / pending (admin) | all | **all** (others' and external: read-only) | ✗ |
 | Create articles | ✓ | ✓ (server sets author + origin; only for their coverage area and the places inside it) | ✗ |
 | Feature / mark as announcement | ✓ | ✗ | ✗ |
 | Publish directly | ✓ | ✓ (no approval) | ✗ |
@@ -36,10 +38,37 @@ and history only: **News Sources**, **Sync History** (`news-sync-logs`) and the 
 Inactive accounts can do nothing — checked on every request, not only at sign-in.
 Fields only the Super Admin / server may set: author, origin, publish date, Featured, Announcement, all import data.
 
-## Screens
+## Screens (all Payload's own admin screens — no custom pages or styles)
 
-- **Reporters**: `/admin` → Reporter Dashboard (also `/admin/reporter`, `/reporter/dashboard`).
-- **Super Admin**: `/admin/news` (10 tabs) and `/admin/reporters`.
+- **Dashboard** (`/admin`): Payload's dashboard widgets. Super Admin: **Accounts** and
+  **News overview** (pending review, published, drafts, unpublished, Trash, sources, sync
+  history); reporters: **My articles** (their own drafts, published, unpublished, Trash and
+  "Write a new article"). Every count is a link into the filtered list. Everyone also has
+  Payload's own collection cards. Each person can rearrange, resize, add or remove widgets
+  ("Dashboard ▾ → Edit"); Payload marks dashboard widgets as experimental.
+- **News list** (`/admin/collections/news`): Payload's list with search, filters, columns, sort,
+  paging, **Group by** (e.g. Status or News Origin) and bulk **Edit / Delete**. Saved views
+  ("Select Preset"): All news, Reporter & NIRNA news, External news, Pending review, Published,
+  Drafts, Unpublished — shared by the Super Admin. Reporters and staff with a News switch see
+  these and may keep private views of their own ("Only me"); only the Super Admin can share a
+  view or change a shared one.
+- **Approve / reject external items**: open the item (or tick several and use **Edit**) and set
+  Status to **Published** (approve) or **Archived** (reject).
+- **Trash** (`/admin/collections/news/trash`): Payload's Trash. Delete moves articles here;
+  **Restore** (Super Admin; comes back *Unpublished*) or **Delete** permanently. Payload's
+  delete dialog also offers "Skip trash and delete permanently" to the Super Admin.
+- **On a phone**, Payload's list puts the selection bar under the table, offers bulk Delete only
+  to the Super Admin and has no bulk Restore. Use the article's own page instead: **⋮ → Delete**
+  (moves it to the Trash), and in the Trash open the article → **Restore** (Super Admin).
+- **News Sources** and **Sync History**: Payload lists, with **Sync now** above the table.
+- **Reporters**: the **Users** list (saved view "News Reporters"); each account page lists the
+  person's **Articles**. Account actions (resend invitation, password-reset email, sign out
+  everywhere) are in the account's **⋮** menu.
+- Old addresses forward: `/admin/news` → News list, `/admin/reporters` → Users (reporters),
+  `/admin/reporter`, `/reporter`, `/reporter/dashboard` → `/admin`.
+- Admin lists show each article in the admin's content language (Locale switch at the top);
+  an article written only in English shows "<No Title>" while Kannada is selected (§7.4: missing
+  Kannada text is shown as missing).
 - **Public**: `/news`, `/news/nirna|bidar|karnataka|india`, `/news/<article>`.
 
 ## External news collection
@@ -47,7 +76,9 @@ Fields only the Super Admin / server may set: author, origin, publish date, Feat
 1. **Schedule**: Vercel Schedules calls `GET /api/news-sync` daily at 06:00 Asia/Kolkata
    (`vercel.json`; Hobby may start it up to 15 min later). Requires `CRON_SECRET` (≥ 16 chars) —
    Vercel sends it automatically; without it the endpoint refuses everything.
-   **Sync Now** (Super Admin) runs the same thing on demand.
+   **Sync Now** (Super Admin) runs the same thing on demand. When a scheduled run has problems,
+   the office address (`EMAIL_NOTIFY_TO`) gets an email with the affected sources and a
+   link to Sync History (no keys or raw errors in the email).
 2. **Safety**: database lock (one run at a time; crashed runs expire after 10 min), repeated
    schedule deliveries handled once, one retry for temporary failures, duplicate detection.
 3. **Per source**: fetch (GNews API or RSS) → common format → language from the headline's
@@ -93,15 +124,16 @@ found for the Karnataka Government or Bidar district sites. Both starter sources
 
 ## Manual testing steps (after release)
 
-1. As Super Admin: **Reporters → + Add reporter** (role Reporter, coverage), then sign in as them
-   in a private window: you land on the Reporter Dashboard and see only News + Media.
-2. As the reporter: **Create New Article** in English and Kannada, Save Draft, then Publish —
-   it appears on `/en/news` and `/kn/news` at once. Delete it from the dashboard: confirm, it
-   disappears from the site and shows under Deleted Items.
-3. As Super Admin: **News Management → Deleted → Restore** (comes back Unpublished), Publish.
+1. As Super Admin: **Users → Create New** (role News Reporter, coverage), then sign in as them
+   in a private window: the dashboard shows **My articles**, and the menu only News + Media.
+2. As the reporter: **Write a new article** in English and Kannada, save as Draft, then set
+   Status to Published — it appears on `/en/news` and `/kn/news` at once. Delete it from the
+   News list (tick it → Delete → Confirm): it disappears from the site and shows in the Trash.
+3. As Super Admin: **News → Trash → tick it → Restore** (comes back Unpublished), then publish.
 4. **News Sources**: open PIB/GNews, read the notes, set "Content use" after checking the terms,
-   tick Enabled (and Auto-publish only if you want), then **Sync Now** — results appear in
-   Sync History; uncertain items under Pending Review → Approve or Reject.
+   tick Enabled (and Auto-publish only if you want), then **Sync now** — results appear in
+   Sync History; uncertain items are in the "Pending review" saved view → set Status to
+   Published (approve) or Archived (reject).
 5. Check **Audit Log** shows each step with the right person.
 
 ## Not included / to decide

@@ -11,6 +11,7 @@ import config from '@/payload.config'
 let payload: Payload
 let admin: User
 let resident: User
+let residentId = 0
 const run = `n${Date.now().toString(36)}`
 const newsIds: number[] = []
 let counter = 0
@@ -50,25 +51,28 @@ beforeAll(async () => {
       accountStatus: 'active',
     },
   })
-  resident = await payload.create({
-    collection: 'users',
+  const r = await payload.create({
+    collection: 'residents',
     data: {
       email: `news-resident-${run}@test.local`,
       password: `pw-${run}-R!a`,
       name: 'News Resident',
-      role: 'resident',
       accountStatus: 'active',
-    },
+      _verified: true,
+    } as never,
   })
-  userIds.push(admin.id, resident.id)
+  residentId = r.id
+  resident = { ...r, collection: 'residents' } as unknown as User
+  userIds.push(admin.id)
 })
 
 afterAll(async () => {
   for (const id of newsIds) await payload.delete({ collection: 'news', id, trash: true }).catch(() => undefined)
   for (const id of sourceIds) await payload.delete({ collection: 'news-sources', id }).catch(() => undefined)
   await payload.delete({ collection: 'news-sync-logs', where: { summary: { like: run } } }).catch(() => undefined)
+  if (residentId) await payload.delete({ collection: 'residents', id: residentId }).catch(() => undefined)
   for (const id of userIds) {
-    await payload.update({ collection: 'users', id, data: { accountStatus: 'inactive' } }).catch(() => undefined)
+    await payload.update({ collection: 'users', id, data: { accountStatus: 'deactivated' } }).catch(() => undefined)
     await payload.delete({ collection: 'users', id }).catch(() => undefined)
   }
 })

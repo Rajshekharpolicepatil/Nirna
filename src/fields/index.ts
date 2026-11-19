@@ -1,3 +1,10 @@
+import {
+  MetaDescriptionField,
+  MetaImageField,
+  MetaTitleField,
+  OverviewField,
+  PreviewField,
+} from '@payloadcms/plugin-seo/fields'
 import type { Field, TextFieldSingleValidation } from 'payload'
 
 /**
@@ -164,39 +171,55 @@ const isUrlOrPath: TextFieldSingleValidation = (value) => {
   }
 }
 
+/** Where the plugin's checklist and Google preview read the SEO values (our group is `seo`). */
+const SEO_PATHS = { titlePath: 'seo.title', descriptionPath: 'seo.description', imagePath: 'seo.image' }
+
+/** Hard limits that existing content already respects; while typing, the plugin shows Google's ideal range. */
+const atMost =
+  (max: number, what: string) =>
+  (value: unknown): true | string =>
+    typeof value !== 'string' || value.length <= max ? true : `Keep the ${what} to ${max} characters or fewer.`
+
+/** The plugin's image field (with its "Auto-generate"), as one picture for both languages. */
+const shareImageField = MetaImageField({
+  hasGenerateFn: true,
+  relationTo: 'media',
+  overrides: { label: 'Share image (WhatsApp, Facebook)', localized: false },
+})
+// The plugin's default note mentions a 12 MB limit; uploads here are capped at 10 MB.
+if (shareImageField.admin) {
+  shareImageField.admin.description = 'Empty: the first photo is used. Best under 500 KB (uploads up to 10 MB).'
+}
+
 /**
- * Per-language SEO (requirements §7.3, §16). Every field is optional: empty ones fall back to
- * the document's own title, summary and photo (see `src/seo/documents.ts`).
+ * Per-language SEO (requirements §7.3, §16) with the official Payload SEO plugin's fields
+ * (`@payloadcms/plugin-seo`): a checklist, Google's ideal lengths while typing, "Auto-generate"
+ * buttons (`src/seo/generate.ts`, registered in payload.config) and a preview of the Google result.
+ * Every field is optional: empty ones fall back on the website to the document's own title,
+ * summary and photo (`src/seo/documents.ts`).
+ *
+ * The plugin's fields are placed here directly ("direct use of fields" in the plugin docs) under
+ * the existing name `seo` — not the plugin's default `meta` — so the saved SEO text and the database
+ * stay exactly as they were. The share image is one picture for both languages.
  */
 export const seoFields: Field = {
   name: 'seo',
   type: 'group',
   label: 'SEO',
-  admin: { position: 'sidebar' },
+  admin: {
+    description:
+      'How this page appears in Google and when its link is shared on WhatsApp or Facebook. Empty fields use the page’s own title, summary and first photo — or press “Auto-generate” to fill a field from them, then adjust it.',
+  },
   fields: [
+    OverviewField(SEO_PATHS),
+    { ...MetaTitleField({ hasGenerateFn: true }), label: 'Title in Google', validate: atMost(70, 'title') },
     {
-      name: 'title',
-      type: 'text',
-      localized: true,
-      maxLength: 70,
-      admin: { description: 'Title in Google results. Leave empty to use the page title.' },
+      ...MetaDescriptionField({ hasGenerateFn: true }),
+      label: 'Description in Google',
+      validate: atMost(170, 'description'),
     },
-    {
-      name: 'description',
-      type: 'textarea',
-      localized: true,
-      maxLength: 170,
-      admin: { description: 'One or two sentences under the title in Google results.' },
-    },
-    {
-      name: 'image',
-      type: 'upload',
-      relationTo: 'media',
-      admin: {
-        description:
-          'Picture shown when the link is shared on WhatsApp or Facebook. Leave empty to use the first photo.',
-      },
-    },
+    shareImageField,
+    PreviewField({ hasGenerateFn: true, titlePath: SEO_PATHS.titlePath, descriptionPath: SEO_PATHS.descriptionPath }),
     {
       name: 'noindex',
       type: 'checkbox',

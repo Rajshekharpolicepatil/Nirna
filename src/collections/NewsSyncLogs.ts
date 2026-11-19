@@ -14,6 +14,10 @@ export const NewsSyncLogs: CollectionConfig = {
     group: 'News',
     hidden: hiddenUnlessSuperAdmin,
     useAsTitle: 'summary',
+    components: {
+      // Payload's slot above the list: "Sync now" (Super Admin).
+      beforeListTable: ['/components/admin/news/SyncNowButton#SyncNowButton'],
+    },
     defaultColumns: [
       'startedAt',
       'source',

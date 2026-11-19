@@ -5,7 +5,8 @@
  *   Written to `.env.local` by `neon env pull`. App traffic uses the pooled URL; schema
  *   migrations use the direct URL, because PgBouncer's transaction mode does not keep
  *   session state (see Neon's pooled-vs-direct guidance).
- * - Local Docker: `DATABASE_URI` in `.env`. Used when no Neon URL is set (and always by tests).
+ * - Local Docker: `DATABASE_URI`, or built from `POSTGRES_PASSWORD` / `POSTGRES_PORT` in `.env`.
+ *   Used when no Neon URL is set, and always by tests and `pnpm dev:local`.
  *
  * Automatic schema push is ONLY allowed against the local database. The linked Neon branch
  * is `production`, so its schema changes must go through `pnpm migrate`.
@@ -22,12 +23,17 @@ type Env = Record<string, string | undefined>
 export function resolveDatabase(env: Env = process.env): DatabaseTarget {
   const pooled = env.DATABASE_URL
   const direct = env.DATABASE_URL_UNPOOLED
-  const local = env.DATABASE_URI
+  // Local Docker: DATABASE_URI, or built from the docker-compose settings already in .env.
+  const local =
+    env.DATABASE_URI ||
+    (env.POSTGRES_PASSWORD
+      ? `postgres://nirna:${encodeURIComponent(env.POSTGRES_PASSWORD)}@localhost:${env.POSTGRES_PORT || '5433'}/nirna`
+      : undefined)
 
   // Tests (and `pnpm dev:local`) set NIRNA_DB_TARGET=local so they never touch Neon.
   if (env.NIRNA_DB_TARGET === 'local') {
     if (!local)
-      throw new Error('NIRNA_DB_TARGET=local but DATABASE_URI is not set (see .env.example).')
+      throw new Error('NIRNA_DB_TARGET=local but neither DATABASE_URI nor POSTGRES_PASSWORD is set (see .env.example).')
     return { connectionString: local, kind: 'local', push: env.NODE_ENV !== 'production' }
   }
 

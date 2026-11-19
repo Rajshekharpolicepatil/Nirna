@@ -1,5 +1,10 @@
 import type { SVGProps } from 'react'
 
+/** A line-drawn shape (the account icons below), in the current text colour. */
+const line = (d: string) => (
+  <path d={d} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+)
+
 /** Small inline SVG icon set (no icon library → no extra JS). Decorative by default. */
 const paths = {
   users: (
@@ -112,6 +117,17 @@ const paths = {
   calendar: (
     <path d="M7 2h2v2h6V2h2v2h3a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3zm12 8H5v9h14zM5 6v2h14V6z" />
   ),
+  bell: line('M6 10a6 6 0 1 1 12 0c0 5.5 2.5 7 2.5 7h-17S6 15.5 6 10zm4 10a2 2 0 0 0 4 0'),
+  logout: line('M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H3'),
+  sliders: line('M4 6h9m4 0h3M4 12h3m4 0h9M4 18h11m4 0h1M15 4v4M9 10v4M17 16v4'),
+  check: line('m5 12.5 4.5 4.5L19 7.5'),
+  info: line('M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 8v5m0-8.5v.5'),
+  idea: line('M9 18h6m-5 3h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z'),
+  chat: line('M4 5h16v11H9l-5 4z'),
+  alert: line('M12 3.5 2.5 20h19zM12 10v4m0 3v.5'),
+  grid: line('M4 4h7v7H4zm9 0h7v7h-7zM4 13h7v7H4zm9 0h7v7h-7z'),
+  globe: line('M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c2.4 2.5 3.6 5.5 3.6 9s-1.2 6.5-3.6 9c-2.4-2.5-3.6-5.5-3.6-9S9.6 5.5 12 3z'),
+  account: line('M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 4.5a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM6.5 18c1.2-2 3.2-3 5.5-3s4.3 1 5.5 3'),
 } as const
 
 export type IconName = keyof typeof paths

@@ -2,6 +2,8 @@ import type { Payload, RequiredDataFromCollectionSlug, Where } from 'payload'
 
 import type { NewsSource } from '@/payload-types'
 
+import { writeAudit } from '@/lib/audit'
+
 import { canonicalUrl, dedupeKeyFor, normalizeHeadline } from './normalize'
 import { fetchGNews } from './providers/gnews'
 import { fetchRss } from './providers/rss'
@@ -354,17 +356,14 @@ export async function audit(
     result?: string
   },
 ) {
-  await payload
-    .create({
-      collection: 'audit-log',
-      data: {
-        ...entry,
-        actorType: 'system',
-        actorLabel: 'Automatic sync',
-        articleTitle: entry.articleTitle?.slice(0, 200),
-        result: entry.result?.slice(0, 500),
-      },
-      overrideAccess: true,
-    })
-    .catch(() => undefined)
+  await writeAudit(payload, undefined, {
+    action: entry.action,
+    module: 'news',
+    targetCollection: entry.articleId ? 'news' : undefined,
+    recordId: entry.articleId,
+    recordTitle: entry.articleTitle,
+    source: entry.source,
+    result: entry.result,
+    actor: { type: 'system', label: 'Automatic sync' },
+  })
 }

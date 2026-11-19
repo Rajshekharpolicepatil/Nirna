@@ -1,21 +1,29 @@
 /**
- * Roles. `super-admin`, `reporter` and `resident` are active. The other roles from requirements
- * §8.2 can be added here later; the select field and access helpers read this list.
+ * Accounts in the Users collection (the Payload admin): Super Admin, Panchayat Staff and News
+ * Reporters. Residents are a SEPARATE collection (`residents`) and never pass any check here.
  */
 export const roles = [
   { label: 'Super Admin', value: 'super-admin' },
-  { label: 'Reporter', value: 'reporter' },
-  { label: 'Registered Villager', value: 'resident' },
+  { label: 'Panchayat Staff', value: 'staff' },
+  { label: 'News Reporter', value: 'reporter' },
 ] as const
 
 export type Role = (typeof roles)[number]['value']
 
-export const DEFAULT_ROLE: Role = 'resident'
+/** New accounts made by the Super Admin default to the least-privileged admin role. */
+export const DEFAULT_ROLE: Role = 'reporter'
 
-/** Only `active` accounts may sign in or do anything that needs an account. */
+/**
+ * Account statuses (requirements §10). Only `active` may do anything.
+ * Staff: invited → active ⇄ suspended, expired. Reporters: invited → active ⇄ suspended,
+ * deactivated. Super Admin: active.
+ */
 export const accountStatuses = [
+  { label: 'Invited', value: 'invited' },
   { label: 'Active', value: 'active' },
-  { label: 'Inactive', value: 'inactive' },
+  { label: 'Suspended', value: 'suspended' },
+  { label: 'Expired', value: 'expired' },
+  { label: 'Deactivated', value: 'deactivated' },
 ] as const
 
 export type AccountStatus = (typeof accountStatuses)[number]['value']
@@ -29,22 +37,46 @@ export const coverageLocations = [
   { label: 'All locations', value: 'all' },
 ] as const
 
-type MaybeUser = { role?: string | null; accountStatus?: string | null } | null | undefined
+type MaybeUser =
+  | {
+      collection?: string | null
+      role?: string | null
+      accountStatus?: string | null
+      accessExpiresAt?: string | null
+    }
+  | null
+  | undefined
 
 /**
- * Checked on every request (Payload reloads the user from the database), so deactivating an
- * account takes effect immediately, even for someone who is already signed in.
+ * An account from the Users collection. A signed-in resident is also a `req.user`, but from
+ * the `residents` collection and without a `role` — so a resident can never match a staff rule,
+ * even if the two happen to share an ID number.
  */
-export const isActive = (user: MaybeUser): boolean => user?.accountStatus === 'active'
+export const isAdminAccount = (user: MaybeUser): boolean =>
+  Boolean(user) && user!.collection !== 'residents' && typeof user!.role === 'string'
+
+/** The access-expiry date has passed (temporary staff). */
+export const isPastExpiry = (user: MaybeUser, now = Date.now()): boolean =>
+  Boolean(user?.accessExpiresAt) && new Date(user!.accessExpiresAt!).getTime() <= now
+
+/**
+ * Checked on every request (Payload reloads the account from the database), so suspending,
+ * deactivating or an expiry date passing takes effect immediately — even for someone already
+ * signed in.
+ */
+export const isActive = (user: MaybeUser): boolean =>
+  isAdminAccount(user) && user!.accountStatus === 'active' && !isPastExpiry(user)
 
 export const isSuperAdmin = (user: MaybeUser): boolean =>
   isActive(user) && user?.role === 'super-admin'
 
 export const isReporter = (user: MaybeUser): boolean => isActive(user) && user?.role === 'reporter'
 
+export const isStaff = (user: MaybeUser): boolean => isActive(user) && user?.role === 'staff'
+
 /**
- * Admin panel: hide a collection/global from everyone but the Super Admin (reporters see only
- * News and the Media Library). Hiding is convenience — access rules still protect the data.
+ * Admin panel: hide a collection/global from everyone but the Super Admin. Hiding is
+ * convenience — access rules still protect the data.
  */
 export const hiddenUnlessSuperAdmin = ({ user }: { user: unknown }): boolean =>
   !isSuperAdmin(user as MaybeUser)

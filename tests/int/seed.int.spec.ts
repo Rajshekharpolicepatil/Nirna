@@ -29,7 +29,7 @@ beforeAll(async () => {
 })
 
 describe('Seeded homepage', () => {
-  it('is a published page with the 8 approved blocks in order', async () => {
+  it('is a published page with the approved blocks in order (and Resident services after the numbers)', async () => {
     const { docs } = await payload.find({
       collection: 'pages',
       where: { slug: { equals: 'home' } },
@@ -39,6 +39,7 @@ describe('Seeded homepage', () => {
     expect(docs[0]!.layout?.map((b) => b.blockType)).toEqual([
       'hero',
       'villageStats',
+      'residentServices',
       'about',
       'explorePlaces',
       'mapPreview',
@@ -161,5 +162,16 @@ describe('Seeded village data', () => {
     }
     const footer = await payload.findGlobal({ slug: 'footer', locale: 'en' })
     expect(footer.disclaimer).toMatch(/not an official Gram Panchayat/i)
+  })
+
+  it('fills the resident sign-in button labels in both languages (shown by default)', async () => {
+    const header = await payload.findGlobal({ slug: 'header', locale: 'all' })
+    expect(header.account?.show).not.toBe(false)
+    const pairs = localizedPairs(header.account)
+    expect(pairs.map(([path]) => path).sort()).toEqual(['myAccount', 'register', 'signIn', 'unread'])
+    for (const [path, pair] of pairs) {
+      expect(pair.en, path).toBeTruthy()
+      expect(isKannada(pair.kn), path).toBe(true)
+    }
   })
 })

@@ -8,7 +8,7 @@ import { SiteFooter } from '@/components/layout/SiteFooter'
 import { SiteHeader } from '@/components/layout/SiteHeader'
 import { isLocale, locales, localeTags } from '@/i18n/config'
 import { getDictionary } from '@/i18n/getDictionary'
-import { villageLd, websiteLd } from '@/seo/jsonLd'
+import { organizationLd, villageLd, websiteLd } from '@/seo/jsonLd'
 import { generateSiteMeta } from '@/seo/metadata'
 import { isPreview } from '@/utilities/preview'
 import { getSiteSettings, getVillageProfile } from '@/utilities/queries'
@@ -67,7 +67,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps<'/[
   return (
     <html lang={localeTags[locale]} className={fontVariables}>
       <body className="min-h-screen bg-page font-sans text-ink antialiased">
-        <JsonLd nodes={[websiteLd(settings, locale), villageLd(village, locale)]} />
+        <JsonLd nodes={[websiteLd(settings, locale), organizationLd(settings, locale), villageLd(village, locale)]} />
         <a
           href="#main"
           className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded focus:bg-accent focus:px-4 focus:py-2 focus:text-accent-foreground"
@@ -97,7 +97,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps<'/[
           </>
         )}
 
-        <SiteHeader locale={locale} t={t} logo={chrome.logo} items={chrome.navItems} />
+        <SiteHeader locale={locale} t={t} logo={chrome.logo} items={chrome.navItems} account={chrome.account} />
 
         <main id="main">{children}</main>
 

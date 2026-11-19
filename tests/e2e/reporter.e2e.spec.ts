@@ -4,8 +4,10 @@ import { getPayload, type Payload } from 'payload'
 import config from '../../src/payload.config.js'
 
 /**
- * Reporter Dashboard in the admin panel (News stage 4), signed in as a real reporter.
- * Test accounts and articles are created here and removed afterwards (local test DB only).
+ * A News Reporter in Payload's OWN admin, signed in as a real reporter: the dashboard's "My
+ * articles" widget, the News list, Payload's Trash. Test accounts and articles are created here
+ * and removed afterwards (local test DB only). Lists are opened with `locale=en` (the test
+ * articles have English titles only).
  */
 const base = process.env.E2E_BASE_URL || 'http://localhost:3100'
 const run = `r${Date.now().toString(36)}`
@@ -24,7 +26,12 @@ async function signIn(page: Page) {
   await page.waitForURL(`${base}/admin`, { timeout: 90_000 })
 }
 
-test.describe('Reporter Dashboard', () => {
+const card = (page: Page, label: string) => page.locator('.card', { hasText: new RegExp(`(^|· )${label}$`) })
+const rowOf = (page: Page, text: string) => page.locator('tbody tr', { hasText: text })
+const statusOf = async (id: number) =>
+  (await payload.find({ collection: 'news', trash: true, where: { id: { equals: id } }, depth: 0 })).docs[0]?.status
+
+test.describe('Reporter in Payload’s admin', () => {
   test.describe.configure({ mode: 'serial', timeout: 150_000 })
 
   test.beforeAll(async () => {
@@ -65,59 +72,69 @@ test.describe('Reporter Dashboard', () => {
     for (const id of userIds) await payload.delete({ collection: 'users', id }).catch(() => undefined)
   })
 
-  test('lands on their dashboard with counts and only their own articles', async ({ page }) => {
+  test('lands on the dashboard: "My articles" with their own counts; the menu has News and Media only', async ({ page }) => {
     await signIn(page)
-    await expect(page.getByRole('heading', { name: 'Welcome, Asha Reporter' })).toBeVisible()
-    await expect(page.getByRole('link', { name: '+ Create New Article' })).toHaveAttribute(
+    await expect(page.getByRole('heading', { name: 'My articles', exact: true })).toBeVisible()
+    await expect(card(page, 'Published').locator('.card__title')).toHaveText('1 · Published')
+    await expect(card(page, 'Drafts').locator('.card__title')).toHaveText('1 · Drafts')
+    await expect(card(page, 'Write a new article').locator('a.card__click')).toHaveAttribute(
       'href',
       '/admin/collections/news/create',
     )
-    const stat = (label: string) =>
-      page.locator('.nrd-stat').filter({ has: page.locator('dt', { hasText: new RegExp(`^${label}$`) }) }).locator('dd')
-    await expect(stat('Published')).toHaveText('1')
-    await expect(stat('Drafts')).toHaveText('1')
-    await expect(page.getByText(`My draft ${run}`)).toBeVisible()
-    await expect(page.getByText(`Someone else ${run}`)).toHaveCount(0)
-    // Menu: News and Media only (no Pages, Users, sources…).
+    // Only what a reporter may use (the menu may be folded away on a phone).
     const nav = page.locator('nav')
-    await expect(nav.getByRole('link', { name: 'My dashboard' })).toBeVisible()
-    await expect(nav.getByRole('link', { name: 'Pages', exact: true })).toHaveCount(0)
-    await expect(nav.getByRole('link', { name: 'News sources' })).toHaveCount(0)
+    await expect(nav.locator('a[href="/admin/collections/news"]')).toHaveCount(1)
+    await expect(nav.locator('a[href="/admin/collections/media"]')).toHaveCount(1)
+    await expect(nav.locator('a[href="/admin/collections/pages"]')).toHaveCount(0)
+    await expect(nav.locator('a[href="/admin/collections/news-sources"]')).toHaveCount(0)
+    await expect(nav.locator('a[href="/admin/collections/users"]')).toHaveCount(0)
   })
 
-  test('/reporter/dashboard forwards to the dashboard', async ({ page }) => {
+  test('"Drafts" opens their own drafts in the News list; /reporter/dashboard forwards to the dashboard', async ({ page }) => {
     await signIn(page)
+    const href = await card(page, 'Drafts').locator('a.card__click').getAttribute('href')
+    expect(href).toMatch(/author.*=\d+/)
+    expect(href).toMatch(/status.*=draft/)
+    await page.goto(`${base}${href}&locale=en`)
+    await expect(rowOf(page, `My draft ${run}`)).toBeVisible()
+    await expect(rowOf(page, `My published ${run}`)).toHaveCount(0)
+    await expect(rowOf(page, `Someone else ${run}`)).toHaveCount(0)
+
     await page.goto(`${base}/reporter/dashboard`)
-    await expect(page).toHaveURL(/\/admin\/reporter$/)
-    await expect(page.getByRole('heading', { name: 'Welcome, Asha Reporter' })).toBeVisible()
+    await expect(page).toHaveURL(`${base}/admin`)
+    await expect(page.getByRole('heading', { name: 'My articles', exact: true })).toBeVisible()
   })
 
-  test('delete asks first, Cancel keeps it, Delete Article removes it and updates counts', async ({ page }) => {
+  test('deleting asks first and moves it to the Trash; restoring is for the Super Admin', async ({ page }) => {
     await signIn(page)
-    const card = page.locator('.nrd-card', { hasText: `My draft ${run}` })
-    await card.getByRole('button', { name: 'Delete' }).click()
-    const dialog = page.getByRole('dialog', { name: 'Delete this news article?' })
-    await expect(dialog).toBeVisible()
-    await expect(dialog).toContainText('immediately disappear from the public NIRNA website')
-    await dialog.getByRole('button', { name: 'Cancel' }).click()
-    await expect(dialog).toBeHidden()
-    await expect(card).toBeVisible()
+    const mine = newsIds[0]!
+    // From the article's own page (its ⋮ menu) — the same on a computer and on a phone. (On a
+    // phone, Payload's list offers bulk Delete only to accounts that may delete permanently.)
+    await page.goto(`${base}/admin/collections/news/${mine}?locale=en`)
+    const askToDelete = async () => {
+      await page.locator('.doc-controls__popup .popup-button').click()
+      await page.locator('.popup-button-list__button', { hasText: /^Delete$/ }).click()
+      const dialog = page.locator('.confirmation-modal').filter({ hasText: /move the News article .+ to the trash/ })
+      await expect(dialog).toBeVisible()
+      return dialog
+    }
+    await (await askToDelete()).getByRole('button', { name: 'Cancel' }).click()
+    expect(await statusOf(mine)).toBe('draft')
+    await (await askToDelete()).getByRole('button', { name: 'Confirm' }).click()
+    await expect.poll(() => statusOf(mine)).toBe('deleted')
 
-    await card.getByRole('button', { name: 'Delete' }).click()
-    await dialog.getByRole('button', { name: 'Delete Article' }).click()
-    await expect(page.locator('.nrd-notice--ok')).toContainText('was deleted')
-    const stat = (label: string) =>
-      page.locator('.nrd-stat').filter({ has: page.locator('dt', { hasText: new RegExp(`^${label}$`) }) }).locator('dd')
-    await expect(stat('Drafts')).toHaveText('0')
-    await expect(stat('Deleted')).toHaveText('1')
-    await page.getByRole('tab', { name: /Deleted Items/ }).click()
-    const deletedCard = page.locator('.nrd-card', { hasText: `My draft ${run}` })
-    await expect(deletedCard).toBeVisible()
-    // Read-only: no Edit / Delete on deleted items.
-    await expect(deletedCard.getByRole('button', { name: 'Delete' })).toHaveCount(0)
+    // It is in Payload's Trash; only the Super Admin can bring it back or delete it for good.
+    await page.goto(`${base}/admin/collections/news/trash?locale=en&search=${encodeURIComponent(`My draft ${run}`)}`)
+    await expect(rowOf(page, `My draft ${run}`)).toBeVisible()
+    await page.goto(`${base}/admin/collections/news/trash/${mine}?locale=en`)
+    await expect(page.getByRole('button', { name: /Delete permanently/ })).toHaveCount(0)
+    await page.locator('.doc-controls').getByRole('button', { name: 'Restore', exact: true }).click()
+    await page.locator('.confirmation-modal').getByRole('button', { name: 'Confirm' }).click()
+    await expect(page.getByText('Only the Super Admin can restore deleted articles.')).toBeVisible()
+    expect(await statusOf(mine)).toBe('deleted')
   })
 
-  test("cannot open another reporter's article through the API", async ({ page }) => {
+  test("cannot change another reporter's article through the API", async ({ page }) => {
     await signIn(page)
     const theirs = newsIds[2]
     const res = await page.request.patch(`${base}/api/news/${theirs}`, {

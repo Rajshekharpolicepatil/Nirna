@@ -133,6 +133,56 @@ export const complaintCategories: L[] = [
   { kn: 'ಇತರ ಸಾರ್ವಜನಿಕ ಮೂಲಸೌಕರ್ಯ', en: 'Other public infrastructure' },
 ]
 
+/** Header → "Resident sign-in button" labels. */
+export const headerAccount: Record<Locale, { signIn: string; register: string; myAccount: string; unread: string }> = {
+  kn: { signIn: 'ಲಾಗಿನ್', register: 'ಖಾತೆ ತೆರೆಯಿರಿ', myAccount: 'ನನ್ನ ಖಾತೆ', unread: '{count} ಓದದ ಸೂಚನೆಗಳು' },
+  en: { signIn: 'Sign in', register: 'Create account', myAccount: 'My account', unread: '{count} unread notices' },
+}
+
+/** Home page "Resident services": what a free resident account gives (true of the site today). */
+export const residentServicesBlock = {
+  blockType: 'residentServices' as const,
+  localized: {
+    heading: { kn: 'ಗ್ರಾಮ ಪೋರ್ಟಲ್‌ಗೆ ಸೇರಿ', en: 'Join the village portal' },
+    text: {
+      kn: 'ಪಂಚಾಯಿತಿ ಸೂಚನೆಗಳು ಮತ್ತು ತುರ್ತು ಎಚ್ಚರಿಕೆಗಳನ್ನು ಕನ್ನಡ ಅಥವಾ ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿ ಪಡೆಯಲು ಉಚಿತ ನಿವಾಸಿ ಖಾತೆ ತೆರೆಯಿರಿ. ದೂರುಗಳು, ಅಭಿಪ್ರಾಯಗಳು ಮತ್ತು ಯೋಜನಾ ಸಲಹೆಗಳು ಶೀಘ್ರದಲ್ಲೇ ಇಲ್ಲಿ ಆರಂಭವಾಗುತ್ತವೆ.',
+      en: 'Create a free resident account to receive Panchayat notices and emergency alerts in Kannada or English. Complaints, feedback and project suggestions will open here soon.',
+    },
+    registerLabel: { kn: 'ಉಚಿತ ಖಾತೆ ತೆರೆಯಿರಿ', en: 'Create free account' },
+    signInLabel: { kn: 'ಲಾಗಿನ್', en: 'Sign in' },
+    accountLabel: { kn: 'ನನ್ನ ಖಾತೆ ತೆರೆಯಿರಿ', en: 'Open my account' },
+    comingSoonLabel: { kn: 'ಶೀಘ್ರದಲ್ಲೇ', en: 'Coming soon' },
+  },
+  rows: {
+    items: [
+      {
+        shared: { icon: 'bell', comingSoon: false },
+        localized: {
+          title: { kn: 'ಸೂಚನೆಗಳು ಮತ್ತು ಎಚ್ಚರಿಕೆಗಳು', en: 'Notices and alerts' },
+          description: {
+            kn: 'ಗ್ರಾಮ ಸಭೆ, ಸರ್ಕಾರಿ ಯೋಜನೆಗಳು ಮತ್ತು ತುರ್ತು ಎಚ್ಚರಿಕೆಗಳು ನಿಮ್ಮ ಖಾತೆಗೆ.',
+            en: 'Gram Sabha meetings, government schemes and emergency alerts, in your account.',
+          },
+        },
+      },
+      {
+        shared: { icon: 'alert', comingSoon: true },
+        localized: {
+          title: { kn: 'ದೂರುಗಳು', en: 'Complaints' },
+          description: { kn: 'ಸಮಸ್ಯೆಗಳನ್ನು ತಿಳಿಸಿ ಮತ್ತು ಅವುಗಳ ಪ್ರಗತಿಯನ್ನು ನೋಡಿ.', en: 'Report problems and follow their progress.' },
+        },
+      },
+      {
+        shared: { icon: 'idea', comingSoon: true },
+        localized: {
+          title: { kn: 'ಅಭಿಪ್ರಾಯ ಮತ್ತು ಸಲಹೆಗಳು', en: 'Feedback and ideas' },
+          description: { kn: 'ಪಂಚಾಯಿತಿಗೆ ಅಭಿಪ್ರಾಯ ತಿಳಿಸಿ, ಯೋಜನೆಗಳನ್ನು ಸೂಚಿಸಿ.', en: 'Share feedback with the Panchayat and suggest projects.' },
+        },
+      },
+    ],
+  },
+}
+
 /** Homepage blocks, in the approved Version 2 order. */
 export const homePage = {
   slug: 'home',
@@ -157,6 +207,7 @@ export const homePage = {
         householdsLabel: { kn: 'ಕುಟುಂಬಗಳು', en: 'Households' },
       },
     },
+    residentServicesBlock,
     {
       blockType: 'about' as const,
       localized: { heading: { kn: 'ನಿರ್ಣದ ಬಗ್ಗೆ', en: 'About Nirna' } },

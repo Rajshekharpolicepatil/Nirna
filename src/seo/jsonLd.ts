@@ -1,7 +1,9 @@
 import { localeTags, type Locale } from '@/i18n/config'
-import type { SiteSetting, VillageProfile } from '@/payload-types'
+import type { Facility, News, Place, SiteSetting, VillageProfile } from '@/payload-types'
+import { docPath } from '@/utilities/routes'
 import { absoluteUrl, getSiteUrl } from '@/utilities/siteUrl'
 
+import { clip, tidy } from './documents'
 import { shareImage } from './metadata'
 
 /**
@@ -13,6 +15,7 @@ export type JsonLdNode = Record<string, unknown>
 const homeUrl = (locale: Locale) => absoluteUrl(`/${locale}`)
 const websiteId = () => `${getSiteUrl()}/#website`
 const villageId = () => `${getSiteUrl()}/#village`
+const organizationId = () => `${getSiteUrl()}/#organization`
 
 /** One `@graph` document; empty entries are dropped. `<` is escaped so text can't close the tag. */
 export const serializeJsonLd = (nodes: (JsonLdNode | null | undefined)[]) => {
@@ -33,7 +36,21 @@ export const websiteLd = (settings: SiteSetting, locale: Locale): JsonLdNode => 
   description: settings.siteDescription ?? undefined,
   inLanguage: localeTags[locale],
   about: { '@id': villageId() },
+  publisher: { '@id': organizationId() },
 })
+
+/** Who publishes the site (and its news): its name, address and — once uploaded — its logo. */
+export const organizationLd = (settings: SiteSetting, locale: Locale): JsonLdNode | null => {
+  if (!settings.siteName) return null
+  const logo = shareImage(settings.logo)
+  return {
+    '@type': 'Organization',
+    '@id': organizationId(),
+    name: settings.siteName,
+    url: homeUrl(locale),
+    ...(logo && { logo: { '@type': 'ImageObject', url: logo.url, width: logo.width, height: logo.height } }),
+  }
+}
 
 /** The village as a place: name, district/state and, once verified, its map centre. */
 export const villageLd = (profile: VillageProfile, locale: Locale): JsonLdNode | null => {
@@ -79,3 +96,99 @@ export const breadcrumbLd = (items: { name: string; path: string }[]): JsonLdNod
           item: absoluteUrl(item.path),
         })),
       }
+
+/** Up to three photos as full URLs (largest generated size), for Google's image-rich results. */
+const photoUrls = (images: unknown): string[] =>
+  (Array.isArray(images) ? images : [images])
+    .map((image) => shareImage(image as Parameters<typeof shareImage>[0])?.url)
+    .filter((url): url is string => Boolean(url))
+    .slice(0, 3)
+
+/**
+ * A NIRNA news article (reporters' and the Super Admin's own reporting — never items collected
+ * from other publishers, whose content isn't ours). Google: headline up to 110 characters.
+ */
+export const newsArticleLd = (doc: News, locale: Locale, siteName: string): JsonLdNode | null => {
+  if (!doc.slug || !doc.title) return null
+  const url = absoluteUrl(docPath('news', doc.slug, locale))
+  const images = photoUrls(doc.featuredImage)
+  return {
+    '@type': 'NewsArticle',
+    '@id': `${url}#article`,
+    headline: clip(doc.title, 110),
+    ...(doc.summary && { description: tidy(doc.summary) }),
+    url,
+    mainEntityOfPage: url,
+    inLanguage: localeTags[locale],
+    ...(doc.publishedAt && { datePublished: doc.publishedAt }),
+    ...(doc.updatedAt && { dateModified: doc.updatedAt }),
+    ...(images.length && { image: images }),
+    author: doc.authorName
+      ? { '@type': 'Person', name: doc.authorName }
+      : { '@type': 'Organization', name: siteName, url: homeUrl(locale) },
+    publisher: { '@id': organizationId() },
+    isPartOf: { '@id': websiteId() },
+    ...(doc.coverageLocation === 'nirna' && { about: { '@id': villageId() } }),
+  }
+}
+
+/** schema.org type for each Places / Facilities category (what search engines understand). */
+const PLACE_TYPES: Record<string, string> = {
+  temple: 'PlaceOfWorship',
+  historical: 'LandmarksOrHistoricalBuildings',
+  landmark: 'LandmarksOrHistoricalBuildings',
+  public: 'Place',
+  'government-school': 'School',
+  'private-school': 'School',
+  college: 'CollegeOrUniversity',
+  'government-hospital': 'Hospital',
+  'private-hospital': 'Hospital',
+  clinic: 'MedicalClinic',
+  bank: 'BankOrCreditUnion',
+  'bus-stop': 'BusStop',
+  'public-facility': 'CivicStructure',
+  'government-office': 'GovernmentOffice',
+  'other-service': 'Place',
+}
+
+/**
+ * A place or facility page. Only what the page itself shows: contact details and address only
+ * once an administrator has verified the record, and the map position only when the
+ * coordinates are verified (never guessed — requirements §5.5).
+ */
+export const placeLd = (
+  collection: 'places' | 'facilities',
+  doc: Place | Facility,
+  locale: Locale,
+): JsonLdNode | null => {
+  if (!doc.slug || !doc.name) return null
+  const url = absoluteUrl(docPath(collection, doc.slug, locale, doc.category))
+  const verified = doc.verificationStatus === 'verified'
+  const contact = collection === 'places' ? (doc as Place).contact : (doc as Facility)
+  const phone = contact?.phone?.trim()
+  const email = contact?.email?.trim()
+  const address = doc.address ? tidy(doc.address.replace(/\s*\n+\s*/g, ', ')) : undefined
+  const images = photoUrls(doc.images)
+  const geo = doc.coordinatesVerified && doc.latitude != null && doc.longitude != null
+  return {
+    '@type': PLACE_TYPES[doc.category] ?? 'Place',
+    '@id': `${url}#place`,
+    name: doc.name,
+    url,
+    ...(doc.summary && { description: tidy(doc.summary) }),
+    ...(images.length && { image: images }),
+    containedInPlace: { '@id': villageId() },
+    ...(verified &&
+      (address || doc.locality) && {
+        address: {
+          '@type': 'PostalAddress',
+          ...(address && { streetAddress: address }),
+          ...(doc.locality && { addressLocality: tidy(doc.locality) }),
+          addressCountry: 'IN',
+        },
+      }),
+    ...(verified && phone && { telephone: phone }),
+    ...(verified && email && { email }),
+    ...(geo && { geo: { '@type': 'GeoCoordinates', latitude: doc.latitude, longitude: doc.longitude } }),
+  }
+}

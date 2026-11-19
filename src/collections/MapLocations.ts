@@ -1,30 +1,34 @@
 import type { CollectionConfig } from 'payload'
-import { hiddenUnlessSuperAdmin } from '@/access/roles'
+import { assignedToField, hiddenUnlessModule, moduleAccess, publishGuard } from '@/access/permissions'
 
-import { publishedOrSuperAdmin, superAdminOnly } from '@/access'
 import { coordinateFields } from '@/fields'
+import { auditRecord } from '@/hooks/auditTrail'
 import { revalidateHooks } from '@/hooks/revalidateSite'
 
 /**
  * Map markers (requirements §11.6). Coordinates are required, and must be marked verified
  * before a location can be published — so the public map never shows guessed positions.
  */
+const map_locationsGuard = publishGuard('map-locations')
+const map_locationsAudit = auditRecord('map-locations', 'map-locations', 'name')
+
 export const MapLocations: CollectionConfig = {
   slug: 'map-locations',
   admin: {
     group: 'Village',
-    hidden: hiddenUnlessSuperAdmin,
+    hidden: hiddenUnlessModule('map-locations'),
     useAsTitle: 'name',
     defaultColumns: ['name', 'category', 'coordinatesVerified', '_status'],
   },
   versions: { drafts: true, maxPerDoc: 20 },
-  hooks: revalidateHooks,
-  access: {
-    read: publishedOrSuperAdmin,
-    create: superAdminOnly,
-    update: superAdminOnly,
-    delete: superAdminOnly,
+  hooks: {
+    afterChange: [...revalidateHooks.afterChange, map_locationsAudit.afterChange],
+    afterDelete: [...revalidateHooks.afterDelete, map_locationsAudit.afterDelete],
+    beforeOperation: [map_locationsGuard.beforeOperation],
+    beforeChange: [map_locationsGuard.beforeChange],
   },
+  // Super Admin, and Panchayat Staff per their map-locations permissions (access/permissions.ts).
+  access: moduleAccess('map-locations'),
   fields: [
     { name: 'name', type: 'text', required: true, localized: true },
     {
@@ -57,5 +61,6 @@ export const MapLocations: CollectionConfig = {
     },
     { name: 'description', type: 'textarea', localized: true, maxLength: 300 },
     coordinateFields({ required: true, requireVerifiedToPublish: true }),
+    assignedToField,
   ],
 }

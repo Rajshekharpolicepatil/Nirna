@@ -1,5 +1,6 @@
 import type { Payload } from 'payload'
 
+import { notifyOffice, syncProblemNotice } from '@/email/officeNotices'
 import type { NewsSource } from '@/payload-types'
 
 import { audit, runSource, type RunOptions, type SourceRunSummary } from './runSource'
@@ -163,6 +164,20 @@ export async function syncAllSources(
       result: `${status}: ${totals.imported} new, ${totals.published} published, ${totals.heldForReview} for review, ${totals.duplicates} duplicates`,
     })
     released = true
+
+    // The daily (scheduled) run had problems: the office hears by email. ("Sync now" shows its
+    // result on screen to whoever pressed it.)
+    if (trigger === 'schedule' && status !== 'success') {
+      await notifyOffice(
+        payload,
+        syncProblemNotice({
+          logId: lockId,
+          status,
+          sources: sources.map((s) => ({ sourceName: s.sourceName, status: s.status })),
+          otherErrors: errors.length,
+        }),
+      )
+    }
 
     if (totals.published > 0) {
       try {

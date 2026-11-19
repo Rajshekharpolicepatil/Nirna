@@ -13,6 +13,7 @@ import { MapPreviewBlock } from './MapPreview/config'
 import { MediaTextBlock } from './MediaText/config'
 import { PageHeroBlock } from './PageHero/config'
 import { PlaceDirectoryBlock } from './PlaceDirectory/config'
+import { ResidentServicesBlock } from './ResidentServices/config'
 import { SuggestBoxBlock } from './SuggestBox/config'
 import { NewsPortalBlock } from './NewsPortal/config'
 import { RichContentBlock } from './RichContent/config'
@@ -31,6 +32,7 @@ export const pageBlocks = [
   EducationHealthBlock,
   LatestNewsBlock,
   DevelopmentPreviewBlock,
+  ResidentServicesBlock,
   // Inner pages
   PageHeroBlock,
   VillageIntroBlock,

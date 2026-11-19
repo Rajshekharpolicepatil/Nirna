@@ -1,13 +1,18 @@
 import type { Access, CollectionConfig } from 'payload'
 
 import { anyone } from '@/access'
-import { isReporter, isSuperAdmin } from '@/access/roles'
+import { staffCanUpload } from '@/access/permissions'
+import { isReporter, isStaff, isSuperAdmin } from '@/access/roles'
+import { auditMediaChange, auditMediaDelete } from '@/hooks/auditTrail'
 import { revalidateHooks } from '@/hooks/revalidateSite'
 
-/** Super Admin: all files. Active reporter: only files they uploaded themselves. */
+/** Reporters, and staff who may create or edit content in some module. */
+const mayUpload = (user: unknown) => isReporter(user as never) || staffCanUpload(user)
+
+/** Super Admin: all files. Reporters and staff: only files they uploaded themselves. */
 const superAdminOrOwnUpload: Access = ({ req }) => {
   if (isSuperAdmin(req.user)) return true
-  if (isReporter(req.user)) return { uploadedBy: { equals: req.user!.id } }
+  if (mayUpload(req.user)) return { uploadedBy: { equals: req.user!.id } }
   return false
 }
 
@@ -19,10 +24,12 @@ export const Media: CollectionConfig = {
   slug: 'media',
   admin: {
     group: 'Content',
+    hidden: ({ user }) => !(isSuperAdmin(user) || mayUpload(user)),
     defaultColumns: ['filename', 'alt', 'isGenuineNirnaPhoto', 'updatedAt'],
   },
   hooks: {
-    ...revalidateHooks,
+    afterChange: [...revalidateHooks.afterChange, auditMediaChange],
+    afterDelete: [...revalidateHooks.afterDelete, auditMediaDelete],
     beforeChange: [
       ({ data, operation, req }) => {
         // Record the uploader (server-side; not editable), so reporters manage only their own.
@@ -33,8 +40,8 @@ export const Media: CollectionConfig = {
   },
   access: {
     read: anyone,
-    // Reporters add photos for their articles (Media Library).
-    create: ({ req }) => isSuperAdmin(req.user) || isReporter(req.user),
+    // Reporters and content staff add photos for their articles and records.
+    create: ({ req }) => isSuperAdmin(req.user) || mayUpload(req.user),
     update: superAdminOrOwnUpload,
     delete: superAdminOrOwnUpload,
   },
@@ -73,7 +80,7 @@ export const Media: CollectionConfig = {
       relationTo: 'users',
       access: {
         // Media is public; who uploaded a file is not.
-        read: ({ req }) => isSuperAdmin(req.user) || isReporter(req.user),
+        read: ({ req }) => isSuperAdmin(req.user) || isReporter(req.user) || isStaff(req.user),
         create: ({ req }) => isSuperAdmin(req.user),
         update: ({ req }) => isSuperAdmin(req.user),
       },

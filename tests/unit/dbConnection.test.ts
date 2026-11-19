@@ -51,6 +51,11 @@ describe('resolveDatabase', () => {
     expect(resolveDatabase({ DATABASE_URI: LOCAL, NODE_ENV: 'production' }).push).toBe(false)
   })
 
+  it('builds the local address from the docker-compose settings when DATABASE_URI is missing', () => {
+    const db = resolveDatabase({ NIRNA_DB_TARGET: 'local', POSTGRES_PASSWORD: 'p@ss', POSTGRES_PORT: '5440', NODE_ENV: 'development' })
+    expect(db).toEqual({ connectionString: 'postgres://nirna:p%40ss@localhost:5440/nirna', kind: 'local', push: true })
+  })
+
   it('throws when nothing is configured', () => {
     expect(() => resolveDatabase({})).toThrow(/No database configured/)
   })

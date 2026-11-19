@@ -14,15 +14,13 @@ import {
   docImage,
   docTitle,
   tidy,
+  withSiteName,
   type SeoCollection,
   type SeoDoc,
 } from './documents'
 
 /** Open Graph locale names (underscore, unlike hreflang's `kn-IN`). */
 const OG_LOCALE: Record<Locale, string> = { kn: 'kn_IN', en: 'en_IN' }
-
-/** Google shows about this many characters of a title before cutting it with "…". */
-const TITLE_MAX = 65
 
 /**
  * Hidden from search engines: Site Settings › "Hide the whole site", or any Vercel deployment
@@ -59,12 +57,6 @@ export const shareImage = (media: Media | number | string | null | undefined) =>
     height: (size ? size.height : media.height) ?? undefined,
     alt: media.alt || undefined,
   }
-}
-
-/** Add " | Site name" unless the title already has it or would get too long for Google. */
-const withSiteName = (title: string, siteName: string) => {
-  const full = `${title} | ${siteName}`
-  return !siteName || title.includes(siteName) || full.length > TITLE_MAX ? title : full
 }
 
 /** canonical + one hreflang link per language, plus x-default (the default language). */

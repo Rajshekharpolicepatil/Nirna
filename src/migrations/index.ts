@@ -6,6 +6,7 @@ import * as migration_20261110_125047_about_and_map_pages from './20261110_12504
 import * as migration_20261112_044930_media_blob_storage from './20261112_044930_media_blob_storage';
 import * as migration_20261113_134558_seo_fields from './20261113_134558_seo_fields';
 import * as migration_20261114_163328_places_and_news from './20261114_163328_places_and_news';
+import * as migration_20261117_162041_roles_and_permissions from './20261117_162041_roles_and_permissions';
 
 export const migrations = [
   {
@@ -46,6 +47,11 @@ export const migrations = [
   {
     up: migration_20261114_163328_places_and_news.up,
     down: migration_20261114_163328_places_and_news.down,
-    name: '20261114_163328_places_and_news'
+    name: '20261114_163328_places_and_news',
+  },
+  {
+    up: migration_20261117_162041_roles_and_permissions.up,
+    down: migration_20261117_162041_roles_and_permissions.down,
+    name: '20261117_162041_roles_and_permissions',
   },
 ];

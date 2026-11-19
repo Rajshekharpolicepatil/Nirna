@@ -42,9 +42,14 @@ test.describe('Places section', () => {
   test('temple search filters the list and says when nothing matches', async ({ page }) => {
     await page.goto('/en/places/temples')
     const search = page.getByRole('searchbox', { name: 'Search temples…' })
-    await search.fill('hanuman')
+    // Typing can happen before the page is interactive (hydration) under load: retry until the
+    // filter has reacted.
+    await expect(async () => {
+      await search.fill('')
+      await search.pressSequentially('hanuman')
+      await expect(page.getByRole('link', { name: 'Basaweshwara Temple' })).toHaveCount(0, { timeout: 2000 })
+    }).toPass({ timeout: 30_000 })
     await expect(page.getByRole('link', { name: 'Hanuman Temple' })).toBeVisible()
-    await expect(page.getByRole('link', { name: 'Basaweshwara Temple' })).toHaveCount(0)
     await search.fill('zzzz')
     await expect(page.getByRole('status')).toHaveText('No temples match your search.')
   })

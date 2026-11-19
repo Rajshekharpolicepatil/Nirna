@@ -2,6 +2,9 @@ import type { Payload, PayloadRequest } from 'payload'
 
 import type { Locale } from '../i18n/config'
 
+import { ACCOUNT_EMAIL_GROUPS, ACCOUNT_PAGE_GROUPS, DASHBOARD_GROUPS } from '../globals/AccountTexts'
+
+import { accountTextsEn, accountTextsKn, accountTextsReplaced } from './accountTexts'
 import * as content from './content'
 
 type Link = { url: string; label: content.L }
@@ -99,6 +102,22 @@ export async function seedInitialContent(
   } else log('• Header menu already filled — skipped')
   await seedNavChildren(payload, context, log)
 
+  // Header → "Resident sign-in button": labels filled while empty (edits are kept).
+  {
+    const filled: string[] = []
+    for (const locale of locales) {
+      const current = await payload.findGlobal({ slug: 'header', locale, fallbackLocale: false, depth: 0 })
+      const labels = content.headerAccount[locale]
+      const missing = Object.fromEntries(
+        Object.entries(labels).filter(([key]) => !current.account?.[key as keyof typeof labels]),
+      )
+      if (!Object.keys(missing).length) continue
+      await payload.updateGlobal({ slug: 'header', locale, context, data: { account: { ...current.account, ...missing } } })
+      filled.push(locale)
+    }
+    log(filled.length ? `✓ Header sign-in button labels (${filled.join(', ')})` : '• Header sign-in button labels already filled — skipped')
+  }
+
   // --- Footer ----------------------------------------------------------------------------
   const footer = await payload.findGlobal({ slug: 'footer', locale: 'kn' })
   if (force || !footer.columns?.length) {
@@ -143,30 +162,86 @@ export async function seedInitialContent(
     log('✓ Village Profile (owner-provided figures, marked as not verified census data)')
   } else log('• Village Profile already filled — skipped')
 
-  // --- Places (names only; unverified) ----------------------------------------------------
-  for (const place of content.places) {
-    const existing = await payload.find({
-      collection: 'places',
-      where: { slug: { equals: place.slug } },
-      limit: 1,
-      draft: true,
-    })
-    if (existing.docs.length) continue
-    const { name, ...rest } = place
-    const created = await payload.create({
-      collection: 'places',
-      locale: 'kn',
-      context,
-      data: { ...rest, name: name.kn, _status: 'published' },
-    })
-    await payload.update({
-      collection: 'places',
-      id: created.id,
-      locale: 'en',
-      context,
-      data: { name: name.en },
-    })
-    log(`✓ Place: ${name.en}`)
+  // --- Account Texts (sign-in pages, Resident Dashboard, account emails) -----------------
+  // Fills every text that is still empty (new texts arrive without overwriting edits), and swaps an
+  // earlier starting text for its improved wording — only while it is unchanged.
+  const filledGroups: string[] = []
+  for (const [locale, data] of [
+    ['en', accountTextsEn],
+    ['kn', accountTextsKn],
+  ] as const) {
+    for (const [slug, groups] of [
+      ['account-texts', [...ACCOUNT_PAGE_GROUPS, ...ACCOUNT_EMAIL_GROUPS]],
+      ['resident-dashboard-texts', DASHBOARD_GROUPS],
+    ] as const) {
+      const current = (await payload.findGlobal({ slug, locale, fallbackLocale: false })) as unknown as Record<
+        string,
+        Record<string, unknown> | undefined
+      >
+      const update: Record<string, Record<string, string>> = {}
+      for (const group of groups as readonly string[]) {
+        for (const [key, text] of Object.entries(data[group] ?? {})) {
+          const now = current[group]?.[key]
+          const replaced = accountTextsReplaced[locale][group]?.[key] ?? []
+          if (!now || (typeof now === 'string' && replaced.includes(now))) (update[group] ??= {})[key] = text
+        }
+      }
+      if (Object.keys(update).length) {
+        await payload.updateGlobal({ slug, locale, context, data: update as never })
+        filledGroups.push(`${locale}: ${Object.entries(update).map(([g, t]) => `${g} (${Object.keys(t).length})`).join(', ')}`)
+      }
+    }
+  }
+  log(filledGroups.length ? `✓ Account Texts (${filledGroups.join(' · ')})` : '• Account Texts already filled — skipped')
+
+  // --- Saved list views (Payload query presets), shared by the Super Admin ---------------------
+  // Added per list only while that list has none, so a view the Super Admin deletes stays deleted.
+  {
+    const everyone = { constraint: 'everyone' as const }
+    const cols = (names: string[]) => names.map((accessor) => ({ accessor, active: true }))
+    type View = { title: string; relatedCollection: 'users' | 'residents' | 'news'; where: object; columns: string[] }
+    const newsCols = ['title', 'status', 'newsOrigin', 'coverageLocation', 'category', 'authorName', 'publishedAt']
+    const views: View[] = [
+      { title: 'Panchayat Staff', relatedCollection: 'users', where: { role: { equals: 'staff' } }, columns: ['name', 'email', 'accountStatus', 'accessExpiresAt', 'lastLoginAt'] },
+      { title: 'News Reporters', relatedCollection: 'users', where: { role: { equals: 'reporter' } }, columns: ['name', 'email', 'coverageLocation', 'accountStatus', 'lastLoginAt'] },
+      { title: 'Invited (not yet accepted)', relatedCollection: 'users', where: { accountStatus: { equals: 'invited' } }, columns: ['name', 'email', 'role', 'invitationSentAt'] },
+      { title: 'Suspended, expired or deactivated', relatedCollection: 'users', where: { accountStatus: { in: ['suspended', 'expired', 'deactivated'] } }, columns: ['name', 'email', 'role', 'accountStatus'] },
+      { title: 'Pending verification', relatedCollection: 'residents', where: { accountStatus: { equals: 'pending-verification' } }, columns: ['name', 'email', 'createdAt'] },
+      { title: 'Deletion requested', relatedCollection: 'residents', where: { accountStatus: { equals: 'deletion-requested' } }, columns: ['name', 'email', 'ward', 'updatedAt'] },
+      { title: 'Suspended residents', relatedCollection: 'residents', where: { accountStatus: { equals: 'suspended' } }, columns: ['name', 'email', 'ward', 'accountStatus'] },
+      { title: 'All news', relatedCollection: 'news', where: {}, columns: newsCols },
+      { title: 'Reporter & NIRNA news', relatedCollection: 'news', where: { newsOrigin: { in: ['reporter', 'admin'] } }, columns: newsCols },
+      { title: 'External news', relatedCollection: 'news', where: { newsOrigin: { in: ['external_api', 'official_rss'] } }, columns: ['title', 'status', 'sourceName', 'coverageLocation', 'category', 'publishedAt'] },
+      { title: 'Pending review', relatedCollection: 'news', where: { status: { equals: 'pending-review' } }, columns: ['title', 'sourceName', 'newsOrigin', 'coverageLocation', 'category', 'importedAt'] },
+      { title: 'Published', relatedCollection: 'news', where: { status: { equals: 'published' } }, columns: newsCols },
+      { title: 'Drafts', relatedCollection: 'news', where: { status: { equals: 'draft' } }, columns: newsCols },
+      { title: 'Unpublished', relatedCollection: 'news', where: { status: { equals: 'unpublished' } }, columns: newsCols },
+    ]
+    const added: string[] = []
+    for (const list of ['users', 'residents', 'news'] as const) {
+      const existing = await payload.count({ collection: 'payload-query-presets', where: { relatedCollection: { equals: list } } })
+      if (existing.totalDocs > 0) continue
+      const forList = views.filter((v) => v.relatedCollection === list)
+      for (const v of forList) {
+        await payload.create({
+          collection: 'payload-query-presets',
+          data: {
+            title: v.title,
+            relatedCollection: v.relatedCollection,
+            isShared: true,
+            // Everyone who can open that list may use the view; only the Super Admin may change it
+            // (queryPresets.access in payload.config).
+            access: { read: everyone, update: everyone, delete: everyone },
+            where: Object.keys(v.where).length ? { or: [{ and: [v.where] }] } : {},
+            columns: cols(v.columns),
+          },
+          overrideAccess: true,
+          context,
+        })
+      }
+      added.push(`${forList.length} ${list}`)
+    }
+    log(added.length ? `✓ Saved views (${added.join(' · ')})` : '• Saved views already exist — skipped')
   }
 
   // --- External news sources (disabled until the Super Admin enables them) ----------------
@@ -203,6 +278,68 @@ export async function seedInitialContent(
   for (const page of [content.homePage, content.aboutPage, content.mapPage, content.placesPage, content.templesPage, content.educationPage, content.healthcarePage, content.facilitiesPage, content.newsPage]) {
     await seedPage(payload, page, { force: force && page.slug === 'home', context, log })
   }
+  await addResidentServicesToHome(payload, context, log)
+}
+
+/**
+ * An existing home page gets the "Resident services" section once, right after the village
+ * numbers (approved 2026-11-19). Skipped when it is already there (or was removed on purpose and
+ * the page has changed since — the check is only "is the block on the page"), and when the page
+ * has unpublished changes, so a draft is never published by the seed.
+ */
+async function addResidentServicesToHome(
+  payload: Payload,
+  context: Record<string, unknown>,
+  log: (m: string) => void,
+) {
+  const latest = await payload.find({
+    collection: 'pages',
+    where: { slug: { equals: 'home' } },
+    limit: 1,
+    depth: 0,
+    locale: 'kn',
+    draft: true,
+  })
+  const home = latest.docs[0]
+  if (!home) return
+  const layout = home.layout ?? []
+  if (layout.some((block) => block.blockType === 'residentServices')) {
+    log('• Home page already has the Resident services section — skipped')
+    return
+  }
+  if (home._status === 'draft') {
+    log('• Home page has unpublished changes — add the Resident services section in the admin')
+    return
+  }
+  const source = content.residentServicesBlock
+  const block = (locale: Locale) => ({
+    blockType: source.blockType,
+    ...pick(source.localized, locale),
+    items: source.rows.items.map((row) => ({ ...row.shared, ...pick(row.localized, locale) })),
+  })
+  const stats = layout.findIndex((b) => b.blockType === 'villageStats')
+  const at = stats >= 0 ? stats + 1 : Math.min(1, layout.length)
+  const kn = await payload.update({
+    collection: 'pages',
+    id: home.id,
+    locale: 'kn',
+    depth: 0,
+    context,
+    data: { layout: [...layout.slice(0, at), block('kn'), ...layout.slice(at)] } as never,
+  })
+  const added = kn.layout?.[at]
+  const en = await payload.findByID({ collection: 'pages', id: home.id, locale: 'en', depth: 0, draft: true })
+  await payload.update({
+    collection: 'pages',
+    id: home.id,
+    locale: 'en',
+    depth: 0,
+    context,
+    data: {
+      layout: (en.layout ?? []).map((b) => (b.id && b.id === added?.id ? withIds(block('en'), added) : b)),
+    } as never,
+  })
+  log('✓ Home page: Resident services section added after the village numbers')
 }
 
 type SeedPage = {

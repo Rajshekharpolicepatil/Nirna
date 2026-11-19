@@ -103,4 +103,35 @@ test.describe('Direct API access', () => {
     expect((await request.get(`${base}/api/news-sync`)).status()).toBe(401)
     expect((await request.get(`${base}/api/news-sync`, { headers: { Authorization: 'Bearer guess-guess-guess-guess' } })).status()).toBe(401)
   })
+
+  test('a failed admin sign-in is recorded in the Audit Log, without the password', async ({ request }) => {
+    const wrong = `wrong-${run}`
+    const res = await request.post(`${base}/api/users/login`, { data: { email: reporter.email, password: wrong } })
+    expect(res.status()).toBe(401)
+    await expect
+      .poll(async () =>
+        (
+          await payload.find({
+            collection: 'audit-log',
+            where: { and: [{ action: { equals: 'auth.login_failed' } }, { recordTitle: { equals: reporter.email } }] },
+            limit: 5,
+            depth: 0,
+          })
+        ).docs,
+      )
+      .toHaveLength(1)
+    const entry = (await payload.find({ collection: 'audit-log', where: { recordTitle: { equals: reporter.email } }, limit: 5 })).docs
+    expect(JSON.stringify(entry)).not.toContain(wrong)
+  })
+
+  test('residents, notifications and the audit log are closed to anonymous REST and GraphQL', async ({ request }) => {
+    for (const path of ['residents', 'notifications', 'audit-log', 'exports', 'payload-query-presets']) {
+      const res = await request.get(`${base}/api/${path}`)
+      const body = res.ok() ? await res.json() : { docs: [] }
+      expect(body.docs ?? [], path).toHaveLength(0)
+    }
+    const gql = await request.post(`${base}/api/graphql`, { data: { query: '{ Residents { docs { email } } AuditLogs { docs { id } } }' } })
+    const json = await gql.json()
+    expect(JSON.stringify(json.data ?? {})).not.toContain('@')
+  })
 })

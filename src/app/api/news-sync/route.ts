@@ -3,6 +3,7 @@ import { timingSafeEqual } from 'node:crypto'
 import config from '@payload-config'
 import { getPayload } from 'payload'
 
+import { runAccountMaintenance } from '@/lib/accounts/maintenance'
 import { syncAllSources } from '@/lib/newsSync/syncAll'
 
 /** Collecting several sources can take a while; well within Vercel's limit. */
@@ -16,7 +17,8 @@ const sameSecret = (given: string, expected: string) => {
 }
 
 /**
- * Scheduled news collection (Vercel Schedules → this path, see vercel.json).
+ * The daily 6:00 AM run (Vercel Schedules → this path, see vercel.json): the account check
+ * (expired staff, expiry reminders) and then news collection.
  * Only callers with `Authorization: Bearer <CRON_SECRET>` are accepted; without CRON_SECRET
  * configured the endpoint refuses everything. Nothing secret is returned.
  */
@@ -28,13 +30,20 @@ export async function GET(request: Request) {
   }
 
   const payload = await getPayload({ config })
+  // Daily account check first (expired staff, 7-day reminders). It never blocks the news run.
+  const accounts = await runAccountMaintenance(payload).catch((err) => {
+    payload.logger.error({ err }, 'Daily account check failed')
+    return null
+  })
   const result = await syncAllSources(payload, {
     trigger: 'schedule',
     executionId: request.headers.get('ce-id') ?? undefined,
   })
-  return Response.json(
-    result.status === 'skipped'
-      ? { status: 'skipped', reason: result.reason }
-      : { status: result.status, sources: result.sources.length, ...result.totals },
-  )
+  return Response.json({
+    accounts,
+    news:
+      result.status === 'skipped'
+        ? { status: 'skipped', reason: result.reason }
+        : { status: result.status, sources: result.sources.length, ...result.totals },
+  })
 }

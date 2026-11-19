@@ -44,7 +44,7 @@ beforeAll(async () => {
 afterAll(async () => {
   // Deactivate first so the "last active Super Admin" guard never blocks test cleanup.
   for (const id of created) {
-    await payload.update({ collection: 'users', id, data: { accountStatus: 'inactive' } }).catch(() => undefined)
+    await payload.update({ collection: 'users', id, data: { accountStatus: 'deactivated' } }).catch(() => undefined)
   }
   for (const id of created.reverse()) {
     await payload.delete({ collection: 'users', id }).catch(() => undefined)
@@ -107,7 +107,7 @@ describe('Reporter accounts', () => {
     await payload.update({
       collection: 'users',
       id: reporter.id,
-      data: { role: 'super-admin', accountStatus: 'inactive', coverageLocation: 'all', name: 'Renamed' },
+      data: { role: 'super-admin', accountStatus: 'deactivated', coverageLocation: 'all', name: 'Renamed' },
       ...asUser(reporter),
     })
     const after = await reload(reporter.id)
@@ -132,8 +132,10 @@ describe('Reporter accounts', () => {
     const can = async (u: Partial<User>) => access({ req: { user: u } as never })
     expect(await can(reporter)).toBe(true)
     expect(await can(adminA)).toBe(true)
-    expect(await can({ ...reporter, accountStatus: 'inactive' })).toBe(false)
-    expect(await can({ role: 'resident', accountStatus: 'active' })).toBe(false)
+    expect(await can({ ...reporter, accountStatus: 'deactivated' })).toBe(false)
+    expect(await can({ collection: 'residents', accountStatus: 'active' } as never)).toBe(false)
+    expect(await can({ ...reporter, accountStatus: 'suspended' })).toBe(false)
+    expect(await can({ ...reporter, accessExpiresAt: new Date(Date.now() - 1000).toISOString() })).toBe(false)
   })
 
   it('in the admin, reporters see only News and the Media Library', async () => {
@@ -153,11 +155,11 @@ describe('Account status', () => {
   it('a Super Admin can deactivate a reporter, who then cannot sign in or read anything', async () => {
     const r = await makeUser({ role: 'reporter', coverageLocation: 'india' })
     const password = `pw-${run}-${created.length - 1}!A`
-    await payload.update({ collection: 'users', id: r.id, data: { accountStatus: 'inactive' }, ...asUser(adminA) })
+    await payload.update({ collection: 'users', id: r.id, data: { accountStatus: 'deactivated' }, ...asUser(adminA) })
     const inactive = await reload(r.id)
-    expect(inactive.accountStatus).toBe('inactive')
+    expect(inactive.accountStatus).toBe('deactivated')
     await expect(payload.login({ collection: 'users', data: { email: r.email, password } })).rejects.toThrow(
-      /inactive/i,
+      /cannot sign in/i,
     )
     // Even with an old, still-valid sign-in token: no access.
     await expect(payload.find({ collection: 'users', ...asUser(inactive) })).rejects.toThrow()
@@ -165,7 +167,7 @@ describe('Account status', () => {
 
   it('an inactive Super Admin loses all admin rights', async () => {
     const a = await makeUser({ role: 'super-admin' })
-    await payload.update({ collection: 'users', id: a.id, data: { accountStatus: 'inactive' }, ...asUser(adminA) })
+    await payload.update({ collection: 'users', id: a.id, data: { accountStatus: 'deactivated' }, ...asUser(adminA) })
     const inactive = await reload(a.id)
     await expect(
       payload.update({ collection: 'users', id: reporter.id, data: { name: 'x' }, ...asUser(inactive) }),
@@ -179,7 +181,7 @@ describe('Super Admin safeguards', () => {
       payload.update({ collection: 'users', id: adminA.id, data: { role: 'reporter' }, ...asUser(adminA) }),
     ).rejects.toThrow(/own/i)
     await expect(
-      payload.update({ collection: 'users', id: adminA.id, data: { accountStatus: 'inactive' }, ...asUser(adminA) }),
+      payload.update({ collection: 'users', id: adminA.id, data: { accountStatus: 'deactivated' }, ...asUser(adminA) }),
     ).rejects.toThrow(/own/i)
     expect((await reload(adminA.id)).role).toBe('super-admin')
   })

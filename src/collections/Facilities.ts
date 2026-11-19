@@ -1,10 +1,13 @@
 import type { CollectionConfig } from 'payload'
-import { hiddenUnlessSuperAdmin } from '@/access/roles'
+import { assignedToField, hiddenUnlessModule, moduleAccess, publishGuard } from '@/access/permissions'
 
-import { publishedOrSuperAdmin, superAdminOnly } from '@/access'
 import { coordinateFields, seoFields, slugField, verificationFields } from '@/fields'
+import { auditRecord } from '@/hooks/auditTrail'
 import { revalidateHooks } from '@/hooks/revalidateSite'
 import { previewAdmin } from '@/utilities/generatePreviewPath'
+
+const facilitiesGuard = publishGuard('facilities')
+const facilitiesAudit = auditRecord('facilities', 'facilities', 'name')
 
 export const facilityCategories = [
   { label: 'Government school', value: 'government-school' },
@@ -26,18 +29,19 @@ export const Facilities: CollectionConfig = {
   admin: {
     ...previewAdmin('facilities'),
     group: 'Village',
-    hidden: hiddenUnlessSuperAdmin,
+    hidden: hiddenUnlessModule('facilities'),
     useAsTitle: 'name',
     defaultColumns: ['name', 'category', 'verificationStatus', '_status'],
   },
   versions: { drafts: true, maxPerDoc: 20 },
-  hooks: revalidateHooks,
-  access: {
-    read: publishedOrSuperAdmin,
-    create: superAdminOnly,
-    update: superAdminOnly,
-    delete: superAdminOnly,
+  hooks: {
+    afterChange: [...revalidateHooks.afterChange, facilitiesAudit.afterChange],
+    afterDelete: [...revalidateHooks.afterDelete, facilitiesAudit.afterDelete],
+    beforeOperation: [facilitiesGuard.beforeOperation],
+    beforeChange: [facilitiesGuard.beforeChange],
   },
+  // Super Admin, and Panchayat Staff per their facilities permissions (access/permissions.ts).
+  access: moduleAccess('facilities'),
   fields: [
     { name: 'name', type: 'text', required: true, localized: true },
     slugField('name'),
@@ -118,5 +122,6 @@ export const Facilities: CollectionConfig = {
       },
     },
     seoFields,
+    assignedToField,
   ],
 }

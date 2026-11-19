@@ -1,30 +1,34 @@
 import type { CollectionConfig } from 'payload'
-import { hiddenUnlessSuperAdmin } from '@/access/roles'
+import { assignedToField, hiddenUnlessModule, moduleAccess, publishGuard } from '@/access/permissions'
 
-import { publishedOrSuperAdmin, superAdminOnly } from '@/access'
 import { seoFields, slugField } from '@/fields'
+import { auditRecord } from '@/hooks/auditTrail'
 import { revalidateHooks } from '@/hooks/revalidateSite'
 import { previewAdmin } from '@/utilities/generatePreviewPath'
 
 /** Village events and festivals (requirements §11.8). */
+const eventsGuard = publishGuard('events')
+const eventsAudit = auditRecord('events', 'events', 'name')
+
 export const Events: CollectionConfig = {
   slug: 'events',
   admin: {
     ...previewAdmin('events'),
     group: 'Content',
-    hidden: hiddenUnlessSuperAdmin,
+    hidden: hiddenUnlessModule('events'),
     useAsTitle: 'name',
     defaultColumns: ['name', 'startDate', 'endDate', '_status'],
   },
   versions: { drafts: true, maxPerDoc: 20 },
   defaultSort: '-startDate',
-  hooks: revalidateHooks,
-  access: {
-    read: publishedOrSuperAdmin,
-    create: superAdminOnly,
-    update: superAdminOnly,
-    delete: superAdminOnly,
+  hooks: {
+    afterChange: [...revalidateHooks.afterChange, eventsAudit.afterChange],
+    afterDelete: [...revalidateHooks.afterDelete, eventsAudit.afterDelete],
+    beforeOperation: [eventsGuard.beforeOperation],
+    beforeChange: [eventsGuard.beforeChange],
   },
+  // Super Admin, and Panchayat Staff per their events permissions (access/permissions.ts).
+  access: moduleAccess('events'),
   fields: [
     { name: 'name', type: 'text', required: true, localized: true },
     slugField('name'),
@@ -60,5 +64,6 @@ export const Events: CollectionConfig = {
     },
     { name: 'images', type: 'upload', relationTo: 'media', hasMany: true },
     seoFields,
+    assignedToField,
   ],
 }

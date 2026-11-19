@@ -2,7 +2,9 @@ import 'server-only'
 
 import type { FooterColumn } from '@/components/layout/SiteFooter'
 import type { LogoData } from '@/components/layout/Logo'
+import type { AccountLinks } from '@/components/layout/AccountButton'
 import type { NavItem } from '@/components/layout/navItems'
+import { accountHref } from '@/auth/paths'
 import type { PayloadLinkType } from '@/components/Link'
 import type { Locale } from '@/i18n/config'
 import { resolveLink } from '@/utilities/link'
@@ -48,8 +50,22 @@ export async function getSiteChrome(locale: Locale) {
     col.title ? [{ title: col.title, links: toNavItems(col.links, locale) }] : [],
   )
 
+  // The resident sign-in button (Header → "Resident sign-in button"); hidden when switched off or
+  // when its labels are missing.
+  const a = header.account
+  const account: AccountLinks | null =
+    a?.show !== false && a?.signIn && a?.myAccount
+      ? {
+          signIn: { href: accountHref(locale, 'login'), label: a.signIn },
+          register: a.register ? { href: accountHref(locale, 'register'), label: a.register } : null,
+          myAccount: { href: accountHref(locale, 'dashboard'), label: a.myAccount },
+          unreadLabel: a.unread ?? '',
+        }
+      : null
+
   return {
     siteName: settings.siteName ?? '',
+    account,
     siteDescription: settings.siteDescription ?? undefined,
     logo,
     navItems: toNavItems(header.navItems, locale),

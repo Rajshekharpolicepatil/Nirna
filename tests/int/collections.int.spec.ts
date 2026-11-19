@@ -37,19 +37,19 @@ beforeAll(async () => {
       },
     }),
   )
-  resident = track(
-    'users',
-    await payload.create({
-      collection: 'users',
-      data: {
-        email: `resident-${run}@test.local`,
-        password: `pw-${run}-R!`,
-        name: 'Test Resident',
-        role: 'resident',
-        accountStatus: 'active',
-      },
-    }),
-  )
+  // A signed-in resident (separate Residents collection) — never a staff account.
+  const r = await payload.create({
+    collection: 'residents',
+    data: {
+      email: `resident-${run}@test.local`,
+      password: `pw-${run}-R!`,
+      name: 'Test Resident',
+      accountStatus: 'active',
+      _verified: true,
+    } as never,
+  })
+  track('residents', r)
+  resident = { ...r, collection: 'residents' } as unknown as User
 })
 
 afterAll(async () => {
@@ -281,49 +281,32 @@ describe('News', () => {
 })
 
 describe('Users and roles', () => {
-  it('a resident cannot promote themself', async () => {
-    const updated = await payload.update({
-      collection: 'users',
-      id: resident.id,
-      data: { role: 'super-admin' },
-      ...asUser(resident),
-    })
-    expect(updated.role).toBe('resident')
-  })
-
-  it("a resident cannot read other users' accounts", async () => {
-    const result = await payload.find({ collection: 'users', ...asUser(resident) })
-    expect(result.docs.map((u) => u.id)).toEqual([resident.id])
-  })
-
-  it('a resident cannot create accounts', async () => {
+  it('a resident can never read, change or create staff accounts — even one with the same ID', async () => {
+    await expect(payload.find({ collection: 'users', ...asUser(resident) })).rejects.toThrow()
+    await expect(
+      payload.update({ collection: 'users', id: resident.id, data: { role: 'super-admin' }, ...asUser(resident) }),
+    ).rejects.toThrow()
     await expect(
       payload.create({
         collection: 'users',
-        data: {
-          email: `x-${run}@test.local`,
-          password: 'x-Passw0rd!',
-          name: 'X',
-          role: 'resident',
-          accountStatus: 'active',
-        },
+        data: { email: `x-${run}@test.local`, password: 'x-Passw0rd!', name: 'X', role: 'super-admin', accountStatus: 'active' },
         ...asUser(resident),
       }),
     ).rejects.toThrow()
   })
 
-  it('an inactive account cannot sign in', async () => {
+  it('a deactivated account cannot sign in', async () => {
     const email = `inactive-${run}@test.local`
     const password = `pw-${run}-S!`
     track(
       'users',
       await payload.create({
         collection: 'users',
-        data: { email, password, name: 'Inactive', role: 'resident', accountStatus: 'inactive' },
+        data: { email, password, name: 'Inactive', role: 'reporter', coverageLocation: 'nirna', accountStatus: 'deactivated' },
       }),
     )
     await expect(payload.login({ collection: 'users', data: { email, password } })).rejects.toThrow(
-      /inactive/i,
+      /cannot sign in/i,
     )
   })
 })

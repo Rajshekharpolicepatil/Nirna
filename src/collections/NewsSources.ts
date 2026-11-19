@@ -19,6 +19,10 @@ export const NewsSources: CollectionConfig = {
     hidden: hiddenUnlessSuperAdmin,
     useAsTitle: 'name',
     defaultColumns: ['name', 'provider', 'enabled', 'autoPublish', 'lastSuccessAt'],
+    components: {
+      // Payload's slot above the list: "Sync now" (Super Admin).
+      beforeListTable: ['/components/admin/news/SyncNowButton#SyncNowButton'],
+    },
     description:
       'Approved APIs and RSS feeds. Articles they bring in are saved to News; uncertain ones wait in Pending review.',
   },

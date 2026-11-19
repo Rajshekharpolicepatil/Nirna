@@ -1,8 +1,8 @@
 import type { CollectionConfig, Field } from 'payload'
-import { hiddenUnlessSuperAdmin } from '@/access/roles'
+import { assignedToField, hiddenUnlessModule, moduleAccess, publishGuard } from '@/access/permissions'
 
-import { publishedOrSuperAdmin, superAdminOnly } from '@/access'
 import { coordinateFields, reservedSlug, seoFields, slugField, verificationFields } from '@/fields'
+import { auditRecord } from '@/hooks/auditTrail'
 import { revalidateHooks } from '@/hooks/revalidateSite'
 import { previewAdmin } from '@/utilities/generatePreviewPath'
 
@@ -11,6 +11,9 @@ import { previewAdmin } from '@/utilities/generatePreviewPath'
  * there (e.g. /places/temples). Keep in sync with the routes under app/[locale]/places/.
  */
 const RESERVED_PLACE_SLUGS = ['temples']
+
+const placesGuard = publishGuard('places')
+const placesAudit = auditRecord('places', 'places', 'name')
 
 export const placeCategories = [
   { label: 'Temple', value: 'temple' },
@@ -47,18 +50,19 @@ export const Places: CollectionConfig = {
   admin: {
     ...previewAdmin('places'),
     group: 'Village',
-    hidden: hiddenUnlessSuperAdmin,
+    hidden: hiddenUnlessModule('places'),
     useAsTitle: 'name',
     defaultColumns: ['name', 'category', 'featured', 'verificationStatus', '_status'],
   },
   versions: { drafts: true, maxPerDoc: 20 },
-  hooks: revalidateHooks,
-  access: {
-    read: publishedOrSuperAdmin,
-    create: superAdminOnly,
-    update: superAdminOnly,
-    delete: superAdminOnly,
+  hooks: {
+    afterChange: [...revalidateHooks.afterChange, placesAudit.afterChange],
+    afterDelete: [...revalidateHooks.afterDelete, placesAudit.afterDelete],
+    beforeOperation: [placesGuard.beforeOperation],
+    beforeChange: [placesGuard.beforeChange],
   },
+  // Super Admin, and Panchayat Staff per their places permissions (access/permissions.ts).
+  access: moduleAccess('places'),
   fields: [
     {
       name: 'name',
@@ -164,5 +168,6 @@ export const Places: CollectionConfig = {
       },
     },
     seoFields,
+    assignedToField,
   ],
 }

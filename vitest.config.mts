@@ -4,6 +4,8 @@ import { defineConfig } from 'vitest/config'
 
 export default defineConfig({
   plugins: [tsconfigPaths(), react()],
+  // 'server-only' only guards against importing server code into the browser bundle.
+  resolve: { alias: { 'server-only': new URL('./tests/helpers/server-only.ts', import.meta.url).pathname } },
   test: {
     setupFiles: ['./vitest.setup.ts'],
     projects: [

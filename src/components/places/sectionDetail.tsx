@@ -7,7 +7,7 @@ import { JsonLd } from '@/components/JsonLd'
 import { localeTags, locales, type Locale } from '@/i18n/config'
 import { getDictionary } from '@/i18n/getDictionary'
 import type { Facility, Place } from '@/payload-types'
-import { breadcrumbLd } from '@/seo/jsonLd'
+import { breadcrumbLd, placeLd } from '@/seo/jsonLd'
 import { richTextToPlain } from '@/seo/documents'
 import { generateMeta } from '@/seo/metadata'
 import { resolveImage } from '@/utilities/media'
@@ -166,6 +166,7 @@ export async function SectionDetailPage({
             ...crumbs.flatMap((c) => (c.href ? [{ name: c.label, path: c.href }] : [])),
             { name: doc.name, path: docPath(section.collection, doc.slug, locale, doc.category) },
           ]),
+          placeLd(section.collection, doc, locale),
         ]}
       />
       <LocationDetail

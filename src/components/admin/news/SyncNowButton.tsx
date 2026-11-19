@@ -1,40 +1,34 @@
 'use client'
 
+import { Button, toast } from '@payloadcms/ui'
 import { useRouter } from 'next/navigation'
-import { useState, useTransition } from 'react'
+import { useTransition } from 'react'
 
-import { syncNow, type ActionResult } from '@/actions/newsAdmin'
+import { syncNow } from '@/actions/newsAdmin'
 
-/** Super Admin: run the news collection now (instead of waiting for 6:00 AM). */
+/**
+ * "Sync now" above the News Sources and Sync History lists (Payload's `beforeListTable` slot):
+ * collect from every enabled source immediately instead of waiting for the daily run. Payload's
+ * own Button and toast messages; the server action re-checks that the Super Admin is asking.
+ */
 export function SyncNowButton() {
-  const [result, setResult] = useState<ActionResult | null>(null)
   const [pending, startTransition] = useTransition()
   const router = useRouter()
+  const run = () =>
+    startTransition(async () => {
+      const result = await syncNow()
+      if (result.ok) toast.success(result.message)
+      else toast.error(result.message)
+      router.refresh()
+    })
   return (
-    <div className="nnm-sync">
-      <button
-        type="button"
-        className="nrd-btn nrd-btn--primary"
-        disabled={pending}
-        aria-describedby="nnm-sync-note"
-        onClick={() =>
-          startTransition(async () => {
-            const r = await syncNow()
-            setResult(r)
-            router.refresh()
-          })
-        }
-      >
-        {pending ? 'Syncing… (this can take a minute)' : 'Sync Now'}
-      </button>
-      <span id="nnm-sync-note" className="nnm-sub">
-        Runs automatically every day around 6:00 AM (India time).
+    <div style={{ alignItems: 'center', display: 'flex', flexWrap: 'wrap', gap: 'calc(var(--base) / 2)', marginBottom: 'var(--base)' }}>
+      <Button buttonStyle="secondary" size="small" margin={false} disabled={pending} onClick={run}>
+        {pending ? 'Syncing… (this can take a minute)' : 'Sync now'}
+      </Button>
+      <span style={{ color: 'var(--theme-elevation-500)' }}>
+        News is also collected automatically every day around 6:00 AM (India time).
       </span>
-      {result && (
-        <p role={result.ok ? 'status' : 'alert'} className={`nrd-notice nrd-notice--${result.ok ? 'ok' : 'error'} nnm-sync-result`}>
-          {result.message}
-        </p>
-      )}
     </div>
   )
 }

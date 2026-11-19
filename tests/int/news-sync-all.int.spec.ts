@@ -1,5 +1,5 @@
 import { getPayload, type Payload } from 'payload'
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { GET } from '@/app/api/news-sync/route'
 import { RUN_LOCK, syncAllSources } from '@/lib/newsSync/syncAll'
@@ -119,6 +119,37 @@ describe('Sync all sources', () => {
     expect(second).toMatchObject({ status: 'skipped', reason: 'This scheduled run was already handled' })
   })
 
+  it('a scheduled run with problems emails the office; "Sync now" does not (its result is on screen)', async () => {
+    process.env.EMAIL_NOTIFY_TO = 'office@test.local'
+    const sent: { subject: string; html: string }[] = []
+    const spy = vi.spyOn(payload, 'sendEmail').mockImplementation(async (message) => {
+      sent.push(message as never)
+      return undefined as never
+    })
+    try {
+      const broken: FetchLike = async () => {
+        throw new Error('network down')
+      }
+      const scheduled = await syncAllSources(payload, {
+        fetchImpl: broken,
+        now: new Date(),
+        retryDelayMs: 0,
+        trigger: 'schedule',
+        executionId: `office-${run}`,
+      })
+      expect(scheduled.status).toBe('failed')
+      expect(sent).toHaveLength(1)
+      expect(sent[0]!.subject).toMatch(/^News sync failed/)
+      expect(sent[0]!.html).toContain(`Run-all feed ${run}: failed`)
+      expect(sent[0]!.html).not.toContain('network down')
+      await syncAllSources(payload, { fetchImpl: broken, now: new Date(), retryDelayMs: 0, trigger: 'manual' })
+      expect(sent).toHaveLength(1)
+    } finally {
+      spy.mockRestore()
+      delete process.env.EMAIL_NOTIFY_TO
+    }
+  })
+
   it('repeated runs never import the same article twice', async () => {
     await syncAllSources(payload, { fetchImpl: fakeFetch, now: new Date(), retryDelayMs: 0 })
     const news = await payload.find({ collection: 'news', trash: true, where: { externalSource: { equals: sourceId } }, limit: 100, depth: 0 })
@@ -154,7 +185,7 @@ describe('Scheduled endpoint /api/news-sync', () => {
     await payload.update({ collection: 'news-sources', id: sourceId, data: { enabled: false } })
     const res = await call(`Bearer ${process.env.CRON_SECRET}`)
     expect(res.status).toBe(200)
-    expect(await res.json()).toMatchObject({ status: 'success', sources: 0 })
+    expect(await res.json()).toMatchObject({ accounts: { expired: expect.any(Number) }, news: { status: 'success', sources: 0 } })
     await payload.update({ collection: 'news-sources', id: sourceId, data: { enabled: true } })
   })
 })

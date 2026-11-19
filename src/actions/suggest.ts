@@ -4,8 +4,10 @@ import { createHash } from 'node:crypto'
 
 import config from '@payload-config'
 import { headers } from 'next/headers'
+import { after } from 'next/server'
 import { getPayload } from 'payload'
 
+import { notifyOffice, suggestionNotice } from '@/email/officeNotices'
 import { parseSuggestion, type SuggestState } from '@/utilities/suggestion'
 
 /**
@@ -62,14 +64,18 @@ export async function submitSuggestion(
       data: { ...parsed.data, status: 'new', senderHash },
     })
     // Parallel sends can all pass the count above; re-check and undo any over the limit.
-    const after = await payload.count({
+    const recount = await payload.count({
       collection: 'content-submissions',
       where: { and: [{ senderHash: { equals: senderHash } }, { createdAt: { greater_than: since } }] },
     })
-    if (after.totalDocs > PER_SENDER_PER_HOUR) {
+    if (recount.totalDocs > PER_SENDER_PER_HOUR) {
       await payload.delete({ collection: 'content-submissions', id: created.id })
       return { status: 'rate' }
     }
+    // The office hears about it by email (after the answer is sent).
+    after(() =>
+      notifyOffice(payload, suggestionNotice({ id: created.id, placeName: parsed.data.placeName, location: parsed.data.location })),
+    )
     return { status: 'ok' }
   } catch (error) {
     console.error('Suggestion could not be saved', error)

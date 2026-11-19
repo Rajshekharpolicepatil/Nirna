@@ -1,4 +1,7 @@
 import { postgresAdapter } from '@payloadcms/db-postgres'
+import { nodemailerAdapter } from '@payloadcms/email-nodemailer'
+import { importExportPlugin } from '@payloadcms/plugin-import-export'
+import { seoPlugin } from '@payloadcms/plugin-seo'
 import { vercelBlobStorage } from '@payloadcms/storage-vercel-blob'
 import path from 'path'
 import { buildConfig } from 'payload'
@@ -16,13 +19,22 @@ import { Facilities } from './collections/Facilities'
 import { MapLocations } from './collections/MapLocations'
 import { Media } from './collections/Media'
 import { News } from './collections/News'
+import { Notifications } from './collections/Notifications'
 import { Pages } from './collections/Pages'
 import { Places } from './collections/Places'
+import { Residents } from './collections/Residents'
 import { Users } from './collections/Users'
+import { superAdminOnly } from './access'
+import { usesNewsAdmin } from './access/news'
+import { hiddenUnlessSuperAdmin, isReporter, isSuperAdmin } from './access/roles'
+import { accountExport } from './auth/accountExport'
 import { resolveDatabase } from './db/connection'
+import { guardedEmailAdapter, smtpSettings } from './email/adapter'
+import { generateDescription, generateImage, generateTitle, generateURL } from './seo/generate'
 import { defaultLexical } from './fields/defaultLexical'
 import { Footer } from './globals/Footer'
 import { Header } from './globals/Header'
+import { AccountTexts, ResidentDashboardTexts } from './globals/AccountTexts'
 import { SiteSettings } from './globals/SiteSettings'
 import { VillageProfile } from './globals/VillageProfile'
 import { defaultLocale, localeLabels, locales } from './i18n/config'
@@ -35,34 +47,77 @@ if (!process.env.PAYLOAD_SECRET) {
 }
 const database = resolveDatabase()
 
+/**
+ * Outgoing email (invitations, email confirmation, password reset, office notices) through an SMTP
+ * mailbox — Gmail by default — with Payload's Nodemailer adapter, configured only by server
+ * environment variables (SMTP_USER + SMTP_PASS; optional SMTP_HOST, SMTP_PORT, EMAIL_FROM,
+ * EMAIL_REPLY_TO — see email/adapter.ts). Works on the live site and on this computer alike;
+ * addresses reserved for tests (.local, .test, example.com…) are never emailed. Without the
+ * mailbox, Payload only logs that an email was due. The connection is checked when the server
+ * starts in development (a wrong password shows up in the terminal at once).
+ */
+const smtp = smtpSettings(process.env)
+const email = smtp
+  ? guardedEmailAdapter(
+      nodemailerAdapter({
+        defaultFromAddress: smtp.from.address,
+        defaultFromName: smtp.from.name,
+        skipVerify: process.env.NODE_ENV === 'production',
+        transportOptions: smtp.transport,
+      }),
+      { replyTo: smtp.replyTo },
+    )
+  : undefined
+
+/** Saved views of the News list. */
+const NEWS_PRESETS = { relatedCollection: { equals: 'news' } } as const
+/** A person's own private News views ("Only me"; Payload adds them as the only user). */
+const ownNewsPresets = (operation: 'update' | 'delete') => ({
+  and: [NEWS_PRESETS, { [`access.${operation}.constraint`]: { equals: 'onlyMe' } }],
+})
+
 export default buildConfig({
   serverURL: process.env.NEXT_PUBLIC_SERVER_URL || '',
+  email,
   admin: {
     user: Users.slug,
-    components: {
-      // Reporters: their dashboard on the admin home and at /admin/reporter. Super Admin: the
-      // central News Management area (/admin/news) and Reporter Management (/admin/reporters).
-      beforeDashboard: [
-        '/components/admin/reporter/ReporterHome#ReporterHome',
-        '/components/admin/news/AdminHomeNews#AdminHomeNews',
+    /**
+     * Payload's own dashboard, made of widgets. Each person can rearrange, resize, add or remove
+     * widgets (saved in their preferences); the layout below is what they start with. The
+     * built-in "collections" widget (all collections and globals as cards) stays for everyone.
+     */
+    dashboard: {
+      widgets: [
+        {
+          slug: 'accounts',
+          label: 'Accounts (Super Admin)',
+          Component: '/components/admin/widgets/AccountsWidget#AccountsWidget',
+          minWidth: 'medium',
+        },
+        {
+          slug: 'news-overview',
+          label: 'News overview (Super Admin)',
+          Component: '/components/admin/widgets/NewsWidget#NewsWidget',
+          minWidth: 'medium',
+        },
+        {
+          slug: 'my-articles',
+          label: 'My articles (News Reporters)',
+          Component: '/components/admin/widgets/MyArticlesWidget#MyArticlesWidget',
+          minWidth: 'medium',
+        },
       ],
-      afterNavLinks: ['/components/admin/news/AdminNewsLinks#AdminNewsLinks'],
-      views: {
-        reporterDashboard: {
-          Component: '/components/admin/reporter/ReporterDashboardView#ReporterDashboardView',
-          path: '/reporter',
-          meta: { title: 'Reporter Dashboard' },
-        },
-        newsManagement: {
-          Component: '/components/admin/news/NewsManagementView#NewsManagementView',
-          path: '/news',
-          meta: { title: 'News Management' },
-        },
-        reporters: {
-          Component: '/components/admin/news/ReportersView#ReportersView',
-          path: '/reporters',
-          meta: { title: 'Reporters' },
-        },
+      defaultLayout: ({ req }) => {
+        const collections = { widgetSlug: 'collections', width: 'full' } as const
+        if (isSuperAdmin(req.user)) {
+          return [
+            { widgetSlug: 'accounts', width: 'full' },
+            { widgetSlug: 'news-overview', width: 'full' },
+            collections,
+          ]
+        }
+        if (isReporter(req.user)) return [{ widgetSlug: 'my-articles', width: 'full' }, collections]
+        return [collections]
       },
     },
     importMap: {
@@ -94,8 +149,36 @@ export default buildConfig({
     ContentSubmissions,
     // Settings
     Users,
+    // Residents sign in on the public website only (never the admin panel).
+    Residents,
+    Notifications,
   ],
-  globals: [SiteSettings, Header, Footer, VillageProfile],
+  // Saved list views ("Panchayat Staff", "Suspended"…) on Users and Residents — Super Admin only.
+  /**
+   * Saved list views (Payload query presets). The Super Admin manages all of them and shares
+   * them. Everyone else who works with News (reporters, staff with a News switch) sees the
+   * shared News views and may keep private News views of their own ("Only me") — they can
+   * neither share a view nor change one somebody else made. A view only filters a list: what
+   * each person can see is still decided by the collection's own access rules.
+   */
+  queryPresets: {
+    access: {
+      read: ({ req }) => (isSuperAdmin(req.user) ? true : usesNewsAdmin(req.user) ? NEWS_PRESETS : false),
+      create: ({ req, data }) =>
+        isSuperAdmin(req.user) || (usesNewsAdmin(req.user) && (data?.relatedCollection ?? 'news') === 'news'),
+      update: ({ req }) => (isSuperAdmin(req.user) ? true : usesNewsAdmin(req.user) ? ownNewsPresets('update') : false),
+      delete: ({ req }) => (isSuperAdmin(req.user) ? true : usesNewsAdmin(req.user) ? ownNewsPresets('delete') : false),
+    },
+    // Payload's own sharing options (Only me / Everyone / Specific users) — sharing is for the
+    // Super Admin (and the server's own code, e.g. the seed). Payload checks these options again
+    // on the server when a view is saved.
+    constraints: {},
+    filterConstraints: ({ req, options }) =>
+      !req.user || isSuperAdmin(req.user)
+        ? options
+        : options.filter((o) => (typeof o === 'string' ? o : o.value) === 'onlyMe'),
+  },
+  globals: [SiteSettings, Header, Footer, VillageProfile, AccountTexts, ResidentDashboardTexts],
   editor: defaultLexical,
   // Content localization (Kannada + English) — see requirements §7.
   // fallback: false so missing Kannada text is visible as missing, not silently replaced (§7.4).
@@ -117,7 +200,38 @@ export default buildConfig({
     migrationDir: path.resolve(dirname, 'migrations'),
   }),
   sharp,
+  // Uploads through the server are capped at 10 MB (photos from phones fit easily). Allowed file
+  // types are set per collection (Media: JPEG, PNG, WebP, AVIF, PDF — no SVG, no scripts).
+  upload: { limits: { fileSize: 10 * 1024 * 1024 } },
   plugins: [
+    /**
+     * Official Payload SEO plugin: the "Auto-generate" buttons and Google preview of the SEO section
+     * on Pages, Places, Facilities, News and Events. Its fields are placed in each collection's own
+     * `seo` group (fields/index.ts), so no collections are listed here — listing them would add a
+     * second, empty `meta` group. The plugin finds the collections through those fields.
+     */
+    seoPlugin({ generateTitle, generateDescription, generateImage, generateURL }),
+    /**
+     * CSV export of user lists (Super Admin only): downloaded straight away, never stored on the
+     * server, and only the columns listed in `accountExport` — never passwords or tokens.
+     */
+    importExportPlugin({
+      collections: [
+        { slug: 'users', import: false, export: accountExport('users') },
+        { slug: 'residents', import: false, export: accountExport('residents') },
+      ],
+      overrideExportCollection: ({ collection }) => ({
+        ...collection,
+        admin: { ...collection.admin, group: 'User Management', hidden: hiddenUnlessSuperAdmin },
+        access: { read: superAdminOnly, create: superAdminOnly, update: superAdminOnly, delete: superAdminOnly },
+      }),
+      // Importing is not used: hidden and closed to everyone.
+      overrideImportCollection: ({ collection }) => ({
+        ...collection,
+        admin: { ...collection.admin, hidden: true },
+        access: { read: () => false, create: () => false, update: () => false, delete: () => false },
+      }),
+    }),
     /**
      * Uploads go to Vercel Blob (public store "nirna-media", Singapore) whenever a token is
      * available — on Vercel and in local dev against Neon. The local Docker DB (tests,

@@ -18,6 +18,7 @@ import { MapPreviewBlockComponent } from './MapPreview/Component'
 import { MediaTextBlockComponent } from './MediaText/Component'
 import { PageHeroBlockComponent } from './PageHero/Component'
 import { PlaceDirectoryBlockComponent } from './PlaceDirectory/Component'
+import { ResidentServicesBlockComponent } from './ResidentServices/Component'
 import { SuggestBoxBlockComponent } from './SuggestBox/Component'
 import { NewsPortalBlockComponent } from './NewsPortal/Component'
 import { RichContentBlockComponent } from './RichContent/Component'
@@ -88,6 +89,8 @@ function renderBlock(block: LayoutBlock, ctx: BlockContext): ReactNode {
       return <UpcomingEventsBlockComponent block={block} {...ctx} />
     case 'categoryMap':
       return <CategoryMapBlockComponent block={block} {...ctx} />
+    case 'residentServices':
+      return <ResidentServicesBlockComponent block={block} {...ctx} />
     default: {
       const unknown: never = block
       return unknown

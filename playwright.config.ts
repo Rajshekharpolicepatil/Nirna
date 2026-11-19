@@ -42,6 +42,12 @@ export default defineConfig({
       NEXT_DIST_DIR: '.next-e2e',
       NEXT_PUBLIC_SERVER_URL: baseURL,
       NEXT_PUBLIC_SITE_URL: baseURL,
+      // The test server never sends real email, even when .env.local holds the mailbox settings
+      // (the tests send suggestions, which would email the office address). Empty values win over
+      // the env files.
+      SMTP_USER: '',
+      SMTP_PASS: '',
+      EMAIL_NOTIFY_TO: '',
     },
     url: baseURL,
     timeout: 180_000,
