@@ -38,13 +38,14 @@ export function SiteHeader({
 
         <div className="flex items-center gap-1 sm:gap-2">
           <LanguageSwitcher current={locale} label={t.languageSwitcherLabel} />
-          {/* Search arrives in Phase 3. Visible as the design's entry point, but not yet active. */}
+          {/* Search arrives in Phase 3. Visible as the design's entry point, but not yet active.
+              Left out between 1024 and 1279 px, where the full menu and the sign-in button need the room. */}
           <button
             type="button"
             disabled
             title={t.search.comingSoon}
             aria-label={t.search.comingSoon}
-            className="hidden size-10 cursor-not-allowed items-center justify-center rounded-full text-ink opacity-60 sm:inline-flex"
+            className="hidden size-10 cursor-not-allowed items-center justify-center rounded-full text-ink opacity-60 sm:inline-flex lg:max-xl:hidden"
           >
             <Icon name="search" className="size-5" />
           </button>
