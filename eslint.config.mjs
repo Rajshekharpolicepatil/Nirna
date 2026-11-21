@@ -29,6 +29,9 @@ const eslintConfig = [
     ignores: [
       '.next/',
       '.next-e2e/',
+      // Local production build (NEXT_DIST_DIR=.next-build) and Vercel's build output: generated, not source.
+      '.next-build/',
+      '.vercel/',
       'node_modules/',
       'playwright-report/',
       'test-results/',

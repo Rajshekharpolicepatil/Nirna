@@ -14,8 +14,8 @@ import config from '../../src/payload.config.js'
  */
 const base = process.env.E2E_BASE_URL || 'http://localhost:3100'
 const run = `m${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`
-const admin = { email: `e2e-admin-${run}@test.local`, password: `pw-${run}-Adm!1` }
-const reporter = { email: `e2e-rep-${run}@test.local`, password: `pw-${run}-Rep!1` }
+const admin = { email: `e2e-admin-${run}@test.local`, password: 'Jackfruit-river-72!Q' }
+const reporter = { email: `e2e-rep-${run}@test.local`, password: 'Banyan-hill-38!Wz' }
 
 let payload: Payload
 const ids = { users: [] as number[], news: [] as number[], sources: [] as number[] }

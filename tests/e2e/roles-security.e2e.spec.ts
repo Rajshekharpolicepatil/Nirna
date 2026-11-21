@@ -4,13 +4,14 @@ import { getPayload, type Payload } from 'payload'
 import config from '../../src/payload.config.js'
 
 /**
- * Roles and permissions over REAL HTTP requests (REST and GraphQL), each person signed in with
+ * Roles and permissions over REAL HTTP requests (REST; GraphQL is turned off), each person signed in with
  * their own token — mandatory test areas 1, 2, 3, 5, 6, 7 and 9. Accounts and records are made
  * here (local test database) and removed afterwards.
  */
 const base = process.env.E2E_BASE_URL || 'http://localhost:3100'
 const run = `r${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`
-const pw = (n: string) => `pw-${run}-${n}!Aa`
+/** Test passwords that share nothing with the account's name or email (the password rule refuses those). */
+const pw = (n: string | number) => `Mango-tree-${[...String(n)].reduce((sum, c) => sum * 31 + c.charCodeAt(0), 7) % 100000}-Aa!`
 let payload: Payload
 const made = { users: [] as number[], residents: [] as number[], events: [] as number[] }
 const acct = {
@@ -104,10 +105,10 @@ test.describe('Roles over real HTTP', () => {
     const me = await payload.findByID({ collection: 'users', id: ids.creator })
     expect(me.role).toBe('staff')
     expect(me.permissions?.[0]?.publish).toBe(false)
-    // GraphQL is held to the same rules.
+    // GraphQL is turned off (Phase 1, K9): no way round the rules there, and the draft stays a draft.
     const gql = await api.post(`${base}/api/graphql`, { data: { query: `mutation { updateEvent(id: ${draftId}, data: { _status: published }) { id _status } }` } })
-    const body = await gql.json()
-    expect(body.errors?.length ?? 0).toBeGreaterThan(0)
+    expect(gql.status()).toBe(404)
+    expect((await payload.findByID({ collection: 'events', id: draftId, draft: true }))._status).toBe('draft')
     await api.dispose()
   })
 

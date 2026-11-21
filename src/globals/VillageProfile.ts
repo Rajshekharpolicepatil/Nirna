@@ -4,6 +4,9 @@ import { hiddenUnlessSuperAdmin } from '@/access/roles'
 import { anyone, superAdminOnly } from '@/access'
 import { coordinateFields, wholeNumber } from '@/fields'
 import { revalidateGlobalAfterChange } from '@/hooks/revalidateSite'
+import { shownWhenVerified } from '@/access/fieldRead'
+
+const contactVerified = shownWhenVerified('contactVerified')
 
 /**
  * Village Profile (requirements §11.3) — a single editable record.
@@ -161,9 +164,10 @@ export const VillageProfile: GlobalConfig = {
           label: 'Contact',
           description: 'Only verified contact details. Leave empty until confirmed.',
           fields: [
-            { name: 'contactPhone', type: 'text' },
-            { name: 'contactEmail', type: 'email' },
-            { name: 'contactAddress', type: 'textarea', localized: true },
+            // Phase 1 (K12): public only once verified.
+            { name: 'contactPhone', type: 'text', access: { read: contactVerified } },
+            { name: 'contactEmail', type: 'email', access: { read: contactVerified } },
+            { name: 'contactAddress', type: 'textarea', localized: true, access: { read: contactVerified } },
             {
               name: 'contactVerified',
               type: 'checkbox',

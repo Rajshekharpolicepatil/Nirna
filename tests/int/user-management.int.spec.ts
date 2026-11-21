@@ -19,7 +19,8 @@ let admin: User
 let admin2: User
 const run = `m${Date.now().toString(36)}`
 const ids = { users: [] as number[], residents: [] as number[], notifications: [] as number[] }
-const pw = (n: string) => `pw-${run}-${n}!Aa`
+/** Test passwords that share nothing with the account's name or email (the password rule refuses those). */
+const pw = (n: string | number) => `Mango-tree-${[...String(n)].reduce((sum, c) => sum * 31 + c.charCodeAt(0), 7) % 100000}-Aa!`
 const as = (user: unknown) => ({ overrideAccess: false as const, user: user as User })
 const idOf = (v: unknown) => (typeof v === 'object' && v ? (v as { id: number }).id : v)
 const raw = (collection: 'users' | 'residents', id: number) =>

@@ -7,6 +7,8 @@ import {
 } from '@payloadcms/plugin-seo/fields'
 import type { Field, TextFieldSingleValidation } from 'payload'
 
+import { adminAccountsOnly, shownWhenVerified } from '@/access/fieldRead'
+
 /**
  * Reusable field groups so every collection handles slugs, coordinates and
  * verification the same way.
@@ -104,8 +106,9 @@ export const coordinateFields = ({
       {
         type: 'row',
         fields: [
-          { ...latitude, name: n.lat, required },
-          { ...longitude, name: n.lng, required },
+          // Phase 1 (K12): the public sees coordinates only once they are verified.
+          { ...latitude, name: n.lat, required, access: { read: shownWhenVerified(n.verified) } },
+          { ...longitude, name: n.lng, required, access: { read: shownWhenVerified(n.verified) } },
         ],
       },
       {
@@ -128,6 +131,7 @@ export const coordinateFields = ({
       {
         name: n.source,
         type: 'text',
+        access: { read: adminAccountsOnly },
         admin: {
           description: 'How the coordinates were verified (e.g. "GPS on site, 2026-11-10").',
         },
@@ -155,6 +159,7 @@ export const verificationFields: Field = {
     {
       name: 'source',
       type: 'textarea',
+      access: { read: adminAccountsOnly },
       admin: { description: 'Where this information came from (person, document, website).' },
     },
   ],

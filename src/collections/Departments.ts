@@ -3,6 +3,7 @@ import { hiddenUnlessSuperAdmin } from '@/access/roles'
 
 import { activeOrSuperAdmin, superAdminOnly } from '@/access'
 import { revalidateHooks } from '@/hooks/revalidateSite'
+import { shownWhenVerified } from '@/access/fieldRead'
 
 /** Departments (requirements §11.2): Panchayat, schools, hospitals, temples… */
 export const Departments: CollectionConfig = {
@@ -41,8 +42,9 @@ export const Departments: CollectionConfig = {
       type: 'group',
       admin: { description: 'Only verified contact details.' },
       fields: [
-        { name: 'phone', type: 'text' },
-        { name: 'email', type: 'email' },
+        // Phase 1 (K12): public only once verified.
+        { name: 'phone', type: 'text', access: { read: shownWhenVerified('verified') } },
+        { name: 'email', type: 'email', access: { read: shownWhenVerified('verified') } },
         { name: 'verified', type: 'checkbox', defaultValue: false },
       ],
     },

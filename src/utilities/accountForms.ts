@@ -83,8 +83,17 @@ export function normaliseMobile(value: string): string | null {
 export const checkMobile = (value: string): AccountMessage | null =>
   normaliseMobile(value) === null ? 'mobileInvalid' : null
 
-export const checkWard = (value: string): AccountMessage | null =>
-  tidyText(value).length > WARD_MAX ? 'invalid' : null
+/**
+ * Would a spreadsheet read this as a formula? (= + - @, or a tab / line break before one.) Refused in
+ * names and wards everywhere; exports also neutralise such cells (auth/accountExport.ts).
+ */
+export const startsLikeFormula = (value: string) => /^[\s]*[=+\-@]/.test(value) || /^[\t\r]/.test(value)
+
+/** A ward name: short, and not starting with a spreadsheet formula character (= + - @). */
+export const checkWard = (value: string): AccountMessage | null => {
+  const ward = tidyText(value)
+  return ward.length > WARD_MAX || startsLikeFormula(ward) ? 'invalid' : null
+}
 
 /** Passwords people pick most often (lower case), including local favourites. */
 const COMMON_PASSWORDS = new Set([

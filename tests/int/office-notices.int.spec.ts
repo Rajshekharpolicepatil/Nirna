@@ -25,7 +25,7 @@ beforeAll(async () => {
     collection: 'users',
     data: {
       email: `on-staff-${run}@test.local`,
-      password: `pw-${run}!Aa1`,
+      password: 'Mango-tree-office-Aa1',
       name: `Expiring ${run}`,
       role: 'staff',
       accountStatus: 'active',

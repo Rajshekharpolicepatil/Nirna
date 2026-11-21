@@ -24,7 +24,7 @@ async function makeUser(data: Partial<User> & { role: User['role'] }) {
     collection: 'users',
     data: {
       email: `${data.role}-${created.length}-${run}@test.local`,
-      password: `pw-${run}-${created.length}!A`,
+      password: `Mango-tree-${created.length}-Aa!`,
       name: `${data.role} ${run}`,
       accountStatus: 'active',
       ...data,
@@ -57,7 +57,7 @@ describe('Reporter accounts', () => {
       collection: 'users',
       data: {
         email: `new-reporter-${run}@test.local`,
-        password: `pw-${run}-N!a`,
+        password: `Mango-tree-N-Aa!`,
         name: 'New Reporter',
         role: 'reporter',
         accountStatus: 'active',
@@ -76,7 +76,7 @@ describe('Reporter accounts', () => {
         collection: 'users',
         data: {
           email: `no-coverage-${run}@test.local`,
-          password: `pw-${run}-C!a`,
+          password: `Mango-tree-C-Aa!`,
           name: 'No coverage',
           role: 'reporter',
           accountStatus: 'active',
@@ -92,7 +92,7 @@ describe('Reporter accounts', () => {
         collection: 'users',
         data: {
           email: `by-reporter-${run}@test.local`,
-          password: `pw-${run}-X!a`,
+          password: `Mango-tree-X-Aa!`,
           name: 'X',
           role: 'reporter',
           accountStatus: 'active',
@@ -154,7 +154,7 @@ describe('Reporter accounts', () => {
 describe('Account status', () => {
   it('a Super Admin can deactivate a reporter, who then cannot sign in or read anything', async () => {
     const r = await makeUser({ role: 'reporter', coverageLocation: 'india' })
-    const password = `pw-${run}-${created.length - 1}!A`
+    const password = `Mango-tree-${created.length - 1}-Aa!`
     await payload.update({ collection: 'users', id: r.id, data: { accountStatus: 'deactivated' }, ...asUser(adminA) })
     const inactive = await reload(r.id)
     expect(inactive.accountStatus).toBe('deactivated')

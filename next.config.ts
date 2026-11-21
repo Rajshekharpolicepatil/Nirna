@@ -3,6 +3,8 @@ import type { NextConfig } from 'next'
 import path from 'path'
 import { fileURLToPath } from 'url'
 
+import { contentSecurityPolicy, CSP_HEADER } from './src/security/csp'
+
 const __filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(__filename)
 
@@ -55,6 +57,8 @@ const nextConfig: NextConfig = {
           { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
           // The map's "near me" uses location on this site only; nothing else is allowed.
           { key: 'Permissions-Policy', value: 'camera=(), microphone=(), payment=(), geolocation=(self)' },
+          // Phase 1 (K15): report-only for now — reports problems in the browser, blocks nothing.
+          { key: CSP_HEADER, value: contentSecurityPolicy() },
         ],
       },
     ]

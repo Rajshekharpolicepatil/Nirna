@@ -15,7 +15,8 @@ let admin: User
 const run = `a${Date.now().toString(36)}`
 const userIds: number[] = []
 const residentIds: number[] = []
-const pw = (n: string) => `pw-${run}-${n}!Aa`
+/** Test passwords that share nothing with the account's name or email (the password rule refuses those). */
+const pw = (n: string | number) => `Mango-tree-${[...String(n)].reduce((sum, c) => sum * 31 + c.charCodeAt(0), 7) % 100000}-Aa!`
 
 const asUser = (user: unknown) => ({ overrideAccess: false, user: user as User })
 const rawUser = (id: number) => payload.db.findOne<{ id: number } & Record<string, unknown>>({ collection: 'users', where: { id: { equals: id } } })

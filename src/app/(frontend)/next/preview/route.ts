@@ -5,6 +5,7 @@ import type { NextRequest } from 'next/server'
 import { getPayload } from 'payload'
 
 import { isSuperAdmin } from '@/access/roles'
+import { safeLocalPath } from '@/utilities/safePath'
 
 /**
  * Admin preview entry point (see `utilities/generatePreviewPath.ts`): checks the preview secret
@@ -12,15 +13,15 @@ import { isSuperAdmin } from '@/access/roles'
  */
 export async function GET(request: NextRequest): Promise<Response> {
   const { searchParams } = request.nextUrl
-  const path = searchParams.get('path')
+  const path = safeLocalPath(searchParams.get('path'))
   const previewSecret = searchParams.get('previewSecret')
 
   if (!process.env.PREVIEW_SECRET || previewSecret !== process.env.PREVIEW_SECRET) {
     return new Response('You are not allowed to preview this page', { status: 403 })
   }
 
-  // Site paths only: no other hosts, no protocol-relative "//host" URLs.
-  if (!path || !path.startsWith('/') || path.startsWith('//')) {
+  // Pages of this site only (utilities/safePath.ts).
+  if (!path) {
     return new Response('Invalid preview path', { status: 400 })
   }
 

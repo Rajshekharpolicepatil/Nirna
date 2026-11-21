@@ -53,6 +53,7 @@ export function AccountForm({
   botCheck = false,
   footer,
   confirmText,
+  idPrefix,
 }: {
   action: (prev: AccountFormState, form: FormData) => Promise<AccountFormState>
   fields: Field[]
@@ -69,8 +70,12 @@ export function AccountForm({
   footer?: ReactNode
   /** Ask "Are you sure?" before sending. */
   confirmText?: string
+  /** Prefix for the help/error ids, when another form on the page has a field of the same name. */
+  idPrefix?: string
 }) {
   const [state, run, pending] = useActionState(action, { status: 'idle' })
+  // Two forms on one page may share a field name (e.g. "Current password"): `idPrefix` keeps their ids apart.
+  const uid = idPrefix ? `${idPrefix}-` : ''
   const [errors, setErrors] = useState<Errors>({})
   const [tried, setTried] = useState(false)
   const formRef = useRef<HTMLFormElement>(null)
@@ -211,7 +216,7 @@ export function AccountForm({
       {fields.map((f) => {
         const code = codeOf(f.name)
         const fieldError = code ? messages[code] || messages.invalid : ''
-        const describedBy = [f.help && `${f.name}-help`, fieldError && `${f.name}-error`].filter(Boolean).join(' ') || undefined
+        const describedBy = [f.help && `${uid}${f.name}-help`, fieldError && `${uid}${f.name}-error`].filter(Boolean).join(' ') || undefined
         const common = {
           name: f.name,
           'aria-invalid': fieldError ? true : undefined,
@@ -252,12 +257,12 @@ export function AccountForm({
               />
             )}
             {f.help && (
-              <span id={`${f.name}-help`} className="mt-1 block text-xs font-normal text-ink-muted">
+              <span id={`${uid}${f.name}-help`} className="mt-1 block text-xs font-normal text-ink-muted">
                 {f.help}
               </span>
             )}
             {fieldError && (
-              <span id={`${f.name}-error`} className="mt-1 block text-sm font-normal text-red-700">
+              <span id={`${uid}${f.name}-error`} className="mt-1 block text-sm font-normal text-red-700">
                 {fieldError}
               </span>
             )}

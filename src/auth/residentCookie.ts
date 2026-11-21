@@ -1,5 +1,6 @@
 import {
   addDataAndFileToRequest,
+  APIError,
   type Endpoint,
   generateExpiredPayloadCookie,
   generatePayloadCookie,
@@ -12,7 +13,11 @@ import {
   resetPasswordOperation,
 } from 'payload'
 
+import { defaultLocale, isLocale } from '@/i18n/config'
+import { checkEmail } from '@/utilities/accountForms'
+
 import { RESIDENT_HINT_COOKIE } from './residentHint'
+import { assertResetAllowed, normaliseResetEmail } from './resetLimit'
 
 /**
  * Residents and admin accounts must never share a sign-in cookie. Payload 3.93 uses ONE cookie
@@ -139,6 +144,32 @@ export const residentAuthEndpoints: Endpoint[] = [
         200,
         true,
       )
+    },
+  },
+  {
+    // The website's "Forgot password", reached directly (`POST /api/residents/forgot-password`, which
+    // replaces Payload's built-in endpoint). Exactly what the website form does — the same limits and
+    // the same emails (a reset link, or a note that no account uses the address) — and the same
+    // answer for every address.
+    path: '/forgot-password',
+    method: 'post',
+    handler: async (req) => {
+      await addDataAndFileToRequest(req)
+      const email = normaliseResetEmail((req.data as { email?: unknown } | undefined)?.email)
+      if (!email || checkEmail(email)) throw new APIError('Missing email.', 400, undefined, true)
+      await assertResetAllowed(req)
+      const { handlePasswordResetRequest } = await import('./accountRequests')
+      try {
+        await handlePasswordResetRequest(req.payload, {
+          email,
+          language: isLocale(req.locale) ? req.locale : defaultLocale,
+          headers: req.headers,
+        })
+      } catch (err) {
+        // A failed email must not tell the caller that the address has an account.
+        req.payload.logger.error({ err }, 'Resident password reset request failed')
+      }
+      return json(req, { message: req.t('general:success') })
     },
   },
   {

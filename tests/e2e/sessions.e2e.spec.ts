@@ -16,8 +16,8 @@ const made = { users: [] as number[], residents: [] as number[] }
 type Pair = { admin: { id: number; email: string; password: string }; resident: { id: number; email: string; password: string } }
 
 async function makePair(n: string): Promise<Pair> {
-  const admin = { email: `ses-admin-${n}-${run}@test.local`, password: `pw-${run}-${n}-A!a` }
-  const resident = { email: `ses-res-${n}-${run}@test.local`, password: `pw-${run}-${n}-R!a` }
+  const admin = { email: `ses-admin-${n}-${run}@test.local`, password: 'Lotus-pond-91-A!a' }
+  const resident = { email: `ses-res-${n}-${run}@test.local`, password: 'Lotus-pond-91-R!a' }
   const u = await payload.create({ collection: 'users', data: { ...admin, name: `Session Admin ${n}`, role: 'super-admin', accountStatus: 'active' } })
   const r = await payload.create({ collection: 'residents', data: { ...resident, name: `Session Resident ${n}`, accountStatus: 'active', _verified: true } as never })
   made.users.push(u.id)

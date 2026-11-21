@@ -3,7 +3,9 @@ import { APIError, type Access, type CollectionConfig, type FieldAccess } from '
 import { superAdminFieldOnly, superAdminOnly } from '@/access'
 import { hiddenUnlessSuperAdmin, isSuperAdmin } from '@/access/roles'
 import { limitFailedLogins } from '@/auth/loginLimit'
-import { authCookieSettings, residentAuthEndpoints } from '@/auth/residentCookie'
+import { enforcePasswordPolicy } from '@/auth/passwordPolicy'
+import { limitPasswordResets, RESET_MIN_INTERVAL_MS } from '@/auth/resetLimit'
+import { authCookieSettings, RESIDENT_SIGNED_IN_STATUSES, residentAuthEndpoints } from '@/auth/residentCookie'
 import { SESSION_SECONDS } from '@/auth/session'
 import { fill, renderEmail } from '@/email/layout'
 import { lastLoginField, stampStatusChange, statusChangeFields } from '@/fields/accountFields'
@@ -18,6 +20,7 @@ import {
 import { getAccountTexts, getSiteName, siteUrl } from '@/email/texts'
 import { applyDeletionDecision, finishDeletionApproval } from '@/hooks/residentDeletion'
 import { isLocale, type Locale } from '@/i18n/config'
+import { startsLikeFormula } from '@/utilities/accountForms'
 
 import { notificationCategories } from './notificationCategories'
 
@@ -49,14 +52,22 @@ type MaybeResident = { collection?: string | null; id?: number | string } | null
 export const isResident = (user: unknown): boolean =>
   (user as MaybeResident)?.collection === 'residents'
 
+/**
+ * A resident whose account may be used right now (active, or waiting for a deletion decision).
+ * Payload reloads the account on every request, so suspending one takes effect at once — through
+ * the API as well as on the website (Phase 1, K8).
+ */
+export const isSignedInResident = (user: unknown): boolean =>
+  isResident(user) && RESIDENT_SIGNED_IN_STATUSES.has(String((user as { accountStatus?: unknown }).accountStatus ?? ''))
+
 /** Super Admin: every resident. A resident: only their own account. Everyone else: nothing. */
 const superAdminOrSelfResident: Access = ({ req }) => {
   if (isSuperAdmin(req.user)) return true
-  if (isResident(req.user)) return { id: { equals: req.user!.id } }
+  if (isSignedInResident(req.user)) return { id: { equals: req.user!.id } }
   return false
 }
 
-const selfOrSuperAdminField: FieldAccess = ({ req }) => isSuperAdmin(req.user) || isResident(req.user)
+const selfOrSuperAdminField: FieldAccess = ({ req }) => isSuperAdmin(req.user) || isSignedInResident(req.user)
 
 /** The deletion decision can be made by the Super Admin only, and only while the request is open. */
 const whileDeletionIsOpen: FieldAccess = ({ req, doc }) =>
@@ -123,6 +134,8 @@ export const Residents: CollectionConfig = {
     },
     forgotPassword: {
       expiration: RESET_MINUTES * 60 * 1000,
+      // At most one reset link per account every 20 minutes, on every path (auth/resetLimit.ts).
+      minRequestInterval: RESET_MIN_INTERVAL_MS,
       generateEmailSubject: async ({ req, user } = {}) => {
         const t = await getAccountTexts(req!.payload!, languageOf(user as never), req)
         return t.emailReset?.subject || 'Reset your password'
@@ -162,7 +175,7 @@ export const Residents: CollectionConfig = {
   },
   hooks: {
     // Too many failed sign-ins from one network address: refused for 15 minutes.
-    beforeOperation: [limitFailedLogins],
+    beforeOperation: [limitFailedLogins, limitPasswordResets, enforcePasswordPolicy],
     beforeLogin: [
       ({ user }) => {
         // Suspended or deleted residents can still browse the public site, but not sign in.
@@ -231,7 +244,17 @@ export const Residents: CollectionConfig = {
     ],
   },
   fields: [
-    { name: 'name', label: 'Full name', type: 'text', required: true, maxLength: 120 },
+    {
+      name: 'name',
+      label: 'Full name',
+      type: 'text',
+      required: true,
+      maxLength: 120,
+      // Phase 1 (K5): no spreadsheet formulas, also through the API and the admin. (Only the formula
+      // characters are refused here, so names entered before stay editable.)
+      validate: (value: unknown) =>
+        typeof value === 'string' && startsLikeFormula(value) ? 'The name cannot start with = + - or @.' : true,
+    },
     {
       type: 'row',
       fields: [
@@ -245,7 +268,14 @@ export const Residents: CollectionConfig = {
               ? true
               : 'Enter a valid mobile number.',
         },
-        { name: 'ward', type: 'text', maxLength: 60, admin: { width: '50%' } },
+        {
+          name: 'ward',
+          type: 'text',
+          maxLength: 60,
+          admin: { width: '50%' },
+          validate: (value: unknown) =>
+            typeof value === 'string' && startsLikeFormula(value) ? 'The ward cannot start with = + - or @.' : true,
+        },
       ],
     },
     {

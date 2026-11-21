@@ -519,6 +519,10 @@ export interface Media {
 export interface User {
   id: number;
   name: string;
+  /**
+   * Needed only when you change your own password.
+   */
+  currentPassword?: string | null;
   role: 'super-admin' | 'staff' | 'reporter';
   /**
    * Only Active accounts can do anything. Suspending ends the person’s sessions at once; their articles and history are kept.
@@ -3803,6 +3807,7 @@ export interface ContentSubmissionsSelect<T extends boolean = true> {
  */
 export interface UsersSelect<T extends boolean = true> {
   name?: T;
+  currentPassword?: T;
   role?: T;
   accountStatus?: T;
   permissions?:

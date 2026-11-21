@@ -13,8 +13,11 @@ import {
   roles,
 } from '@/access/roles'
 import { ACTIONS, MODULES, SCOPES } from '@/access/permissions'
-import { randomSecret, sendInvitation } from '@/auth/invitations'
+import { isInvitationCreate, randomSecret, sendInvitation } from '@/auth/invitations'
+import { adminForgotPasswordEndpoint } from '@/auth/adminReset'
+import { currentPasswordField, enforcePasswordPolicy } from '@/auth/passwordPolicy'
 import { limitFailedLogins } from '@/auth/loginLimit'
+import { limitPasswordResets, RESET_MIN_INTERVAL_MS } from '@/auth/resetLimit'
 import { authCookieSettings } from '@/auth/residentCookie'
 import { SESSION_SECONDS } from '@/auth/session'
 import { lastLoginField, stampStatusChange, statusChangeFields } from '@/fields/accountFields'
@@ -71,7 +74,11 @@ export const Users: CollectionConfig = {
     useSessions: true,
     // Payload's own `payload-token` cookie (admin panel); Secure in production, SameSite=Lax.
     cookies: authCookieSettings,
+    // At most one reset link per account every 20 minutes, on every path (auth/resetLimit.ts).
+    forgotPassword: { minRequestInterval: RESET_MIN_INTERVAL_MS },
   },
+  // The admin's "Forgot password" goes through the same limits as the website (auth/adminReset.ts).
+  endpoints: [adminForgotPasswordEndpoint],
   access: {
     // Active Super Admins and active reporters. Reporters see only News, the Media Library and
     // their dashboard (everything else is hidden, and protected by access rules anyway).
@@ -89,7 +96,7 @@ export const Users: CollectionConfig = {
   },
   hooks: {
     // Too many failed sign-ins from one network address: refused for 15 minutes.
-    beforeOperation: [limitFailedLogins],
+    beforeOperation: [limitFailedLogins, limitPasswordResets, enforcePasswordPolicy],
     beforeLogin: [
       ({ user }) => {
         // Active accounts sign in; an invited account signs in once, by setting its password from
@@ -148,7 +155,7 @@ export const Users: CollectionConfig = {
           // was typed is replaced by an unknown random one, so nobody — the Super Admin included —
           // ever knows it. The person chooses their own from the invitation email. (Server
           // scripts without a signed-in user, e.g. the seed, keep what they set.)
-          if (req.user) {
+          if (await isInvitationCreate(req)) {
             data.password = randomSecret()
             data.accountStatus = 'invited'
           }
@@ -220,6 +227,11 @@ export const Users: CollectionConfig = {
   },
   fields: [
     { name: 'name', type: 'text', required: true, maxLength: 120 },
+    // Shown only on your own account; checked when you set a new password (auth/passwordPolicy.ts).
+    currentPasswordField,
+    // Phase 1 (K14): the sign-in email is changed by the Super Admin only (recorded in the Audit Log
+    // as an account change). Merged into Payload's own email field, which keeps its other rules.
+    { name: 'email', type: 'email', access: { update: superAdminFieldOnly } },
     {
       name: 'role',
       type: 'select',

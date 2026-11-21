@@ -15,7 +15,8 @@ import config from '@/payload.config'
 let payload: Payload
 const run = `d${Date.now().toString(36)}`
 const ids: number[] = []
-const pw = (n: number) => `pw-${run}-${n}!Aa`
+/** Test passwords that share nothing with the account's name or email (the password rule refuses those). */
+const pw = (n: number) => `Mango-tree-${n}-Aa!`
 const as = (r: { id: number }) => ({ overrideAccess: false as const, user: { ...r, collection: 'residents' } as unknown as User })
 const raw = (id: number) =>
   payload.db.findOne<{ id: number } & Record<string, unknown>>({ collection: 'residents', where: { id: { equals: id } } })

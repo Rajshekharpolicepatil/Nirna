@@ -29,9 +29,12 @@ import {
   newsSourceTypes,
   newsStatuses,
 } from './news/options'
+import { adminAccountsOnly } from '@/access/fieldRead'
 
 /** Ownership, origin, publication date and import data: Super Admin / server only. */
 const PROTECTED = { create: superAdminNewsField, update: superAdminNewsField }
+/** Sync bookkeeping: as PROTECTED, and not in the public API either (Phase 1, K12). */
+const INTERNAL = { ...PROTECTED, read: adminAccountsOnly }
 
 /** Slug for an article without English text (e.g. Kannada only): news-20261114-k3f9. */
 const fallbackSlug = () => {
@@ -396,7 +399,7 @@ export const News: CollectionConfig = {
                   fields: [
                     {
                       name: 'externalArticleId',
-                      access: PROTECTED,
+                      access: INTERNAL,
                       type: 'text',
                       index: true,
                       admin: { width: '50%', description: 'ID given by the provider.' },
@@ -412,7 +415,7 @@ export const News: CollectionConfig = {
                 },
                 {
                   name: 'dedupeKey',
-                  access: PROTECTED,
+                  access: INTERNAL,
                   type: 'text',
                   unique: true,
                   index: true,
@@ -447,7 +450,7 @@ export const News: CollectionConfig = {
                 },
                 {
                   name: 'reviewNote',
-                  access: PROTECTED,
+                  access: INTERNAL,
                   type: 'textarea',
                   admin: {
                     description: 'Why the sync held this for review (set automatically; editable).',

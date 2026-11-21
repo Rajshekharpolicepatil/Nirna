@@ -3,7 +3,8 @@ import config from '../../src/payload.config.js'
 
 export const testUser = {
   email: 'dev@payloadcms.com',
-  password: 'test',
+  // Meets the password rule for every account (Phase 1, K2): 8+ characters, not common, no name/email.
+  password: 'Coconut-grove-7731-Tq',
 }
 
 // Only Super Admins may open /admin, so the e2e admin user gets that role (local test DB only).

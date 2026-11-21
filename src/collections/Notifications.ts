@@ -3,7 +3,7 @@ import type { Access, CollectionConfig, FieldAccess, Where } from 'payload'
 import { isActive, isSuperAdmin } from '@/access/roles'
 
 import { notificationCategories } from './notificationCategories'
-import { isResident } from './Residents'
+import { isResident, isSignedInResident } from './Residents'
 
 /**
  * Website notifications — ONE collection for everybody (requirements §4.5, §8.7): Super Admin and
@@ -14,7 +14,7 @@ export { notificationCategories }
 
 /** Your own notifications only (staff accounts and residents are told apart by collection). */
 const ownNotifications: Access = ({ req }) => {
-  if (isResident(req.user)) return { recipientResident: { equals: req.user!.id } } as Where
+  if (isResident(req.user)) return isSignedInResident(req.user) ? ({ recipientResident: { equals: req.user!.id } } as Where) : false
   if (isActive(req.user)) return { recipientUser: { equals: req.user!.id } } as Where
   return false
 }

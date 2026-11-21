@@ -273,7 +273,8 @@ export const auditLogout: CollectionAfterLogoutHook = async ({ collection, req }
 
 export const auditForgotPassword: CollectionAfterForgotPasswordHook = async ({ args, collection }) => {
   const req = args.req as PayloadRequest
-  const email = (args.data as { email?: string } | undefined)?.email
+  // The address as Payload looked it up (`Ravi@X.com` = `ravi@x.com`), so per-account limits count it once.
+  const email = (args.data as { email?: string } | undefined)?.email?.trim().toLowerCase()
   if (!email || skip(req)) return
   await writeAudit(req.payload, req, {
     action: 'auth.password_reset_requested',
@@ -295,6 +296,9 @@ export const auditFailedAdminLogin: CollectionAfterErrorHook = async ({ collecti
     }
   })()
   if (!path.endsWith('/login') || !['AuthenticationError', 'LockedAuth', 'UnverifiedEmail', 'APIError'].includes(name ?? '')) return
+  // Phase 1 (K7): a sign-in already refused by the network limit (auth/loginLimit.ts) checked no
+  // password. Recording it would let anyone fill the Audit Log, and keep the limit closed for ever.
+  if ((error as { status?: number })?.status === 429) return
   await writeAudit(req.payload, req, {
     action: 'auth.login_failed',
     module: 'auth',

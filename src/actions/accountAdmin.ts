@@ -41,7 +41,11 @@ export async function sendPasswordResetAction(collection: AccountCollection, id:
   if (!isCollection(collection) || !validId(id)) return { ok: false, message: 'Unknown account.' }
   try {
     const account = await ctx.payload.findByID({ collection, id, depth: 0, overrideAccess: false, user: ctx.user })
-    await ctx.payload.forgotPassword({ collection, data: { email: account.email } })
+    const token = await ctx.payload.forgotPassword({ collection, data: { email: account.email } })
+    // Payload sends at most one reset link per account every 20 minutes (auth/resetLimit.ts).
+    if (!token) {
+      return { ok: false, message: 'A password-reset email went to this account less than 20 minutes ago. Please wait before sending another.' }
+    }
     return done('A password-reset email was sent. Nobody, including you, sees the password.')
   } catch {
     return { ok: false, message: 'The email could not be sent. Wait a minute and try again.' }

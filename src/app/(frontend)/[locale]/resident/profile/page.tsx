@@ -150,6 +150,7 @@ export default async function ResidentProfilePage({
           )}
           <AccountForm
             action={requestEmailChange}
+            idPrefix="change-email"
             fields={[
               {
                 name: 'email',
@@ -159,6 +160,15 @@ export default async function ResidentProfilePage({
                 required: true,
                 maxLength: 254,
                 rule: 'email',
+              },
+              {
+                name: 'currentPassword',
+                label: p.currentPassword ?? '',
+                type: 'password',
+                autoComplete: 'current-password',
+                required: true,
+                maxLength: 128,
+                rule: 'required',
               },
             ]}
             submit={p.emailButton ?? ''}

@@ -26,8 +26,10 @@ import { Residents } from './collections/Residents'
 import { Users } from './collections/Users'
 import { superAdminOnly } from './access'
 import { usesNewsAdmin } from './access/news'
+import { restrictDocumentLocks } from './access/documentLocks'
 import { hiddenUnlessSuperAdmin, isReporter, isSuperAdmin } from './access/roles'
-import { accountExport } from './auth/accountExport'
+import { accountExport, superAdminEndpoints } from './auth/accountExport'
+import { limitBlobUploads } from './storage/blobUploadLimit'
 import { resolveDatabase } from './db/connection'
 import { guardedEmailAdapter, smtpSettings } from './email/adapter'
 import { generateDescription, generateImage, generateTitle, generateURL } from './seo/generate'
@@ -76,6 +78,7 @@ const ownNewsPresets = (operation: 'update' | 'delete') => ({
   and: [NEWS_PRESETS, { [`access.${operation}.constraint`]: { equals: 'onlyMe' } }],
 })
 
+// Payload's own document-lock collection is tightened afterwards (access/documentLocks.ts).
 export default buildConfig({
   serverURL: process.env.NEXT_PUBLIC_SERVER_URL || '',
   email,
@@ -203,6 +206,12 @@ export default buildConfig({
   // Uploads through the server are capped at 10 MB (photos from phones fit easily). Allowed file
   // types are set per collection (Media: JPEG, PNG, WebP, AVIF, PDF — no SVG, no scripts).
   upload: { limits: { fileSize: 10 * 1024 * 1024 } },
+  /**
+   * GraphQL is off (Phase 1, K9, approved 21 Nov 2026): nothing on the site, the admin or the tests
+   * uses it — they all use the Local API or REST. One public endpoint fewer to protect;
+   * `POST /api/graphql` now answers 404. To turn it back on, remove this setting.
+   */
+  graphQL: { disable: true },
   plugins: [
     /**
      * Official Payload SEO plugin: the "Auto-generate" buttons and Google preview of the SEO section
@@ -224,6 +233,9 @@ export default buildConfig({
         ...collection,
         admin: { ...collection.admin, group: 'User Management', hidden: hiddenUnlessSuperAdmin },
         access: { read: superAdminOnly, create: superAdminOnly, update: superAdminOnly, delete: superAdminOnly },
+        // The plugin's own endpoints (/api/exports/download, /export-preview) do not use the access
+        // rules above: Super Admin only here too (Phase 1, K10).
+        endpoints: superAdminEndpoints(collection.endpoints),
       }),
       // Importing is not used: hidden and closed to everyone.
       overrideImportCollection: ({ collection }) => ({
@@ -251,4 +263,4 @@ export default buildConfig({
       alwaysInsertFields: true,
     }),
   ],
-})
+}).then(restrictDocumentLocks).then(limitBlobUploads)

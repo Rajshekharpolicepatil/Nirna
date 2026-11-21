@@ -46,6 +46,22 @@ async function context() {
   return { payload: await getPayloadClient(), resident, as: { overrideAccess: false as const, user: { ...resident, collection: 'residents' } as never } }
 }
 
+/**
+ * Checks the resident's current password. It is a real sign-in attempt, so wrong guesses count
+ * towards the 15-minute lockout. Returns the message to show, or null when it is right.
+ */
+async function currentPasswordProblem(
+  ctx: NonNullable<Awaited<ReturnType<typeof context>>>,
+  current: string,
+): Promise<AccountMessage | null> {
+  try {
+    await ctx.payload.login({ collection: 'residents', data: { email: ctx.resident.email, password: current } })
+    return null
+  } catch (err) {
+    return (err as { name?: string })?.name === 'LockedAuth' ? 'locked' : 'wrongPassword'
+  }
+}
+
 export async function updateProfile(_prev: AccountFormState, form: FormData): Promise<AccountFormState> {
   const ctx = await context()
   if (!ctx) return fail('blocked')
@@ -81,13 +97,8 @@ export async function changePassword(_prev: AccountFormState, form: FormData): P
   const errors: FieldErrors = newPasswordErrors(form, { email: ctx.resident.email, name: ctx.resident.name })
   if (!current) errors.currentPassword = 'required'
   if (hasErrors(errors)) return invalid(errors)
-  try {
-    // Checking the current password is a real sign-in attempt: wrong guesses count towards the
-    // 15-minute lockout.
-    await ctx.payload.login({ collection: 'residents', data: { email: ctx.resident.email, password: current } })
-  } catch (err) {
-    return fail((err as { name?: string })?.name === 'LockedAuth' ? 'locked' : 'wrongPassword')
-  }
+  const wrong = await currentPasswordProblem(ctx, current)
+  if (wrong) return fail(wrong)
   try {
     // Payload keeps this session and ends every other one.
     await ctx.payload.update({
@@ -107,8 +118,15 @@ export async function requestEmailChange(_prev: AccountFormState, form: FormData
   const ctx = await context()
   if (!ctx) return fail('blocked')
   const problem = checkEmail(str(form, 'email'))
-  if (problem) return invalid({ email: problem })
+  const current = str(form, 'currentPassword')
+  const errors: FieldErrors = {}
+  if (problem) errors.email = problem
+  if (!current) errors.currentPassword = 'required'
+  if (hasErrors(errors)) return invalid(errors)
   const email = tidyText(str(form, 'email')).toLowerCase()
+  // Phase 1 (K6): someone using a signed-in device must also know the password to move the account.
+  const wrong = await currentPasswordProblem(ctx, current)
+  if (wrong) return fail(wrong)
   try {
     const result = await startEmailChange(ctx.payload, ctx.resident, email)
     if (result === 'same') return invalid({ email: 'emailInvalid' })

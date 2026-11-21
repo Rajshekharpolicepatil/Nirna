@@ -130,7 +130,12 @@ describe('Seeded village data', () => {
       locale: 'en',
       overrideAccess: false,
     })
-    const seeded = docs.filter((d) => d.source?.includes('project owner'))
+    // Source notes are internal (Phase 1, K12): pick the seeded temples out with an internal read,
+    // then check what the public sees.
+    const internal = await payload.find({ collection: 'places', where: { featured: { equals: true } }, locale: 'en', depth: 0, limit: 100 })
+    const seededIds = new Set(internal.docs.filter((d) => d.source?.includes('project owner')).map((d) => d.id))
+    const seeded = docs.filter((d) => seededIds.has(d.id))
+    for (const place of seeded) expect(place).not.toHaveProperty('source')
     expect(seeded.map((d) => d.name)).toEqual([
       'Basaweshwara Temple',
       'Hanuman Temple',

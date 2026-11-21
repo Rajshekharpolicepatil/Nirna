@@ -1,4 +1,4 @@
-import { getPayload, type Payload } from 'payload'
+import { createLocalReq, getPayload, type Payload, type PayloadRequest } from 'payload'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
@@ -9,6 +9,7 @@ import {
   tooManyResetRequests,
   unknownAddressKey,
 } from '@/auth/accountRequests'
+import { TOO_MANY_RESETS_MESSAGE } from '@/auth/resetLimit'
 import { ipHashOf } from '@/hooks/auditTrail'
 import { writeAudit } from '@/lib/audit'
 import type { Resident } from '@/payload-types'
@@ -21,6 +22,7 @@ import config from '@/payload.config'
 let payload: Payload
 const run = `ar${Date.now().toString(36)}`
 const ids: number[] = []
+const userIds: number[] = []
 let sent: { to: string; subject: string; html: string }[] = []
 /** A made-up network address per run, so limits from earlier runs never interfere. */
 const octet = () => Math.floor(Math.random() * 250) + 1
@@ -53,6 +55,7 @@ beforeEach(() => {
 afterAll(async () => {
   vi.restoreAllMocks()
   for (const id of ids) await payload.delete({ collection: 'residents', id }).catch(() => undefined)
+  for (const id of userIds) await payload.delete({ collection: 'users', id }).catch(() => undefined)
 })
 
 describe('Forgot password: the email says what applies', () => {
@@ -85,7 +88,7 @@ describe('Forgot password: the email says what applies', () => {
     expect(keyed.totalDocs).toBe(1)
   })
 
-  it(`at most ${RESET_LINKS_PER_ACCOUNT_PER_HOUR} reset links per account per hour (and Payload ignores repeats within 15 seconds)`, async () => {
+  it(`at most ${RESET_LINKS_PER_ACCOUNT_PER_HOUR} reset links per account per hour (and Payload ignores repeats within 20 minutes)`, async () => {
     const r = await resident({ email: `ar-many-${run}@test.local` })
     expect(await handlePasswordResetRequest(payload, { email: r.email, language: 'en', headers: network() })).toBe('link')
     expect(await handlePasswordResetRequest(payload, { email: r.email, language: 'en', headers: network() })).toBe('limited')
@@ -112,6 +115,92 @@ describe('Forgot password: the email says what applies', () => {
       await handlePasswordResetRequest(payload, { email: `ar-net-${i}-${run}@test.local`, language: 'en', headers })
     }
     expect(await tooManyResetRequests(payload, hash)).toBe(true)
+  })
+})
+
+/** `POST /api/<collection>/forgot-password` as the REST API calls it (no website form in between). */
+async function restReset(collection: 'residents' | 'users', email: string, headers = network()) {
+  const endpoint = (payload.collections[collection].config.endpoints || []).find(
+    (e) => e.path === '/forgot-password' && e.method === 'post',
+  )
+  if (!endpoint) throw new Error(`No forgot-password endpoint on ${collection}`)
+  const req = (await createLocalReq({ locale: 'en' }, payload)) as PayloadRequest
+  req.data = { email }
+  Object.assign(req, { headers })
+  return endpoint.handler(req)
+}
+
+describe('Every way of asking for a reset link obeys the same limits (Phase 1, K1)', () => {
+  it('the REST endpoint for residents does what the website does, with the same answer for every address', async () => {
+    const r = await resident({ email: `ar-rest-${run}@test.local` })
+    const unknown = `ar-rest-none-${run}@test.local`
+    const answers = [
+      await restReset('residents', r.email),
+      await restReset('residents', unknown),
+      // The same account again, typed in capitals, within 20 minutes: ignored, but the same answer.
+      await restReset('residents', r.email.toUpperCase()),
+    ]
+    const bodies = await Promise.all(answers.map((a) => a.json()))
+    expect(answers.map((a) => a.status)).toEqual([200, 200, 200])
+    expect(new Set(bodies.map((b) => JSON.stringify(b))).size).toBe(1)
+    expect(sent.filter((m) => m.to === r.email)).toHaveLength(1)
+    expect(sent.filter((m) => m.to === unknown)).toHaveLength(1)
+    expect(sent[1]!.html).toContain('/en/register') // the "no account" note, in the request's language
+  })
+
+  it('Payload\u2019s own operation (GraphQL, other callers): one link per account per 20 minutes', async () => {
+    const r = await resident({ email: `ar-direct-${run}@test.local` })
+    expect(await payload.forgotPassword({ collection: 'residents', data: { email: r.email } })).toBeTruthy()
+    expect(await payload.forgotPassword({ collection: 'residents', data: { email: r.email } })).toBeNull()
+    expect(sent.filter((m) => m.to === r.email)).toHaveLength(1)
+  })
+
+  it('the network limit refuses every path once used up, for known and unknown addresses alike', async () => {
+    const r = await resident({ email: `ar-netcap-${run}@test.local` })
+    const headers = network()
+    for (let i = 0; i < RESET_REQUESTS_PER_NETWORK_PER_HOUR; i++) {
+      await writeAudit(payload, undefined, {
+        action: 'auth.password_reset_requested',
+        module: 'auth',
+        recordTitle: `ar-filler-${i}-${run}@test.local`,
+        ipHash: ipHashOf(headers),
+      })
+    }
+    await expect(restReset('residents', r.email, headers)).rejects.toThrow(TOO_MANY_RESETS_MESSAGE)
+    await expect(restReset('residents', `ar-netcap-none-${run}@test.local`, headers)).rejects.toThrow(TOO_MANY_RESETS_MESSAGE)
+    await expect(restReset('users', `ar-netcap-admin-${run}@test.local`, headers)).rejects.toThrow(TOO_MANY_RESETS_MESSAGE)
+    await expect(
+      payload.forgotPassword({ collection: 'residents', data: { email: r.email }, req: { headers } }),
+    ).rejects.toThrow(TOO_MANY_RESETS_MESSAGE)
+    expect(sent).toHaveLength(0)
+    // Staff invitations create their link without sending a reset email: never limited.
+    expect(
+      await payload.forgotPassword({ collection: 'residents', data: { email: r.email }, disableEmail: true, req: { headers } }),
+    ).toBeTruthy()
+  })
+
+  it('the admin endpoint: same answer for an admin account and an unknown address; one link per 20 minutes', async () => {
+    const u = await payload.create({
+      collection: 'users',
+      data: { email: `ar-admin-${run}@test.local`, password: `pw-${run}!Aa1`, name: 'Reset Admin', role: 'staff', accountStatus: 'active' } as never,
+    })
+    userIds.push(u.id)
+    sent = [] // the invitation email
+    const answers = [
+      await restReset('users', u.email),
+      await restReset('users', `ar-admin-none-${run}@test.local`),
+      await restReset('users', u.email),
+    ]
+    const bodies = await Promise.all(answers.map((a) => a.json()))
+    expect(answers.map((a) => a.status)).toEqual([200, 200, 200])
+    expect(new Set(bodies.map((b) => JSON.stringify(b))).size).toBe(1)
+    expect(sent.filter((m) => m.to === u.email)).toHaveLength(1)
+    expect(sent).toHaveLength(1)
+  })
+
+  it('a malformed address is refused the same way whoever asks', async () => {
+    await expect(restReset('residents', 'not-an-email')).rejects.toThrow('Missing email.')
+    await expect(restReset('users', '')).rejects.toThrow('Missing email.')
   })
 })
 

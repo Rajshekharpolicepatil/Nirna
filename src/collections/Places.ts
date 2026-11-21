@@ -5,6 +5,7 @@ import { coordinateFields, reservedSlug, seoFields, slugField, verificationField
 import { auditRecord } from '@/hooks/auditTrail'
 import { revalidateHooks } from '@/hooks/revalidateSite'
 import { previewAdmin } from '@/utilities/generatePreviewPath'
+import { blankUntilVerified } from '@/access/fieldRead'
 
 /**
  * Landmarks etc. live at /places/<slug>, so a Place may not take the address of a section page
@@ -32,7 +33,8 @@ const verifiedSection = (name: string, label: string): Field => ({
   label,
   admin: { initCollapsed: true },
   fields: [
-    { name, type: 'richText', localized: true, label },
+    // Phase 1 (K12): unverified text stays out of the public API too.
+    { name, type: 'richText', localized: true, label, hooks: { afterRead: [blankUntilVerified(`${name}Verified`)] } },
     {
       name: `${name}Verified`,
       type: 'checkbox',
