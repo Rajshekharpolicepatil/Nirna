@@ -13,6 +13,8 @@ import {
 import { NotificationList } from '@/components/account/NotificationList'
 import { PendingButton } from '@/components/account/PendingButton'
 import { AccountPanel, ResidentShell } from '@/components/account/ResidentShell'
+import { historyTexts, ownHistory, servicesTexts } from '@/components/residentServices/data'
+import { SubmissionList } from '@/components/residentServices/SubmissionList'
 import { Icon, type IconName } from '@/components/shared/Icon'
 import { fill } from '@/email/layout'
 import { isLocale } from '@/i18n/config'
@@ -36,11 +38,15 @@ export default async function ResidentDashboardPage({
   if (!isLocale(locale)) notFound()
   const resident = await getSignedInResident()
   if (!resident) redirect(accountHref(locale, 'login'))
-  const [t, notices, unread] = await Promise.all([
+  const [t, notices, unread, servicesWords, historyWords, recent] = await Promise.all([
     accountTexts(locale),
     residentNotifications(resident, 4),
     residentUnreadCount(resident),
+    servicesTexts(locale),
+    historyTexts(locale),
+    ownHistory(resident, { limit: 3 }),
   ])
+  const h = historyWords.history ?? {}
   const d = t.dashboard ?? {}
   const s = t.dashboardSections ?? {}
   const a = t.accountArea ?? {}
@@ -82,11 +88,13 @@ export default async function ResidentDashboardPage({
     { label: d.mobileLabel, value: resident.mobile, icon: 'phone' },
     { label: d.wardLabel, value: resident.ward, icon: 'pin' },
   ]
-  const services: { heading?: string | null; text?: string | null; icon: IconName }[] = [
-    { heading: s.complaints, text: a.complaintsText, icon: 'alert' },
-    { heading: s.feedback, text: a.feedbackText, icon: 'chat' },
-    { heading: s.suggestions, text: a.suggestionsText, icon: 'idea' },
+  // A service card becomes a link only once that service is open (all three from Stage 2.4).
+  const services: { heading?: string | null; text?: string | null; icon: IconName; href?: string }[] = [
+    { heading: s.complaints, text: a.complaintsText, icon: 'alert', href: `/${locale}/resident/complaints` },
+    { heading: s.feedback, text: a.feedbackText, icon: 'chat', href: `/${locale}/resident/feedback` },
+    { heading: s.suggestions, text: a.suggestionsText, icon: 'idea', href: `/${locale}/resident/project-suggestions` },
   ]
+  const openLabel = servicesWords.common?.openService
 
   return (
     <ResidentShell
@@ -169,6 +177,21 @@ export default async function ResidentDashboardPage({
           ))}
         </ul>
 
+        <AccountPanel
+          heading={h.recentHeading}
+          id="recent-submissions"
+          action={
+            recent.totalDocs > 0 && h.seeAll ? (
+              <Link href={`/${locale}/resident/submissions`} className={textLink}>
+                {h.seeAll}
+                <Icon name="arrowRight" className="size-4" />
+              </Link>
+            ) : undefined
+          }
+        >
+          <SubmissionList items={recent.docs as never} s={servicesWords} locale={locale} showKind h={h} />
+        </AccountPanel>
+
         <div className="grid gap-5 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
           <AccountPanel
             heading={t.notifications?.heading}
@@ -228,25 +251,48 @@ export default async function ResidentDashboardPage({
             {a.servicesHeading}
           </h2>
           <ul className="grid gap-3 md:grid-cols-3">
-            {services.map((service) => (
-              <li
-                key={service.icon}
-                className="flex h-full flex-col gap-2 rounded-2xl border border-dashed border-primary/30 bg-surface/70 p-4"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="grid size-10 place-items-center rounded-xl bg-primary-soft text-primary">
-                    <Icon name={service.icon} className="size-5" />
-                  </span>
-                  {a.comingSoonBadge && (
-                    <span className="rounded-full bg-accent/25 px-2.5 py-0.5 text-xs font-semibold text-warning-ink">
-                      {a.comingSoonBadge}
+            {services.map((service) =>
+              service.href ? (
+                <li key={service.icon}>
+                  <Link
+                    href={service.href}
+                    className="flex h-full flex-col gap-2 rounded-2xl border border-primary/30 bg-surface p-4 transition-colors hover:border-primary hover:bg-primary-soft/40"
+                  >
+                    <span className="flex items-center justify-between gap-2">
+                      <span className="grid size-10 place-items-center rounded-xl bg-primary-soft text-primary">
+                        <Icon name={service.icon} className="size-5" />
+                      </span>
+                      {openLabel && (
+                        <span className="inline-flex items-center gap-1 text-sm font-semibold text-primary">
+                          {openLabel}
+                          <Icon name="arrowRight" className="size-4" />
+                        </span>
+                      )}
                     </span>
-                  )}
-                </div>
-                <h3 className="font-semibold text-ink">{service.heading}</h3>
-                {service.text && <p className="text-sm text-ink-muted">{service.text}</p>}
-              </li>
-            ))}
+                    <span className="font-semibold text-ink">{service.heading}</span>
+                    {service.text && <span className="text-sm text-ink-muted">{service.text}</span>}
+                  </Link>
+                </li>
+              ) : (
+                <li
+                  key={service.icon}
+                  className="flex h-full flex-col gap-2 rounded-2xl border border-dashed border-primary/30 bg-surface/70 p-4"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="grid size-10 place-items-center rounded-xl bg-primary-soft text-primary">
+                      <Icon name={service.icon} className="size-5" />
+                    </span>
+                    {a.comingSoonBadge && (
+                      <span className="rounded-full bg-accent/25 px-2.5 py-0.5 text-xs font-semibold text-warning-ink">
+                        {a.comingSoonBadge}
+                      </span>
+                    )}
+                  </div>
+                  <h3 className="font-semibold text-ink">{service.heading}</h3>
+                  {service.text && <p className="text-sm text-ink-muted">{service.text}</p>}
+                </li>
+              ),
+            )}
           </ul>
         </section>
       </div>

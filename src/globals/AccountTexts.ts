@@ -9,7 +9,7 @@ import { revalidateGlobalAfterChange } from '@/hooks/revalidateSite'
  * Resident Dashboard) and in the account emails, in Kannada and English — editable here, never
  * hard-coded. Placeholders in {braces} are filled in automatically.
  */
-type Spec = [name: string, label: string, opts?: { long?: boolean; help?: string }]
+export type Spec = [name: string, label: string, opts?: { long?: boolean; help?: string }]
 
 const texts = (specs: Spec[]): Field[] =>
   specs.map(
@@ -24,7 +24,7 @@ const texts = (specs: Spec[]): Field[] =>
       }) as Field,
   )
 
-const group = (name: string, label: string, specs: Spec[]): Field => ({
+export const group = (name: string, label: string, specs: Spec[]): Field => ({
   name,
   label,
   type: 'group',
@@ -287,7 +287,8 @@ export const ACCOUNT_EMAIL_GROUPS = [
  */
 export const DASHBOARD_GROUPS = ['dashboard', 'dashboardSections', 'accountArea', 'profile', 'notifications', 'deletion'] as const
 
-const common = {
+/** Shared settings of the text globals (read by anyone, edited by the Super Admin). */
+export const textGlobalCommon = {
   admin: { group: 'Settings', hidden: hiddenUnlessSuperAdmin },
   access: { read: anyone, update: superAdminOnly },
   hooks: { afterChange: [revalidateGlobalAfterChange] },
@@ -296,8 +297,8 @@ const common = {
 export const AccountTexts: GlobalConfig = {
   slug: 'account-texts',
   label: 'Account Texts',
-  ...common,
-  admin: { ...common.admin, description: 'Wording of the sign-in, registration and password pages and of the account emails.' },
+  ...textGlobalCommon,
+  admin: { ...textGlobalCommon.admin, description: 'Wording of the sign-in, registration and password pages and of the account emails.' },
   fields: [
     {
       type: 'tabs',
@@ -312,7 +313,7 @@ export const AccountTexts: GlobalConfig = {
 export const ResidentDashboardTexts: GlobalConfig = {
   slug: 'resident-dashboard-texts',
   label: 'Resident Dashboard Texts',
-  ...common,
-  admin: { ...common.admin, description: 'Wording of the Resident Dashboard, account settings and notifications pages.' },
+  ...textGlobalCommon,
+  admin: { ...textGlobalCommon.admin, description: 'Wording of the Resident Dashboard, account settings and notifications pages.' },
   fields: pagesTab(DASHBOARD_GROUPS),
 }

@@ -7,6 +7,7 @@ import { KeepSignedIn } from '@/components/account/KeepSignedIn'
 import { PendingButton } from '@/components/account/PendingButton'
 import { UnreadSync } from '@/components/account/UnreadSync'
 import { UnreadBadge } from '@/components/layout/AccountButton'
+import { complaintsTexts, historyTexts, servicesTexts } from '@/components/residentServices/data'
 import { Container } from '@/components/shared/Container'
 import { Icon, type IconName } from '@/components/shared/Icon'
 import { fill } from '@/email/layout'
@@ -14,7 +15,7 @@ import type { AccountTexts } from '@/email/texts'
 import type { Locale } from '@/i18n/config'
 import type { Resident } from '@/payload-types'
 
-export type AccountPage = 'overview' | 'notifications' | 'settings'
+export type AccountPage = 'overview' | 'notifications' | 'settings' | 'feedback' | 'projects' | 'complaints' | 'submissions'
 
 /** First letter of the first two words of the name (works for Kannada letters too). */
 function initials(name: string) {
@@ -38,7 +39,7 @@ export const formatDate = (iso: string, locale: Locale, options: Intl.DateTimeFo
  * The frame of every Resident Dashboard page: a welcome banner with Sign out, and the account menu
  * (a side menu on wide screens, tabs on phones). Each page brings its own title and content.
  */
-export function ResidentShell({
+export async function ResidentShell({
   locale,
   resident,
   t,
@@ -60,6 +61,12 @@ export function ResidentShell({
 }) {
   const d = t.dashboard ?? {}
   const a = t.accountArea ?? {}
+  const [servicesWords, complaintsWords, historyWords] = await Promise.all([
+    servicesTexts(locale),
+    complaintsTexts(locale),
+    historyTexts(locale),
+  ])
+  const services = servicesWords.common ?? {}
   const memberSince = a.memberSince
     ? fill(a.memberSince, {
         date: formatDate(resident.createdAt, locale, { month: 'long', year: 'numeric' }),
@@ -71,6 +78,31 @@ export function ResidentShell({
       href: accountHref(locale, 'dashboard'),
       label: a.overview ?? '',
       icon: 'grid',
+    },
+    // Resident Services (Phase 2): everything the resident sent, then each service.
+    {
+      page: 'submissions',
+      href: `/${locale}/resident/submissions`,
+      label: historyWords.history?.menu ?? '',
+      icon: 'list',
+    },
+    {
+      page: 'complaints',
+      href: `/${locale}/resident/complaints`,
+      label: complaintsWords.complaints?.menu ?? '',
+      icon: 'alert',
+    },
+    {
+      page: 'feedback',
+      href: `/${locale}/resident/feedback`,
+      label: services.menuFeedback ?? '',
+      icon: 'chat',
+    },
+    {
+      page: 'projects',
+      href: `/${locale}/resident/project-suggestions`,
+      label: services.menuProjects ?? '',
+      icon: 'idea',
     },
     {
       page: 'notifications',
@@ -121,9 +153,11 @@ export function ResidentShell({
       </div>
 
       <Container className="pt-6 sm:pt-8">
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[14rem_minmax(0,1fr)] lg:items-start">
-          <nav aria-label={a.menuLabel ?? undefined} className="lg:sticky lg:top-24">
-            <ul className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 lg:mx-0 lg:flex-col lg:overflow-visible lg:rounded-2xl lg:bg-surface lg:p-2 lg:shadow-(--shadow-card)">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[14rem_minmax(0,1fr)] lg:items-start">
+          <nav aria-label={a.menuLabel ?? undefined} className="min-w-0 lg:sticky lg:top-24">
+            {/* Phones: the items wrap onto more lines (all visible, nothing wider than the screen);
+                a sideways-scrolling row still made mobile browsers lay the page out wider. */}
+            <ul className="flex flex-wrap gap-2 lg:flex-col lg:flex-nowrap lg:rounded-2xl lg:bg-surface lg:p-2 lg:shadow-(--shadow-card)">
               {menu.map((item) => {
                 const current = item.page === active
                 return (

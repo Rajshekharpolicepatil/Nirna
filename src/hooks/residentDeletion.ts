@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto'
 import { APIError, type CollectionAfterChangeHook, type CollectionBeforeChangeHook } from 'payload'
 
 import { isSuperAdmin } from '@/access/roles'
+import { anonymiseResidentRecords } from '@/lib/residentServices/privacy'
 
 type DeletionRequest = {
   requestedAt?: string | null
@@ -75,7 +76,8 @@ export const applyDeletionDecision: CollectionBeforeChangeHook = ({ context, dat
 
 /**
  * After an approved deletion is saved (same database transaction): no password is left on the
- * account, and earlier Audit Log entries keep their events but lose the personal details. Runs
+ * account, Resident Services records are anonymised, and earlier Audit Log entries keep their
+ * events but lose the personal details. Runs
  * after the audit hook, so the entry for this decision is covered too.
  */
 export const finishDeletionApproval: CollectionAfterChangeHook = async ({ doc, req }) => {
@@ -83,6 +85,9 @@ export const finishDeletionApproval: CollectionAfterChangeHook = async ({ doc, r
   if (typeof oldEmail !== 'string') return doc
   delete req.context[APPROVED_EMAIL]
   await req.payload.db.updateOne({ collection: 'residents', id: doc.id, data: { hash: null, salt: null }, req, returning: false })
+  // Phase 2, Stage 2.7: their submissions become anonymous records, their notices are deleted and
+  // their place suggestions lose the link and contact details (see lib/residentServices/privacy.ts).
+  await anonymiseResidentRecords(req, doc.id)
   await req.payload.update({
     collection: 'audit-log',
     where: {

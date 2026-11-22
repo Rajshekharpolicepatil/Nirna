@@ -24,6 +24,8 @@ export type Field = {
   rule?: FieldRule
   /** Phone keyboard to show. */
   inputMode?: 'email' | 'tel' | 'text'
+  /** Visible lines of a textarea (default 3). */
+  rows?: number
 }
 
 const inputClass =
@@ -138,7 +140,7 @@ export function AccountForm({
     return (
       <div className="grid gap-4">
         <p ref={statusRef} tabIndex={-1} role="status" className="rounded-xl bg-primary-soft px-4 py-3 text-sm text-primary outline-none">
-          {successText.replaceAll('{email}', state.detail ?? '')}
+          {successText.replaceAll('{email}', state.detail ?? '').replaceAll('{reference}', state.detail ?? '')}
         </p>
         {successExtra}
       </div>
@@ -152,7 +154,7 @@ export function AccountForm({
   // Forms that stay open (profile): a short confirmation above the form.
   const note =
     state.status === 'ok' && state.message
-      ? (messages[state.message] ?? '').replace('{email}', state.detail ?? '')
+      ? (messages[state.message] ?? '').replace('{email}', state.detail ?? '').replace('{reference}', state.detail ?? '')
       : ''
 
   return (
@@ -241,7 +243,7 @@ export function AccountForm({
                 ))}
               </select>
             ) : f.type === 'textarea' ? (
-              <textarea {...common} defaultValue={f.defaultValue} maxLength={f.maxLength} rows={3} className={inputClass} />
+              <textarea {...common} defaultValue={f.defaultValue} maxLength={f.maxLength} rows={f.rows ?? 3} className={inputClass} />
             ) : (
               <input
                 {...common}

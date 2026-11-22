@@ -175,7 +175,7 @@ export const auditAccountDelete: CollectionAfterDeleteHook = async ({ doc, req }
 
 // --- Residents ------------------------------------------------------------------------------------
 
-const RESIDENT_PROFILE = ['name', 'mobile', 'ward', 'preferredLanguage', 'notificationPreferences'] as const
+const RESIDENT_PROFILE = ['name', 'mobile', 'ward', 'preferredLanguage', 'notificationPreferences', 'emailUpdates'] as const
 
 const residentEntry = (req: PayloadRequest, doc: Doc, e: EntryBits) =>
   writeAudit(
@@ -307,4 +307,33 @@ export const auditFailedAdminLogin: CollectionAfterErrorHook = async ({ collecti
     result: name,
     ipHash: ipHashOf(req.headers),
   })
+}
+
+// --- Place suggestions (Phase 2, Stage 2.6) -------------------------------------------------------
+
+/**
+ * The office's review of a place suggestion: a status change is recorded with who made it. A change
+ * to the internal notes is noted as having happened, never with the notes' text; the visitor's
+ * name and contact details are never copied into the audit trail.
+ */
+export const auditSuggestionReview: CollectionAfterChangeHook = async ({ doc, previousDoc, operation, req }) => {
+  if (skip(req) || operation !== 'update' || !previousDoc) return doc
+  const statusChanged = previousDoc.status !== doc.status
+  const notesChanged = (previousDoc.adminNotes ?? '') !== (doc.adminNotes ?? '')
+  if (!statusChanged && !notesChanged) return doc
+  await writeAudit(
+    req.payload,
+    req,
+    {
+      action: 'suggestion.reviewed',
+      module: 'suggestions',
+      targetCollection: 'content-submissions',
+      recordId: doc.id,
+      recordTitle: typeof doc.placeName === 'string' ? doc.placeName : `#${doc.id}`,
+      changes: statusChanged ? { status: { from: previousDoc.status, to: doc.status } } : null,
+      details: notesChanged ? { internalNotesChanged: true } : null,
+    },
+    { sameTransaction: true },
+  )
+  return doc
 }

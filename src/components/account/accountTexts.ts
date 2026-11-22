@@ -30,13 +30,14 @@ export const accountMessages = (t: AccountText): Partial<Record<AccountMessage, 
 }
 
 /** The resident's own notifications, newest first (read with their own access rights). */
-export async function residentNotifications(resident: { id: number }, limit: number) {
+export async function residentNotifications(resident: { id: number }, limit: number, page = 1) {
   const payload = await getPayloadClient()
   return payload.find({
     collection: 'notifications',
     where: { recipientResident: { equals: resident.id } },
     sort: '-createdAt',
     limit,
+    page,
     depth: 0,
     overrideAccess: false,
     user: { ...resident, collection: 'residents' } as never,

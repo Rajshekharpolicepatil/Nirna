@@ -31,6 +31,10 @@ export const MODULES = [
   { value: 'places', label: 'Places (temples, landmarks)', collection: 'places' },
   { value: 'facilities', label: 'Facilities (schools, health, offices)', collection: 'facilities' },
   { value: 'map-locations', label: 'Village map locations', collection: 'map-locations' },
+  // Resident Services (Phase 2): three modules sharing one collection, one per kind of submission.
+  { value: 'feedback', label: 'Panchayat feedback', collection: 'resident-submissions' },
+  { value: 'project-suggestions', label: 'Project suggestions', collection: 'resident-submissions' },
+  { value: 'complaints', label: 'Complaints', collection: 'resident-submissions' },
 ] as const satisfies readonly { value: string; label: string; collection: CollectionSlug }[]
 
 export type ModuleKey = (typeof MODULES)[number]['value']
@@ -40,11 +44,23 @@ export const ACTIONS: readonly Action[] = ['view', 'create', 'edit', 'publish', 
 export const SCOPES = [
   { label: 'All records', value: 'all' },
   { label: 'Assigned records only', value: 'assigned' },
+  // Resident Services only (D5): records assigned to the staff member's own Department.
+  { label: "My department's records", value: 'department' },
 ] as const
+
+/** Modules whose records carry an assigned department (the only ones the department scope fits). */
+export const DEPARTMENT_SCOPE_MODULES: readonly ModuleKey[] = ['feedback', 'project-suggestions', 'complaints']
 
 type Grant = { module?: string | null; scope?: string | null } & Partial<Record<Action, boolean | null>>
 type MaybeAccount =
-  | { id?: number | string; collection?: string | null; role?: string | null; accountStatus?: string | null; permissions?: Grant[] | null }
+  | {
+      id?: number | string
+      collection?: string | null
+      role?: string | null
+      accountStatus?: string | null
+      permissions?: Grant[] | null
+      department?: number | { id?: number } | null
+    }
   | null
   | undefined
 
@@ -58,11 +74,22 @@ export function can(user: unknown, module: ModuleKey, action: Action): boolean {
   return Boolean(grantFor(user as MaybeAccount, module)?.[action])
 }
 
-/** The records a staff member may act on: all of them, or only those assigned to them. */
-export function scopeWhere(user: unknown, module: ModuleKey): Where | true {
+/**
+ * The records a staff member may act on: all of them, only those assigned to them, or (Resident
+ * Services only) those assigned to their department. `false` = none: a department scope without a
+ * department on the account, or on a module that has no departments, gives nothing rather than all.
+ */
+export function scopeWhere(user: unknown, module: ModuleKey): Where | boolean {
   if (isSuperAdmin(user as MaybeAccount)) return true
   const grant = grantFor(user as MaybeAccount, module)
-  return grant?.scope === 'assigned' ? { assignedTo: { equals: (user as { id: number }).id } } : true
+  if (grant?.scope === 'assigned') return { assignedTo: { equals: (user as { id: number }).id } }
+  if (grant?.scope === 'department') {
+    const dept = (user as MaybeAccount)?.department
+    const deptId = typeof dept === 'object' && dept ? dept.id : dept
+    if (!DEPARTMENT_SCOPE_MODULES.includes(module) || !deptId) return false
+    return { assignedDepartment: { equals: deptId } }
+  }
+  return true
 }
 
 /**
@@ -72,6 +99,7 @@ export function scopeWhere(user: unknown, module: ModuleKey): Where | true {
 export function versionScopeWhere(user: unknown, module: ModuleKey): Where | boolean {
   if (!can(user, module, 'view')) return false
   const scoped = scopeWhere(user, module)
+  if (scoped === false) return false
   return scoped === true ? true : { 'version.assignedTo': { equals: (user as { id: number }).id } }
 }
 
@@ -198,3 +226,9 @@ export const hiddenUnlessModule =
   (module: ModuleKey) =>
   ({ user }: { user: unknown }): boolean =>
     !ACTIONS.some((a) => can(user, module, a))
+
+/** The same for a collection shared by several modules (Resident Submissions). */
+export const hiddenUnlessAnyModule =
+  (modules: readonly ModuleKey[]) =>
+  ({ user }: { user: unknown }): boolean =>
+    !modules.some((m) => ACTIONS.some((a) => can(user, m, a)))

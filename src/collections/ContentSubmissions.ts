@@ -2,6 +2,7 @@ import type { CollectionConfig } from 'payload'
 import { hiddenUnlessSuperAdmin } from '@/access/roles'
 
 import { superAdminOnly } from '@/access'
+import { auditSuggestionReview } from '@/hooks/auditTrail'
 
 /** Where a suggestion was sent from (the Places section of the form). */
 export const submissionSections = [
@@ -37,6 +38,8 @@ export const ContentSubmissions: CollectionConfig = {
     update: superAdminOnly,
     delete: superAdminOnly,
   },
+  // Phase 2, Stage 2.6: the office's review (status, internal notes) is recorded in the audit trail.
+  hooks: { afterChange: [auditSuggestionReview] },
   fields: [
     {
       type: 'row',
@@ -96,6 +99,16 @@ export const ContentSubmissions: CollectionConfig = {
           ],
         },
       ],
+    },
+    {
+      // Phase 2: a signed-in resident's suggestion is linked to their account (from the session,
+      // never from the form) so it appears in their My Submissions. Anonymous ones stay unlinked.
+      name: 'resident',
+      type: 'relationship',
+      relationTo: 'residents',
+      index: true,
+      access: { create: () => false, update: () => false },
+      admin: { position: 'sidebar', readOnly: true, description: 'Set when a signed-in resident sent it.' },
     },
     {
       name: 'status',

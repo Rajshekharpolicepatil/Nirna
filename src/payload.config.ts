@@ -9,6 +9,8 @@ import sharp from 'sharp'
 import { fileURLToPath } from 'url'
 
 import { ComplaintCategories } from './collections/ComplaintCategories'
+import { ResidentSubmissions } from './collections/ResidentSubmissions'
+import { SubmissionUpdates } from './collections/SubmissionUpdates'
 import { AuditLog } from './collections/AuditLog'
 import { ContentSubmissions } from './collections/ContentSubmissions'
 import { NewsSources } from './collections/NewsSources'
@@ -26,6 +28,8 @@ import { Residents } from './collections/Residents'
 import { Users } from './collections/Users'
 import { superAdminOnly } from './access'
 import { usesNewsAdmin } from './access/news'
+import { ACTIONS, can } from './access/permissions'
+import { SUBMISSION_MODULES } from './lib/residentServices/workflow'
 import { restrictDocumentLocks } from './access/documentLocks'
 import { hiddenUnlessSuperAdmin, isReporter, isSuperAdmin } from './access/roles'
 import { accountExport, superAdminEndpoints } from './auth/accountExport'
@@ -37,6 +41,12 @@ import { defaultLexical } from './fields/defaultLexical'
 import { Footer } from './globals/Footer'
 import { Header } from './globals/Header'
 import { AccountTexts, ResidentDashboardTexts } from './globals/AccountTexts'
+import {
+  ResidentComplaintsTexts,
+  ResidentHistoryTexts,
+  ResidentServicesNotices,
+  ResidentServicesTexts,
+} from './globals/ResidentServicesTexts'
 import { SiteSettings } from './globals/SiteSettings'
 import { VillageProfile } from './globals/VillageProfile'
 import { defaultLocale, localeLabels, locales } from './i18n/config'
@@ -72,11 +82,23 @@ const email = smtp
   : undefined
 
 /** Saved views of the News list. */
-const NEWS_PRESETS = { relatedCollection: { equals: 'news' } } as const
-/** A person's own private News views ("Only me"; Payload adds them as the only user). */
-const ownNewsPresets = (operation: 'update' | 'delete') => ({
-  and: [NEWS_PRESETS, { [`access.${operation}.constraint`]: { equals: 'onlyMe' } }],
-})
+/**
+ * Saved list views a non-Super Admin may use: News views for News staff and reporters, Resident
+ * Submissions views for staff holding a Resident Services module (Phase 2). Nobody else.
+ */
+const presetLists = (user: unknown): string[] => [
+  ...(usesNewsAdmin(user as never) ? ['news'] : []),
+  ...(SUBMISSION_MODULES.some((m) => ACTIONS.some((a) => can(user, m, a))) ? ['resident-submissions'] : []),
+]
+const presetsFor = (user: unknown) => {
+  const lists = presetLists(user)
+  return lists.length ? { relatedCollection: { in: lists } } : false
+}
+/** A person's own private views ("Only me"; Payload adds them as the only user). */
+const ownPresets = (user: unknown, operation: 'update' | 'delete') => {
+  const allowed = presetsFor(user)
+  return allowed ? { and: [allowed, { [`access.${operation}.constraint`]: { equals: 'onlyMe' } }] } : false
+}
 
 // Payload's own document-lock collection is tightened afterwards (access/documentLocks.ts).
 export default buildConfig({
@@ -144,6 +166,8 @@ export default buildConfig({
     Media,
     // Complaints (categories only; workflow in Phase 4)
     ComplaintCategories,
+    ResidentSubmissions,
+    SubmissionUpdates,
     // News Management (one News collection + private configuration / history)
     NewsSources,
     NewsSyncLogs,
@@ -166,11 +190,11 @@ export default buildConfig({
    */
   queryPresets: {
     access: {
-      read: ({ req }) => (isSuperAdmin(req.user) ? true : usesNewsAdmin(req.user) ? NEWS_PRESETS : false),
+      read: ({ req }) => (isSuperAdmin(req.user) ? true : presetsFor(req.user)),
       create: ({ req, data }) =>
-        isSuperAdmin(req.user) || (usesNewsAdmin(req.user) && (data?.relatedCollection ?? 'news') === 'news'),
-      update: ({ req }) => (isSuperAdmin(req.user) ? true : usesNewsAdmin(req.user) ? ownNewsPresets('update') : false),
-      delete: ({ req }) => (isSuperAdmin(req.user) ? true : usesNewsAdmin(req.user) ? ownNewsPresets('delete') : false),
+        isSuperAdmin(req.user) || presetLists(req.user).includes(String(data?.relatedCollection ?? 'news')),
+      update: ({ req }) => (isSuperAdmin(req.user) ? true : ownPresets(req.user, 'update')),
+      delete: ({ req }) => (isSuperAdmin(req.user) ? true : ownPresets(req.user, 'delete')),
     },
     // Payload's own sharing options (Only me / Everyone / Specific users) — sharing is for the
     // Super Admin (and the server's own code, e.g. the seed). Payload checks these options again
@@ -181,7 +205,7 @@ export default buildConfig({
         ? options
         : options.filter((o) => (typeof o === 'string' ? o : o.value) === 'onlyMe'),
   },
-  globals: [SiteSettings, Header, Footer, VillageProfile, AccountTexts, ResidentDashboardTexts],
+  globals: [SiteSettings, Header, Footer, VillageProfile, AccountTexts, ResidentDashboardTexts, ResidentServicesTexts, ResidentServicesNotices, ResidentComplaintsTexts, ResidentHistoryTexts],
   editor: defaultLexical,
   // Content localization (Kannada + English) — see requirements §7.
   // fallback: false so missing Kannada text is visible as missing, not silently replaced (§7.4).

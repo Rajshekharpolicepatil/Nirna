@@ -304,6 +304,15 @@ export const Residents: CollectionConfig = {
       })),
     },
     {
+      // Phase 2 (D11): short emails about the resident's OWN submissions (information requested,
+      // reply added, resolved). Website notices are sent either way.
+      name: 'emailUpdates',
+      label: 'Email me about my submissions',
+      type: 'checkbox',
+      defaultValue: true,
+      access: { update: selfOrSuperAdminField },
+    },
+    {
       // A new email address waiting for confirmation (the token itself is stored only as a hash).
       name: 'emailChange',
       type: 'group',

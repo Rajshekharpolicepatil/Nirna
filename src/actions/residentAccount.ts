@@ -142,7 +142,12 @@ export async function saveNotificationPreferences(_prev: AccountFormState, form:
   if (!ctx) return fail('blocked')
   const prefs = Object.fromEntries(RESIDENT_NOTIFICATION_TOPICS.map((t) => [t, form.get(t) === 'on']))
   try {
-    await ctx.payload.update({ collection: 'residents', id: ctx.resident.id, data: { notificationPreferences: prefs }, ...ctx.as })
+    await ctx.payload.update({
+      collection: 'residents',
+      id: ctx.resident.id,
+      data: { notificationPreferences: prefs, emailUpdates: form.get('emailUpdates') === 'on' },
+      ...ctx.as,
+    })
     refresh()
     return { status: 'ok', message: 'saved' }
   } catch {

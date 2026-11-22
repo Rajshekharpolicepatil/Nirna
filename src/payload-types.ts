@@ -77,6 +77,8 @@ export interface Config {
     events: Event;
     media: Media;
     'complaint-categories': ComplaintCategory;
+    'resident-submissions': ResidentSubmission;
+    'submission-updates': SubmissionUpdate;
     'news-sources': NewsSource;
     'news-sync-logs': NewsSyncLog;
     'audit-log': AuditLog;
@@ -97,6 +99,9 @@ export interface Config {
     departments: {
       facilities: 'facilities';
     };
+    'resident-submissions': {
+      updates: 'submission-updates';
+    };
     users: {
       activity: 'audit-log';
       articles: 'news';
@@ -115,6 +120,8 @@ export interface Config {
     events: EventsSelect<false> | EventsSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     'complaint-categories': ComplaintCategoriesSelect<false> | ComplaintCategoriesSelect<true>;
+    'resident-submissions': ResidentSubmissionsSelect<false> | ResidentSubmissionsSelect<true>;
+    'submission-updates': SubmissionUpdatesSelect<false> | SubmissionUpdatesSelect<true>;
     'news-sources': NewsSourcesSelect<false> | NewsSourcesSelect<true>;
     'news-sync-logs': NewsSyncLogsSelect<false> | NewsSyncLogsSelect<true>;
     'audit-log': AuditLogSelect<false> | AuditLogSelect<true>;
@@ -142,6 +149,10 @@ export interface Config {
     'village-profile': VillageProfile;
     'account-texts': AccountText;
     'resident-dashboard-texts': ResidentDashboardText;
+    'resident-services-texts': ResidentServicesText;
+    'resident-services-notices': ResidentServicesNotice;
+    'resident-complaints-texts': ResidentComplaintsText;
+    'resident-history-texts': ResidentHistoryText;
   };
   globalsSelect: {
     'site-settings': SiteSettingsSelect<false> | SiteSettingsSelect<true>;
@@ -150,6 +161,10 @@ export interface Config {
     'village-profile': VillageProfileSelect<false> | VillageProfileSelect<true>;
     'account-texts': AccountTextsSelect<false> | AccountTextsSelect<true>;
     'resident-dashboard-texts': ResidentDashboardTextsSelect<false> | ResidentDashboardTextsSelect<true>;
+    'resident-services-texts': ResidentServicesTextsSelect<false> | ResidentServicesTextsSelect<true>;
+    'resident-services-notices': ResidentServicesNoticesSelect<false> | ResidentServicesNoticesSelect<true>;
+    'resident-complaints-texts': ResidentComplaintsTextsSelect<false> | ResidentComplaintsTextsSelect<true>;
+    'resident-history-texts': ResidentHistoryTextsSelect<false> | ResidentHistoryTextsSelect<true>;
   };
   locale: 'kn' | 'en';
   widgets: {
@@ -533,8 +548,16 @@ export interface User {
    */
   permissions?:
     | {
-        module: 'news' | 'events' | 'places' | 'facilities' | 'map-locations';
-        scope: 'all' | 'assigned';
+        module:
+          | 'news'
+          | 'events'
+          | 'places'
+          | 'facilities'
+          | 'map-locations'
+          | 'feedback'
+          | 'project-suggestions'
+          | 'complaints';
+        scope: 'all' | 'assigned' | 'department';
         view?: boolean | null;
         create?: boolean | null;
         edit?: boolean | null;
@@ -799,7 +822,23 @@ export interface AuditLog {
     | 'auth.password_reset_requested'
     | 'auth.password_reset_unknown'
     | 'auth.password_changed'
-    | 'users.exported';
+    | 'users.exported'
+    | 'submission.created'
+    | 'submission.status_changed'
+    | 'submission.assigned'
+    | 'submission.updated'
+    | 'submission.replied'
+    | 'submission.info_provided'
+    | 'submission.note_added'
+    | 'submission.reopened'
+    | 'submission.withdrawn'
+    | 'submission.rated'
+    | 'submission.deleted'
+    | 'submission.update_deleted'
+    | 'submission.overdue_flagged'
+    | 'suggestion.reviewed'
+    | 'submission.anonymised'
+    | 'notifications.cleaned';
   module?:
     | (
         | 'news'
@@ -812,6 +851,10 @@ export interface AuditLog {
         | 'residents'
         | 'auth'
         | 'exports'
+        | 'feedback'
+        | 'project-suggestions'
+        | 'complaints'
+        | 'suggestions'
       )
     | null;
   actorType: 'user' | 'resident' | 'system';
@@ -881,6 +924,7 @@ export interface Resident {
     scheme?: boolean | null;
     announcement?: boolean | null;
   };
+  emailUpdates?: boolean | null;
   emailChange?: {
     newEmail?: string | null;
     tokenHash?: string | null;
@@ -2321,12 +2365,156 @@ export interface ComplaintCategory {
   id: number;
   name: string;
   description?: string | null;
+  usedFor: ('complaint' | 'feedback')[];
+  /**
+   * Complaints only. Empty = no response deadline.
+   */
+  respondWithinDays?: number | null;
+  /**
+   * Complaints only. Empty = no resolution deadline.
+   */
+  resolveWithinDays?: number | null;
   /**
    * Default department for complaints in this category.
    */
   department?: (number | null) | Department;
   status: 'active' | 'inactive';
   sortOrder?: number | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Feedback, project suggestions and complaints sent by residents. Replies and internal notes are added in the history below each record.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "resident-submissions".
+ */
+export interface ResidentSubmission {
+  id: number;
+  /**
+   * Quoted by the resident, e.g. CP-2026-000123.
+   */
+  reference?: string | null;
+  kind: 'panchayat_feedback' | 'project_suggestion' | 'complaint';
+  /**
+   * Only the allowed next steps are accepted.
+   */
+  status:
+    | 'submitted'
+    | 'under_review'
+    | 'needs_information'
+    | 'assigned'
+    | 'in_progress'
+    | 'resolved'
+    | 'closed'
+    | 'rejected'
+    | 'withdrawn';
+  /**
+   * Set from the resident’s own sign-in; never changes. Empty (Deleted resident) once the record is anonymised.
+   */
+  resident?: (number | null) | Resident;
+  title: string;
+  description: string;
+  category?: (number | null) | ComplaintCategory;
+  /**
+   * As named by the resident (Development Projects module not built yet).
+   */
+  projectName?: string | null;
+  projectPlace?: string | null;
+  issueType?: ('suggestion' | 'delay' | 'quality' | 'other') | null;
+  language?: ('kn' | 'en') | null;
+  /**
+   * Negative criticism is never a reason to reject.
+   */
+  rejectionReason?: ('duplicate' | 'abusive' | 'not_panchayat' | 'other') | null;
+  /**
+   * Shown to the resident.
+   */
+  rejectionNote?: string | null;
+  assignedDepartment?: (number | null) | Department;
+  /**
+   * Set by the Super Admin.
+   */
+  assignedTo?: (number | null) | User;
+  priority?: ('low' | 'normal' | 'high' | 'urgent') | null;
+  responseDueAt?: string | null;
+  resolutionDueAt?: string | null;
+  /**
+   * Set by the daily check.
+   */
+  overdue?: boolean | null;
+  reopenCount?: number | null;
+  lastResponseAt?: string | null;
+  resolvedAt?: string | null;
+  closedAt?: string | null;
+  /**
+   * Deleted resident: the resident’s own words were removed. Staff replies and notes are kept.
+   */
+  anonymisedAt?: string | null;
+  rating?: number | null;
+  outcome?: ('fully' | 'partially' | 'not') | null;
+  ratingComment?: string | null;
+  senderHash?: string | null;
+  updates?: {
+    docs?: (number | SubmissionUpdate)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "submission-updates".
+ */
+export interface SubmissionUpdate {
+  id: number;
+  submission: number | ResidentSubmission;
+  type:
+    | 'reply'
+    | 'resident_message'
+    | 'internal_note'
+    | 'status_change'
+    | 'assignment'
+    | 'reopen'
+    | 'withdrawal'
+    | 'rating';
+  /**
+   * Plain text. A reply is shown to the resident; an internal note never is.
+   */
+  message?: string | null;
+  visibility?: ('resident' | 'internal') | null;
+  fromStatus?:
+    | (
+        | 'submitted'
+        | 'under_review'
+        | 'needs_information'
+        | 'assigned'
+        | 'in_progress'
+        | 'resolved'
+        | 'closed'
+        | 'rejected'
+        | 'withdrawn'
+      )
+    | null;
+  toStatus?:
+    | (
+        | 'submitted'
+        | 'under_review'
+        | 'needs_information'
+        | 'assigned'
+        | 'in_progress'
+        | 'resolved'
+        | 'closed'
+        | 'rejected'
+        | 'withdrawn'
+      )
+    | null;
+  resident?: (number | null) | Resident;
+  kind?: ('panchayat_feedback' | 'project_suggestion' | 'complaint') | null;
+  authorUser?: (number | null) | User;
+  authorResident?: (number | null) | Resident;
+  authorLabel?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -2391,6 +2579,10 @@ export interface ContentSubmission {
    * Phone or email for follow-up (optional).
    */
   contact?: string | null;
+  /**
+   * Set when a signed-in resident sent it.
+   */
+  resident?: (number | null) | Resident;
   status: 'new' | 'in-review' | 'accepted' | 'rejected';
   /**
    * Internal notes; never shown to the visitor.
@@ -2658,6 +2850,14 @@ export interface PayloadLockedDocument {
         value: number | ComplaintCategory;
       } | null)
     | ({
+        relationTo: 'resident-submissions';
+        value: number | ResidentSubmission;
+      } | null)
+    | ({
+        relationTo: 'submission-updates';
+        value: number | SubmissionUpdate;
+      } | null)
+    | ({
         relationTo: 'news-sources';
         value: number | NewsSource;
       } | null)
@@ -2778,7 +2978,7 @@ export interface PayloadQueryPreset {
     | boolean
     | null;
   groupBy?: string | null;
-  relatedCollection: 'news' | 'users' | 'residents';
+  relatedCollection: 'news' | 'resident-submissions' | 'users' | 'residents';
   /**
    * This is a temporary field used to determine if updating the preset would remove the user's access to it. When `true`, this record will be deleted after running the preset's `validate` function.
    */
@@ -3696,9 +3896,68 @@ export interface MediaSelect<T extends boolean = true> {
 export interface ComplaintCategoriesSelect<T extends boolean = true> {
   name?: T;
   description?: T;
+  usedFor?: T;
+  respondWithinDays?: T;
+  resolveWithinDays?: T;
   department?: T;
   status?: T;
   sortOrder?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "resident-submissions_select".
+ */
+export interface ResidentSubmissionsSelect<T extends boolean = true> {
+  reference?: T;
+  kind?: T;
+  status?: T;
+  resident?: T;
+  title?: T;
+  description?: T;
+  category?: T;
+  projectName?: T;
+  projectPlace?: T;
+  issueType?: T;
+  language?: T;
+  rejectionReason?: T;
+  rejectionNote?: T;
+  assignedDepartment?: T;
+  assignedTo?: T;
+  priority?: T;
+  responseDueAt?: T;
+  resolutionDueAt?: T;
+  overdue?: T;
+  reopenCount?: T;
+  lastResponseAt?: T;
+  resolvedAt?: T;
+  closedAt?: T;
+  anonymisedAt?: T;
+  rating?: T;
+  outcome?: T;
+  ratingComment?: T;
+  senderHash?: T;
+  updates?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "submission-updates_select".
+ */
+export interface SubmissionUpdatesSelect<T extends boolean = true> {
+  submission?: T;
+  type?: T;
+  message?: T;
+  visibility?: T;
+  fromStatus?: T;
+  toStatus?: T;
+  resident?: T;
+  kind?: T;
+  authorUser?: T;
+  authorResident?: T;
+  authorLabel?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -3795,6 +4054,7 @@ export interface ContentSubmissionsSelect<T extends boolean = true> {
   pageUrl?: T;
   submitterName?: T;
   contact?: T;
+  resident?: T;
   status?: T;
   adminNotes?: T;
   senderHash?: T;
@@ -3875,6 +4135,7 @@ export interface ResidentsSelect<T extends boolean = true> {
         scheme?: T;
         announcement?: T;
       };
+  emailUpdates?: T;
   emailChange?:
     | T
     | {
@@ -4140,6 +4401,14 @@ export interface SiteSetting {
    * For a site that isn’t ready yet: every page gets noindex, robots.txt blocks crawlers and the sitemap is empty.
    */
   hideFromSearchEngines?: boolean | null;
+  residentServices: {
+    reopenWithinDays: number;
+    maxReopens: number;
+    /**
+     * After this many years from closing, the resident’s name link and their own words are removed. The record itself (kind, category, status, dates, rating) stays for statistics.
+     */
+    keepFinishedYears: number;
+  };
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -4638,6 +4907,268 @@ export interface ResidentDashboardText {
   createdAt?: string | null;
 }
 /**
+ * Wording of Panchayat feedback, project suggestions, complaints and My Submissions.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "resident-services-texts".
+ */
+export interface ResidentServicesText {
+  id: number;
+  kinds?: {
+    panchayatFeedback?: string | null;
+    projectSuggestion?: string | null;
+    complaint?: string | null;
+  };
+  statuses?: {
+    submitted?: string | null;
+    underReview?: string | null;
+    needsInformation?: string | null;
+    assigned?: string | null;
+    inProgress?: string | null;
+    beingLookedInto?: string | null;
+    resolved?: string | null;
+    responded?: string | null;
+    closed?: string | null;
+    rejected?: string | null;
+    withdrawn?: string | null;
+  };
+  common?: {
+    menuFeedback?: string | null;
+    menuProjects?: string | null;
+    openService?: string | null;
+    categoryLabel?: string | null;
+    categoryChoose?: string | null;
+    titleLabel?: string | null;
+    titleHelp?: string | null;
+    descriptionLabel?: string | null;
+    descriptionHelp?: string | null;
+    send?: string | null;
+    sending?: string | null;
+    /**
+     * {reference} = the new reference number
+     */
+    sent?: string | null;
+    sendAnother?: string | null;
+    reference?: string | null;
+    submittedOn?: string | null;
+    status?: string | null;
+    latestResponse?: string | null;
+    noResponse?: string | null;
+    view?: string | null;
+    empty?: string | null;
+    notTranslated?: string | null;
+  };
+  feedback?: {
+    heading?: string | null;
+    intro?: string | null;
+    formHeading?: string | null;
+    listHeading?: string | null;
+    noCategories?: string | null;
+  };
+  projects?: {
+    heading?: string | null;
+    intro?: string | null;
+    formHeading?: string | null;
+    listHeading?: string | null;
+    projectNameLabel?: string | null;
+    projectNameHelp?: string | null;
+    projectPlaceLabel?: string | null;
+    issueTypeLabel?: string | null;
+    issueSuggestion?: string | null;
+    issueDelay?: string | null;
+    issueQuality?: string | null;
+    issueOther?: string | null;
+  };
+  detail?: {
+    backLink?: string | null;
+    sentBy?: string | null;
+    panchayat?: string | null;
+    historyHeading?: string | null;
+    /**
+     * {status} = the new status
+     */
+    statusChanged?: string | null;
+    reopened?: string | null;
+    withdrawnEntry?: string | null;
+    ratedEntry?: string | null;
+    rejectedHeading?: string | null;
+    reasonDuplicate?: string | null;
+    reasonAbusive?: string | null;
+    reasonNotPanchayat?: string | null;
+    reasonOther?: string | null;
+    provideInfoHeading?: string | null;
+    provideInfoIntro?: string | null;
+    provideInfoLabel?: string | null;
+    provideInfoButton?: string | null;
+    withdrawHeading?: string | null;
+    withdrawIntro?: string | null;
+    withdrawReasonLabel?: string | null;
+    withdrawButton?: string | null;
+    withdrawConfirm?: string | null;
+  };
+  messages?: {
+    textTooShort?: string | null;
+    textTooLong?: string | null;
+    textFormula?: string | null;
+    categoryInvalid?: string | null;
+    notAllowed?: string | null;
+    infoSent?: string | null;
+    withdrawn?: string | null;
+  };
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * Website notices sent to residents about their own submissions.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "resident-services-notices".
+ */
+export interface ResidentServicesNotice {
+  id: number;
+  notices?: {
+    /**
+     * {reference}
+     */
+    received?: string | null;
+    /**
+     * {reference}, {status}
+     */
+    statusChanged?: string | null;
+    /**
+     * {reference}
+     */
+    infoRequested?: string | null;
+    /**
+     * {reference}
+     */
+    replied?: string | null;
+    /**
+     * {reference}
+     */
+    resolved?: string | null;
+    /**
+     * {reference}
+     */
+    responded?: string | null;
+    /**
+     * {reference}
+     */
+    closed?: string | null;
+    /**
+     * {reference}
+     */
+    rejected?: string | null;
+    /**
+     * {reference}
+     */
+    reopened?: string | null;
+    openToRead?: string | null;
+  };
+  emails?: {
+    /**
+     * {name}
+     */
+    greeting?: string | null;
+    body?: string | null;
+    button?: string | null;
+    note?: string | null;
+    settingLabel?: string | null;
+  };
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * Wording of the complaints pages: sending, rating a resolution and reopening.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "resident-complaints-texts".
+ */
+export interface ResidentComplaintsText {
+  id: number;
+  complaints?: {
+    menu?: string | null;
+    heading?: string | null;
+    intro?: string | null;
+    formHeading?: string | null;
+    listHeading?: string | null;
+    noCategories?: string | null;
+  };
+  rating?: {
+    heading?: string | null;
+    intro?: string | null;
+    ratingLabel?: string | null;
+    ratingChoose?: string | null;
+    star1?: string | null;
+    star2?: string | null;
+    star3?: string | null;
+    star4?: string | null;
+    star5?: string | null;
+    outcomeLabel?: string | null;
+    outcomeFully?: string | null;
+    outcomePartially?: string | null;
+    outcomeNot?: string | null;
+    commentLabel?: string | null;
+    button?: string | null;
+    done?: string | null;
+    /**
+     * {rating} = 1 to 5
+     */
+    yours?: string | null;
+  };
+  reopen?: {
+    heading?: string | null;
+    /**
+     * {date} = last day it can be reopened
+     */
+    intro?: string | null;
+    reasonLabel?: string | null;
+    button?: string | null;
+    confirm?: string | null;
+    done?: string | null;
+  };
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * Wording of My Submissions and the dashboard’s recent submissions.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "resident-history-texts".
+ */
+export interface ResidentHistoryText {
+  id: number;
+  history?: {
+    menu?: string | null;
+    heading?: string | null;
+    intro?: string | null;
+    filterLabel?: string | null;
+    filterAll?: string | null;
+    filterComplaints?: string | null;
+    filterFeedback?: string | null;
+    filterProjects?: string | null;
+    pagesLabel?: string | null;
+    previous?: string | null;
+    next?: string | null;
+    /**
+     * {page} of {pages}
+     */
+    pageOf?: string | null;
+    emptyFiltered?: string | null;
+    filterPlaces?: string | null;
+    placeKind?: string | null;
+    placeNew?: string | null;
+    placeInReview?: string | null;
+    placeAccepted?: string | null;
+    placeRejected?: string | null;
+    placeNote?: string | null;
+    recentHeading?: string | null;
+    seeAll?: string | null;
+  };
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "site-settings_select".
  */
@@ -4651,6 +5182,13 @@ export interface SiteSettingsSelect<T extends boolean = true> {
   googleSiteVerification?: T;
   bingSiteVerification?: T;
   hideFromSearchEngines?: T;
+  residentServices?:
+    | T
+    | {
+        reopenWithinDays?: T;
+        maxReopens?: T;
+        keepFinishedYears?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;
@@ -5036,6 +5574,241 @@ export interface ResidentDashboardTextsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "resident-services-texts_select".
+ */
+export interface ResidentServicesTextsSelect<T extends boolean = true> {
+  kinds?:
+    | T
+    | {
+        panchayatFeedback?: T;
+        projectSuggestion?: T;
+        complaint?: T;
+      };
+  statuses?:
+    | T
+    | {
+        submitted?: T;
+        underReview?: T;
+        needsInformation?: T;
+        assigned?: T;
+        inProgress?: T;
+        beingLookedInto?: T;
+        resolved?: T;
+        responded?: T;
+        closed?: T;
+        rejected?: T;
+        withdrawn?: T;
+      };
+  common?:
+    | T
+    | {
+        menuFeedback?: T;
+        menuProjects?: T;
+        openService?: T;
+        categoryLabel?: T;
+        categoryChoose?: T;
+        titleLabel?: T;
+        titleHelp?: T;
+        descriptionLabel?: T;
+        descriptionHelp?: T;
+        send?: T;
+        sending?: T;
+        sent?: T;
+        sendAnother?: T;
+        reference?: T;
+        submittedOn?: T;
+        status?: T;
+        latestResponse?: T;
+        noResponse?: T;
+        view?: T;
+        empty?: T;
+        notTranslated?: T;
+      };
+  feedback?:
+    | T
+    | {
+        heading?: T;
+        intro?: T;
+        formHeading?: T;
+        listHeading?: T;
+        noCategories?: T;
+      };
+  projects?:
+    | T
+    | {
+        heading?: T;
+        intro?: T;
+        formHeading?: T;
+        listHeading?: T;
+        projectNameLabel?: T;
+        projectNameHelp?: T;
+        projectPlaceLabel?: T;
+        issueTypeLabel?: T;
+        issueSuggestion?: T;
+        issueDelay?: T;
+        issueQuality?: T;
+        issueOther?: T;
+      };
+  detail?:
+    | T
+    | {
+        backLink?: T;
+        sentBy?: T;
+        panchayat?: T;
+        historyHeading?: T;
+        statusChanged?: T;
+        reopened?: T;
+        withdrawnEntry?: T;
+        ratedEntry?: T;
+        rejectedHeading?: T;
+        reasonDuplicate?: T;
+        reasonAbusive?: T;
+        reasonNotPanchayat?: T;
+        reasonOther?: T;
+        provideInfoHeading?: T;
+        provideInfoIntro?: T;
+        provideInfoLabel?: T;
+        provideInfoButton?: T;
+        withdrawHeading?: T;
+        withdrawIntro?: T;
+        withdrawReasonLabel?: T;
+        withdrawButton?: T;
+        withdrawConfirm?: T;
+      };
+  messages?:
+    | T
+    | {
+        textTooShort?: T;
+        textTooLong?: T;
+        textFormula?: T;
+        categoryInvalid?: T;
+        notAllowed?: T;
+        infoSent?: T;
+        withdrawn?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "resident-services-notices_select".
+ */
+export interface ResidentServicesNoticesSelect<T extends boolean = true> {
+  notices?:
+    | T
+    | {
+        received?: T;
+        statusChanged?: T;
+        infoRequested?: T;
+        replied?: T;
+        resolved?: T;
+        responded?: T;
+        closed?: T;
+        rejected?: T;
+        reopened?: T;
+        openToRead?: T;
+      };
+  emails?:
+    | T
+    | {
+        greeting?: T;
+        body?: T;
+        button?: T;
+        note?: T;
+        settingLabel?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "resident-complaints-texts_select".
+ */
+export interface ResidentComplaintsTextsSelect<T extends boolean = true> {
+  complaints?:
+    | T
+    | {
+        menu?: T;
+        heading?: T;
+        intro?: T;
+        formHeading?: T;
+        listHeading?: T;
+        noCategories?: T;
+      };
+  rating?:
+    | T
+    | {
+        heading?: T;
+        intro?: T;
+        ratingLabel?: T;
+        ratingChoose?: T;
+        star1?: T;
+        star2?: T;
+        star3?: T;
+        star4?: T;
+        star5?: T;
+        outcomeLabel?: T;
+        outcomeFully?: T;
+        outcomePartially?: T;
+        outcomeNot?: T;
+        commentLabel?: T;
+        button?: T;
+        done?: T;
+        yours?: T;
+      };
+  reopen?:
+    | T
+    | {
+        heading?: T;
+        intro?: T;
+        reasonLabel?: T;
+        button?: T;
+        confirm?: T;
+        done?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "resident-history-texts_select".
+ */
+export interface ResidentHistoryTextsSelect<T extends boolean = true> {
+  history?:
+    | T
+    | {
+        menu?: T;
+        heading?: T;
+        intro?: T;
+        filterLabel?: T;
+        filterAll?: T;
+        filterComplaints?: T;
+        filterFeedback?: T;
+        filterProjects?: T;
+        pagesLabel?: T;
+        previous?: T;
+        next?: T;
+        pageOf?: T;
+        emptyFiltered?: T;
+        filterPlaces?: T;
+        placeKind?: T;
+        placeNew?: T;
+        placeInReview?: T;
+        placeAccepted?: T;
+        placeRejected?: T;
+        placeNote?: T;
+        recentHeading?: T;
+        seeAll?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "accounts_widget".
  */
 export interface AccountsWidget {
@@ -5093,6 +5866,8 @@ export interface TaskCreateCollectionExport {
       | 'events'
       | 'media'
       | 'complaint-categories'
+      | 'resident-submissions'
+      | 'submission-updates'
       | 'news-sources'
       | 'news-sync-logs'
       | 'audit-log'

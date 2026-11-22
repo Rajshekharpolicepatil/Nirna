@@ -4,6 +4,8 @@ import config from '@payload-config'
 import { getPayload } from 'payload'
 
 import { runAccountMaintenance } from '@/lib/accounts/maintenance'
+import { runComplaintChecks } from '@/lib/residentServices/daily'
+import { runRetention } from '@/lib/residentServices/privacy'
 import { syncAllSources } from '@/lib/newsSync/syncAll'
 
 /** Collecting several sources can take a while; well within Vercel's limit. */
@@ -35,12 +37,24 @@ export async function GET(request: Request) {
     payload.logger.error({ err }, 'Daily account check failed')
     return null
   })
+  // Then the daily complaint check (overdue flags, office summary, closing after the reopen period).
+  const complaints = await runComplaintChecks(payload).catch((err) => {
+    payload.logger.error({ err }, 'Daily complaint check failed')
+    return null
+  })
+  // Then the approved retention rules (anonymise old finished submissions, remove old notices).
+  const retention = await runRetention(payload).catch((err) => {
+    payload.logger.error({ err }, 'Daily retention check failed')
+    return null
+  })
   const result = await syncAllSources(payload, {
     trigger: 'schedule',
     executionId: request.headers.get('ce-id') ?? undefined,
   })
   return Response.json({
     accounts,
+    complaints,
+    retention,
     news:
       result.status === 'skipped'
         ? { status: 'skipped', reason: result.reason }

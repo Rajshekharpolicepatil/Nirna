@@ -12,7 +12,7 @@ import {
   isSuperAdmin,
   roles,
 } from '@/access/roles'
-import { ACTIONS, MODULES, SCOPES } from '@/access/permissions'
+import { ACTIONS, DEPARTMENT_SCOPE_MODULES, MODULES, SCOPES } from '@/access/permissions'
 import { isInvitationCreate, randomSecret, sendInvitation } from '@/auth/invitations'
 import { adminForgotPasswordEndpoint } from '@/auth/adminReset'
 import { currentPasswordField, enforcePasswordPolicy } from '@/auth/passwordPolicy'
@@ -273,8 +273,12 @@ export const Users: CollectionConfig = {
           'One row per module. Each switch is independent (Create does not include Edit, Edit does not include Publish). Changes apply at once.',
       },
       validate: (rows: unknown) => {
-        const modules = (Array.isArray(rows) ? rows : []).map((r) => (r as { module?: string })?.module)
-        return new Set(modules).size === modules.length ? true : 'Each module can be listed only once.'
+        const list = (Array.isArray(rows) ? rows : []) as { module?: string; scope?: string }[]
+        const modules = list.map((r) => r?.module)
+        if (new Set(modules).size !== modules.length) return 'Each module can be listed only once.'
+        // "My department's records" exists only for Resident Services modules.
+        const wrong = list.find((r) => r?.scope === 'department' && !DEPARTMENT_SCOPE_MODULES.includes(r.module as never))
+        return wrong ? "\"My department's records\" is only for Panchayat feedback, Project suggestions and Complaints." : true
       },
       fields: [
         {

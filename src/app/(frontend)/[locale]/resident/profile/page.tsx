@@ -18,6 +18,7 @@ import {
   residentUnreadCount,
 } from '@/components/account/accountTexts'
 import { AccountPanel, ResidentShell } from '@/components/account/ResidentShell'
+import { emailCopyTexts } from '@/components/residentServices/data'
 import { fill } from '@/email/layout'
 import { isLocale } from '@/i18n/config'
 import { PASSWORD_MIN } from '@/utilities/accountForms'
@@ -45,7 +46,7 @@ export default async function ResidentProfilePage({
   if (!isLocale(locale)) notFound()
   const resident = await getSignedInResident()
   if (!resident) redirect(accountHref(locale, 'login'))
-  const [t, unread] = await Promise.all([accountTexts(locale), residentUnreadCount(resident)])
+  const [t, unread, emails] = await Promise.all([accountTexts(locale), residentUnreadCount(resident), emailCopyTexts(locale)])
   const p = t.profile ?? {}
   const n = t.notifications ?? {}
   const del = t.deletion ?? {}
@@ -122,12 +123,21 @@ export default async function ResidentProfilePage({
           )}
           <AccountForm
             action={saveNotificationPreferences}
-            fields={RESIDENT_NOTIFICATION_TOPICS.map((topic) => ({
-              name: topic,
-              label: n[TOPIC_LABEL[topic]] ?? topic,
-              type: 'checkbox' as const,
-              defaultChecked: prefs[topic] !== false,
-            }))}
+            fields={[
+              ...RESIDENT_NOTIFICATION_TOPICS.map((topic) => ({
+                name: topic,
+                label: n[TOPIC_LABEL[topic]] ?? topic,
+                type: 'checkbox' as const,
+                defaultChecked: prefs[topic] !== false,
+              })),
+              // Phase 2 (D11): email copies about the resident's own submissions.
+              {
+                name: 'emailUpdates',
+                label: emails.settingLabel ?? 'emailUpdates',
+                type: 'checkbox' as const,
+                defaultChecked: resident.emailUpdates !== false,
+              },
+            ]}
             submit={n.savePreferences ?? ''}
             submitting={p.saving || n.savePreferences || ''}
             messages={messages}

@@ -89,5 +89,53 @@ export const SiteSettings: GlobalConfig = {
         },
       ],
     },
+    {
+      // Phase 2 (D9): rules for residents reopening a resolved complaint. Panchayat policy, not law;
+      // change them here at any time.
+      name: 'residentServices',
+      label: 'Resident Services',
+      type: 'group',
+      fields: [
+        {
+          type: 'row',
+          fields: [
+            {
+              name: 'reopenWithinDays',
+              label: 'A resolved complaint can be reopened within (days)',
+              type: 'number',
+              required: true,
+              defaultValue: 30,
+              min: 1,
+              max: 365,
+              admin: { width: '50%' },
+            },
+            {
+              name: 'maxReopens',
+              label: 'Maximum times a complaint can be reopened',
+              type: 'number',
+              required: true,
+              defaultValue: 2,
+              min: 0,
+              max: 10,
+              admin: { width: '50%' },
+            },
+          ],
+        },
+        {
+          // Phase 2, Stage 2.7 (approved retention): finished submissions are anonymised, never deleted.
+          name: 'keepFinishedYears',
+          label: 'Anonymise closed, rejected or withdrawn submissions after (years)',
+          type: 'number',
+          required: true,
+          defaultValue: 3,
+          min: 1,
+          max: 50,
+          admin: {
+            description:
+              'After this many years from closing, the resident’s name link and their own words are removed. The record itself (kind, category, status, dates, rating) stays for statistics.',
+          },
+        },
+      ],
+    },
   ],
 }

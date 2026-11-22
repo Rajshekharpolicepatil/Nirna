@@ -121,7 +121,8 @@ tests/
 | Village     | Departments                  | For future department administrators                                                                              |
 | Content     | News, Events                 | Drafts until published. News records its author and publication date                                              |
 | Content     | Media                        | Per-language alt text, "genuine Nirna photo" flag, photo credit                                                   |
-| Complaints  | Complaint Categories         | Categories only. The complaint workflow arrives in Phase 4                                                        |
+| Complaints  | Complaint Categories         | Categories for complaints and feedback, with routing department and deadlines                                     |
+| Resident services | Resident Submissions, Submission Updates | Complaints, Panchayat feedback and project suggestions — see [docs/resident-services.md](docs/resident-services.md) |
 | Settings    | Users                        | Roles: Super Admin, Registered Villager                                                                           |
 
 - **Languages:** every text field has Kannada and English versions; switch languages at the top of
@@ -131,8 +132,8 @@ tests/
 - **Access:** only the Super Admin can open `/admin` or create and edit content and accounts. The
   first account becomes Super Admin, and users can never change their own role. All of this is
   enforced on the server and covered by `tests/int/collections.int.spec.ts`.
-- **Still to come:** Complaints, Projects, Project Transactions, Content Submissions and Audit Logs
-  (Phases 4–5).
+- **Resident services** (complaints, feedback, project suggestions, My Submissions, notices,
+  deletion and retention): [docs/resident-services.md](docs/resident-services.md).
 
 ## Pages and blocks
 

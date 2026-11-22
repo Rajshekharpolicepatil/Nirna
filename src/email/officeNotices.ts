@@ -84,3 +84,27 @@ export const syncProblemNotice = (r: {
     path: `/admin/collections/news-sync-logs/${r.logId}`,
   }
 }
+
+/**
+ * A resident sent feedback, a project suggestion or a complaint (Phase 2). No resident text or
+ * name in the email: the office reads it in the admin (sign-in needed).
+ */
+export const submissionNotice = (s: { id: number; reference: string; kindLabel: string }): OfficeNotice => ({
+  subject: `New ${s.kindLabel.toLowerCase()} ${s.reference}`,
+  heading: `A resident sent ${s.kindLabel.toLowerCase()}`,
+  body: `Reference ${s.reference}.\n\nOpen it in the admin under Resident Services to read it, reply to the resident or add internal notes.`,
+  path: `/admin/collections/resident-submissions/${s.id}`,
+})
+
+/**
+ * The daily complaint check found complaints past their deadlines (Phase 2, D8). References only;
+ * the office opens the "Overdue" view in the admin.
+ */
+export const overdueComplaintsNotice = (references: string[]): OfficeNotice => ({
+  subject: `${references.length} complaint${references.length === 1 ? ' is' : 's are'} overdue`,
+  heading: 'Complaints past their deadline',
+  body: `These complaints have passed their response or resolution deadline:\n\n${references.slice(0, 50).join('\n')}${
+    references.length > 50 ? `\n…and ${references.length - 50} more` : ''
+  }\n\nOpen Resident Services in the admin to see them (saved view "Overdue complaints").`,
+  path: '/admin/collections/resident-submissions?where[overdue][equals]=true',
+})

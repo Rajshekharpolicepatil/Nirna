@@ -4,7 +4,19 @@ import type { Locale } from '../i18n/config'
 
 import { ACCOUNT_EMAIL_GROUPS, ACCOUNT_PAGE_GROUPS, DASHBOARD_GROUPS } from '../globals/AccountTexts'
 
+import { RESIDENT_COMPLAINTS_GROUPS, RESIDENT_SERVICES_GROUPS } from '../globals/ResidentServicesTexts'
+
 import { accountTextsEn, accountTextsKn, accountTextsReplaced } from './accountTexts'
+import {
+  residentComplaintsTextsEn,
+  residentComplaintsTextsKn,
+  residentHistoryTextsEn,
+  residentHistoryTextsKn,
+  residentServicesNoticesEn,
+  residentServicesNoticesKn,
+  residentServicesTextsEn,
+  residentServicesTextsKn,
+} from './residentServicesTexts'
 import * as content from './content'
 
 type Link = { url: string; label: content.L }
@@ -194,12 +206,43 @@ export async function seedInitialContent(
   }
   log(filledGroups.length ? `✓ Account Texts (${filledGroups.join(' · ')})` : '• Account Texts already filled — skipped')
 
+  // --- Resident Services Texts (Phase 2): fill empty texts only --------------------------------------
+  const filledServices: string[] = []
+  for (const [slug, locale, data, groups] of [
+    ['resident-services-texts', 'en', residentServicesTextsEn, RESIDENT_SERVICES_GROUPS],
+    ['resident-services-texts', 'kn', residentServicesTextsKn, RESIDENT_SERVICES_GROUPS],
+    ['resident-services-notices', 'en', residentServicesNoticesEn, ['notices', 'emails']],
+    ['resident-services-notices', 'kn', residentServicesNoticesKn, ['notices', 'emails']],
+    ['resident-complaints-texts', 'en', residentComplaintsTextsEn, RESIDENT_COMPLAINTS_GROUPS],
+    ['resident-complaints-texts', 'kn', residentComplaintsTextsKn, RESIDENT_COMPLAINTS_GROUPS],
+    ['resident-history-texts', 'en', residentHistoryTextsEn, ['history']],
+    ['resident-history-texts', 'kn', residentHistoryTextsKn, ['history']],
+  ] as const) {
+    const current = (await payload.findGlobal({ slug, locale, fallbackLocale: false })) as unknown as Record<
+      string,
+      Record<string, unknown> | undefined
+    >
+    const update: Record<string, Record<string, string>> = {}
+    for (const group of groups as readonly string[]) {
+      for (const [key, text] of Object.entries(data[group] ?? {})) {
+        if (!current[group]?.[key]) (update[group] ??= {})[key] = text
+      }
+    }
+    if (Object.keys(update).length) {
+      await payload.updateGlobal({ slug, locale, context, data: update as never })
+      filledServices.push(`${slug} ${locale}: ${Object.values(update).reduce((n, t) => n + Object.keys(t).length, 0)}`)
+    }
+  }
+  log(filledServices.length ? `✓ Resident Services Texts (${filledServices.join(' · ')})` : '• Resident Services Texts already filled — skipped')
+
   // --- Saved list views (Payload query presets), shared by the Super Admin ---------------------
   // Added per list only while that list has none, so a view the Super Admin deletes stays deleted.
   {
     const everyone = { constraint: 'everyone' as const }
     const cols = (names: string[]) => names.map((accessor) => ({ accessor, active: true }))
-    type View = { title: string; relatedCollection: 'users' | 'residents' | 'news'; where: object; columns: string[] }
+    type View = { title: string; relatedCollection: 'users' | 'residents' | 'news' | 'resident-submissions'; where: object; columns: string[] }
+    const subCols = ['reference', 'kind', 'title', 'status', 'createdAt', 'lastResponseAt']
+    const status = (value: string) => ({ status: { equals: value } })
     const newsCols = ['title', 'status', 'newsOrigin', 'coverageLocation', 'category', 'authorName', 'publishedAt']
     const views: View[] = [
       { title: 'Panchayat Staff', relatedCollection: 'users', where: { role: { equals: 'staff' } }, columns: ['name', 'email', 'accountStatus', 'accessExpiresAt', 'lastLoginAt'] },
@@ -216,9 +259,26 @@ export async function seedInitialContent(
       { title: 'Published', relatedCollection: 'news', where: { status: { equals: 'published' } }, columns: newsCols },
       { title: 'Drafts', relatedCollection: 'news', where: { status: { equals: 'draft' } }, columns: newsCols },
       { title: 'Unpublished', relatedCollection: 'news', where: { status: { equals: 'unpublished' } }, columns: newsCols },
+      // Resident Services (Phase 2)
+      { title: 'All submissions', relatedCollection: 'resident-submissions', where: {}, columns: subCols },
+      { title: 'New', relatedCollection: 'resident-submissions', where: status('submitted'), columns: subCols },
+      { title: 'Under review', relatedCollection: 'resident-submissions', where: status('under_review'), columns: subCols },
+      { title: 'Needs information', relatedCollection: 'resident-submissions', where: status('needs_information'), columns: subCols },
+      { title: 'Assigned', relatedCollection: 'resident-submissions', where: status('assigned'), columns: [...subCols, 'assignedDepartment', 'assignedTo'] },
+      { title: 'In progress', relatedCollection: 'resident-submissions', where: status('in_progress'), columns: [...subCols, 'assignedDepartment'] },
+      { title: 'Resolved / responded', relatedCollection: 'resident-submissions', where: status('resolved'), columns: subCols },
+      { title: 'Closed', relatedCollection: 'resident-submissions', where: status('closed'), columns: subCols },
+      { title: 'Rejected', relatedCollection: 'resident-submissions', where: status('rejected'), columns: subCols },
+      { title: 'Withdrawn', relatedCollection: 'resident-submissions', where: status('withdrawn'), columns: subCols },
+      {
+        title: 'Overdue complaints',
+        relatedCollection: 'resident-submissions',
+        where: { overdue: { equals: true } },
+        columns: ['reference', 'title', 'status', 'priority', 'assignedDepartment', 'responseDueAt', 'resolutionDueAt'],
+      },
     ]
     const added: string[] = []
-    for (const list of ['users', 'residents', 'news'] as const) {
+    for (const list of ['users', 'residents', 'news', 'resident-submissions'] as const) {
       const existing = await payload.count({ collection: 'payload-query-presets', where: { relatedCollection: { equals: list } } })
       if (existing.totalDocs > 0) continue
       const forList = views.filter((v) => v.relatedCollection === list)
@@ -261,7 +321,7 @@ export async function seedInitialContent(
         collection: 'complaint-categories',
         locale: 'kn',
         context,
-        data: { name: name.kn, status: 'active', sortOrder: (i + 1) * 10 },
+        data: { name: name.kn, status: 'active', sortOrder: (i + 1) * 10, usedFor: ['complaint'] },
       })
       await payload.update({
         collection: 'complaint-categories',

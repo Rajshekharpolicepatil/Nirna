@@ -61,6 +61,23 @@ export const auditActions = [
   { label: 'Password changed', value: 'auth.password_changed' },
   // Data leaving the system
   { label: 'User list exported', value: 'users.exported' },
+  // Resident Services (Phase 2). Entries name the submission by its reference, never its text.
+  { label: 'Submission sent', value: 'submission.created' },
+  { label: 'Submission status changed', value: 'submission.status_changed' },
+  { label: 'Submission assigned', value: 'submission.assigned' },
+  { label: 'Submission details changed (category, priority, dates)', value: 'submission.updated' },
+  { label: 'Reply sent to the resident', value: 'submission.replied' },
+  { label: 'Resident provided information', value: 'submission.info_provided' },
+  { label: 'Internal note added', value: 'submission.note_added' },
+  { label: 'Complaint reopened', value: 'submission.reopened' },
+  { label: 'Submission withdrawn', value: 'submission.withdrawn' },
+  { label: 'Resolution rated', value: 'submission.rated' },
+  { label: 'Submission deleted', value: 'submission.deleted' },
+  { label: 'Submission history entry deleted', value: 'submission.update_deleted' },
+  { label: 'Complaint flagged overdue (daily check)', value: 'submission.overdue_flagged' },
+  { label: 'Place suggestion reviewed', value: 'suggestion.reviewed' },
+  { label: 'Submission anonymised (account deleted or retention period)', value: 'submission.anonymised' },
+  { label: 'Old notifications removed (retention)', value: 'notifications.cleaned' },
 ] as const
 export type AuditAction = (typeof auditActions)[number]['value']
 
@@ -75,6 +92,10 @@ export const auditModules = [
   { label: 'Residents', value: 'residents' },
   { label: 'Signing in', value: 'auth' },
   { label: 'Exports', value: 'exports' },
+  { label: 'Panchayat feedback', value: 'feedback' },
+  { label: 'Project suggestions', value: 'project-suggestions' },
+  { label: 'Complaints', value: 'complaints' },
+  { label: 'Place suggestions', value: 'suggestions' },
 ] as const
 export type AuditModule = (typeof auditModules)[number]['value']
 

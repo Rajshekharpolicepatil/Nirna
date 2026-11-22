@@ -32,9 +32,39 @@ export type AccountMessage =
   | 'saved'
   | 'emailSent'
   | 'passwordChanged'
+  // Resident Services (Phase 2); wording in the Resident Services Texts global.
+  | 'textTooShort'
+  | 'textTooLong'
+  | 'textFormula'
+  | 'categoryInvalid'
+  | 'notAllowed'
+  | 'submissionSent'
+  | 'infoSent'
+  | 'withdrawn'
+  | 'rated'
+  | 'reopened'
 
 /** Fields the account forms check. */
-export type FieldName = 'name' | 'email' | 'mobile' | 'ward' | 'password' | 'confirmPassword' | 'currentPassword'
+export type FieldName =
+  | 'name'
+  | 'email'
+  | 'mobile'
+  | 'ward'
+  | 'password'
+  | 'confirmPassword'
+  | 'currentPassword'
+  // Resident Services forms
+  | 'category'
+  | 'title'
+  | 'description'
+  | 'message'
+  | 'reason'
+  | 'projectName'
+  | 'projectPlace'
+  | 'issueType'
+  | 'rating'
+  | 'outcome'
+  | 'ratingComment'
 export type FieldErrors = Partial<Record<FieldName, AccountMessage>>
 
 export type AccountFormState =

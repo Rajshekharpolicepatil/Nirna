@@ -7,6 +7,7 @@ import { headers } from 'next/headers'
 import { after } from 'next/server'
 import { getPayload } from 'payload'
 
+import { getSignedInResident } from '@/auth/residentSession'
 import { notifyOffice, suggestionNotice } from '@/email/officeNotices'
 import { parseSuggestion, type SuggestState } from '@/utilities/suggestion'
 
@@ -58,10 +59,16 @@ export async function submitSuggestion(
       return { status: 'rate' }
     }
 
+    // Phase 2: a signed-in (active) resident's suggestion is linked to their account — from the
+    // sign-in cookie only, never from the form — so it shows in their My Submissions. Visitors who
+    // are not signed in send it exactly as before.
+    const resident = await getSignedInResident().catch(() => null)
+    const owner = resident?.accountStatus === 'active' ? resident.id : undefined
+
     // Local API: trusted server code after the checks above (the public API cannot create these).
     const created = await payload.create({
       collection: 'content-submissions',
-      data: { ...parsed.data, status: 'new', senderHash },
+      data: { ...parsed.data, status: 'new', senderHash, ...(owner && { resident: owner }) },
     })
     // Parallel sends can all pass the count above; re-check and undo any over the limit.
     const recount = await payload.count({
