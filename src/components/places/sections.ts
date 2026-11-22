@@ -2,7 +2,8 @@ import type { Section } from './sectionDetail'
 
 /** Places sections with their own detail pages (see `utilities/routes.ts` for the addresses). */
 export const SECTIONS = {
-  temples: { collection: 'places', categories: ['temple'], sectionPage: 'temples' },
+  // Places of worship: temples, churches and masjids (the section's wording is in the CMS).
+  temples: { collection: 'places', categories: ['temple', 'church', 'masjid'], sectionPage: 'temples' },
   // Landmarks, historical and public places: /places/<slug>; labels from the Places page.
   otherPlaces: {
     collection: 'places',

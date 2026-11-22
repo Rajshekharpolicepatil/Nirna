@@ -17,7 +17,7 @@ import {
   useMap,
 } from 'react-leaflet'
 
-import { MAP_GROUP_ICONS, MAP_GROUPS, type MapGroup, type MapPoint, baseMap } from './config'
+import { colorFor, iconPath, type MapGroup, type MapPoint, baseMap } from './config'
 
 export type LeafletMapProps = {
   points: MapPoint[]
@@ -34,25 +34,62 @@ export type LeafletMapProps = {
   centerPinLabel?: string
   /** The visitor's own position ("Near me"); only held in the browser, never sent anywhere. */
   userLocation?: [number, number] | null
+  /** Show each place's name beside its marker (default on). */
+  showLabels?: boolean
+  /** Names of single kinds (Temple, Church, Masjid) for the marker's spoken name and details. */
+  categoryLabels?: Record<string, string>
   userLocationLabel?: string
 }
 
 const iconCache = new Map<string, L.DivIcon>()
+const escapeHtml = (text: string) =>
+  text.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
 
-/** Teardrop pin in the category colour with a white icon (pure CSS/SVG, no image files). */
-function pinIcon(group: MapGroup, active: boolean): L.DivIcon {
-  const key = `${group}-${active}`
+/**
+ * Teardrop pin in the group colour with a white icon (the record's own category icon when it has
+ * one, e.g. church or masjid), and the place's name beside it so people can tell places apart
+ * without opening each one. The name is part of the marker (clicking it opens the same details);
+ * it is hidden from screen readers because the marker itself already carries the name.
+ */
+function pinIcon(group: MapGroup, category: string | undefined, active: boolean, label?: string): L.DivIcon {
+  const key = `${group}-${category ?? ''}-${active}-${label ?? ''}`
   const cached = iconCache.get(key)
   if (cached) return cached
+  const name = label ? `<span class="nirna-map-label" aria-hidden="true">${escapeHtml(label)}</span>` : ''
   const icon = L.divIcon({
     className: 'nirna-pin-wrapper',
-    html: `<span class="nirna-pin${active ? ' is-active' : ''}" style="--pin:${MAP_GROUPS[group].color}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${MAP_GROUP_ICONS[group]}"/></svg></span>`,
+    html: `<span class="nirna-pin${active ? ' is-active' : ''}" style="--pin:${colorFor(group, category)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${iconPath(group, category)}"/></svg></span>${name}`,
     iconSize: [36, 44],
     iconAnchor: [18, 42],
     popupAnchor: [0, -40],
   })
   iconCache.set(key, icon)
   return icon
+}
+
+/**
+ * Names that would cover each other are hidden: the selected place's name first, then the others
+ * in list order, each shown only if it does not overlap one already shown. Recomputed after every
+ * zoom or move, so more names appear as people zoom in. Markers themselves are never hidden.
+ */
+function layoutLabels(container: HTMLElement, selectedMarker: HTMLElement | undefined) {
+  const labels = Array.from(container.querySelectorAll<HTMLElement>('.nirna-map-label'))
+  const selected = selectedMarker?.querySelector<HTMLElement>('.nirna-map-label') ?? null
+  const ordered = selected ? [selected, ...labels.filter((l) => l !== selected)] : labels
+  const shown: DOMRect[] = []
+  const edge = container.getBoundingClientRect().right - 4
+  for (const label of ordered) {
+    label.classList.remove('is-hidden', 'is-left')
+    let box = label.getBoundingClientRect()
+    // Near the right edge of the map the name goes on the marker's left, so it is not cut off.
+    if (box.right > edge) {
+      label.classList.add('is-left')
+      box = label.getBoundingClientRect()
+    }
+    const overlaps = shown.some((r) => box.left < r.right + 4 && box.right + 4 > r.left && box.top < r.bottom + 2 && box.bottom + 2 > r.top)
+    if (overlaps) label.classList.add('is-hidden')
+    else shown.push(box)
+  }
 }
 
 const centerIcon = (label: string) =>
@@ -184,6 +221,24 @@ function MapController({
     return () => clearTimeout(t)
   }, [map, sizeKey])
 
+  // Place names: re-arranged after every zoom or move, and when the markers or selection change.
+  useEffect(() => {
+    const container = map.getContainer()
+    let frame = 0
+    const layout = () => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(() =>
+        layoutLabels(container, selectedId ? markers.current?.get(selectedId)?.getElement() : undefined),
+      )
+    }
+    layout()
+    map.on('zoomend moveend resize', layout)
+    return () => {
+      cancelAnimationFrame(frame)
+      map.off('zoomend moveend resize', layout)
+    }
+  }, [map, points, selectedId, sizeKey, markers])
+
   return null
 }
 
@@ -199,7 +254,10 @@ export default function LeafletMap({
   centerPinLabel,
   userLocation,
   userLocationLabel,
+  showLabels = true,
+  categoryLabels,
 }: LeafletMapProps) {
+  const kindOf = (p: MapPoint) => (p.category && categoryLabels?.[p.category]) || ''
   const markers = useRef(new Map<string, L.Marker>())
   const center = useMemo(() => view.center, [view.center])
 
@@ -246,9 +304,10 @@ export default function LeafletMap({
         <Marker
           key={point.id}
           position={[point.lat, point.lng]}
-          icon={pinIcon(point.group, point.id === selectedId)}
-          title={point.name}
-          alt={point.name}
+          icon={pinIcon(point.group, point.category, point.id === selectedId, showLabels ? point.name : undefined)}
+          // "St Mary's — Church": the kind is part of the marker's name (screen readers, hover).
+          title={kindOf(point) ? `${point.name} — ${kindOf(point)}` : point.name}
+          alt={kindOf(point) ? `${point.name} — ${kindOf(point)}` : point.name}
           ref={(marker) => {
             if (marker) markers.current.set(point.id, marker)
             else markers.current.delete(point.id)
@@ -270,6 +329,14 @@ export default function LeafletMap({
                 <p className="font-heading text-base leading-snug font-bold text-ink">
                   {point.name}
                 </p>
+                {kindOf(point) && (
+                  <p className="mt-0.5 flex items-center gap-1 text-xs font-semibold text-ink-muted">
+                    <svg viewBox="0 0 24 24" aria-hidden="true" className="size-3.5" fill="currentColor">
+                      <path d={iconPath(point.group, point.category)} />
+                    </svg>
+                    {kindOf(point)}
+                  </p>
+                )}
                 {point.description && (
                   <p className="mt-1 text-sm text-ink-muted">{point.description}</p>
                 )}

@@ -21,6 +21,9 @@ export const accountMessages = (t: AccountText): Partial<Record<AccountMessage, 
     if (typeof value === 'string' && value) out[key as AccountMessage] = fill(value, { min: PASSWORD_MIN })
   }
   if (t.reset?.invalidLink) out.invalidLink = t.reset.invalidLink
+  // The password eye button's spoken labels (every password box uses the same two words).
+  out.showPassword = t.login?.showPassword || 'Show password'
+  out.hidePassword = t.login?.hidePassword || 'Hide password'
   const p = t.profile ?? {}
   if (p.saved) out.saved = p.saved
   if (p.emailSent) out.emailSent = p.emailSent

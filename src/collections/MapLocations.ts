@@ -2,6 +2,7 @@ import type { CollectionConfig } from 'payload'
 import { assignedToField, hiddenUnlessModule, moduleAccess, publishGuard } from '@/access/permissions'
 
 import { coordinateFields } from '@/fields'
+import { religiousCategories } from './Places'
 import { auditRecord } from '@/hooks/auditTrail'
 import { revalidateHooks } from '@/hooks/revalidateSite'
 
@@ -39,7 +40,7 @@ export const MapLocations: CollectionConfig = {
         { label: 'School', value: 'school' },
         { label: 'College', value: 'college' },
         { label: 'Hospital / clinic', value: 'hospital' },
-        { label: 'Temple', value: 'temple' },
+        ...religiousCategories,
         { label: 'Bank', value: 'bank' },
         { label: 'Bus stop', value: 'bus-stop' },
         { label: 'Public facility', value: 'public-facility' },

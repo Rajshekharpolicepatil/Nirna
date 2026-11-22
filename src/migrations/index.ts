@@ -8,6 +8,7 @@ import * as migration_20261113_134558_seo_fields from './20261113_134558_seo_fie
 import * as migration_20261114_163328_places_and_news from './20261114_163328_places_and_news';
 import * as migration_20261117_162041_roles_and_permissions from './20261117_162041_roles_and_permissions';
 import * as migration_20261122_053719_resident_services from './20261122_053719_resident_services';
+import * as migration_20261122_091737_religious_places_and_password_labels from './20261122_091737_religious_places_and_password_labels';
 
 export const migrations = [
   {
@@ -58,6 +59,11 @@ export const migrations = [
   {
     up: migration_20261122_053719_resident_services.up,
     down: migration_20261122_053719_resident_services.down,
-    name: '20261122_053719_resident_services'
+    name: '20261122_053719_resident_services',
+  },
+  {
+    up: migration_20261122_091737_religious_places_and_password_labels.up,
+    down: migration_20261122_091737_religious_places_and_password_labels.down,
+    name: '20261122_091737_religious_places_and_password_labels'
   },
 ];

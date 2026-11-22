@@ -16,8 +16,19 @@ const RESERVED_PLACE_SLUGS = ['temples']
 const placesGuard = publishGuard('places')
 const placesAudit = auditRecord('places', 'places', 'name')
 
-export const placeCategories = [
+/**
+ * Places of worship: one list for Places, Map Locations, the Place Directory block, the section
+ * addresses (utilities/routes.ts) and the map (components/map/config.ts). Each has its own icon.
+ */
+export const religiousCategories = [
   { label: 'Temple', value: 'temple' },
+  { label: 'Church', value: 'church' },
+  { label: 'Masjid', value: 'masjid' },
+] as const
+export const RELIGIOUS_CATEGORY_VALUES = religiousCategories.map((c) => c.value)
+
+export const placeCategories = [
+  ...religiousCategories,
   { label: 'Historical place', value: 'historical' },
   { label: 'Landmark', value: 'landmark' },
   { label: 'Public place', value: 'public' },

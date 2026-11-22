@@ -12,6 +12,9 @@ export const WARD_MAX = 60
 export const EMAIL_MAX = 254
 
 export type AccountMessage =
+  // Not messages: the password eye button's labels, carried with the form's words.
+  | 'showPassword'
+  | 'hidePassword'
   | 'invalid'
   | 'required'
   | 'nameInvalid'

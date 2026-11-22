@@ -65,13 +65,13 @@ test.describe('Phase 1 — email change and email links', () => {
 
     // Wrong current password: refused, nothing pending.
     await panel.getByLabel('Current password').fill('not my password at all')
-    await panel.getByRole('button').click()
+    await panel.locator('button[type="submit"]').click()
     await expect(panel.getByRole('alert')).toContainText('The current password is not correct.')
     expect((await raw(r.id))?.emailChange?.newEmail ?? null).toBeNull()
 
     // Right password: the confirmation link is sent; the address itself has not changed yet.
     await panel.getByLabel('Current password').fill(PASSWORD)
-    await panel.getByRole('button').click()
+    await panel.locator('button[type="submit"]').click()
     await expect(panel.getByRole('status')).toContainText(newEmail)
     const after = await raw(r.id)
     expect(after?.emailChange?.newEmail).toBe(newEmail)

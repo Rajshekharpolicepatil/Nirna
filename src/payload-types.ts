@@ -1120,7 +1120,7 @@ export interface Place {
    * Used in the page address. Leave empty to generate it from the English name.
    */
   slug: string;
-  category: 'temple' | 'historical' | 'landmark' | 'public';
+  category: 'temple' | 'church' | 'masjid' | 'historical' | 'landmark' | 'public';
   featured?: boolean | null;
   /**
    * Shown under "Featured Places" on /places once the entry is verified.
@@ -1765,6 +1765,18 @@ export interface VillageMapBlock {
   healthcareLabel?: string | null;
   publicLabel?: string | null;
   otherLabel?: string | null;
+  /**
+   * One temple, e.g. "Temple".
+   */
+  templeLabel?: string | null;
+  /**
+   * e.g. "Church".
+   */
+  churchLabel?: string | null;
+  /**
+   * e.g. "Masjid".
+   */
+  masjidLabel?: string | null;
   searchPlaceholder?: string | null;
   /**
    * Shown while no verified locations are published.
@@ -1857,7 +1869,19 @@ export interface CategoryIntroBlock {
    */
   stats?:
     | {
-        icon?: ('temples' | 'education' | 'healthcare' | 'facilities' | 'community' | 'heritage' | 'location') | null;
+        icon?:
+          | (
+              | 'temples'
+              | 'church'
+              | 'masjid'
+              | 'education'
+              | 'healthcare'
+              | 'facilities'
+              | 'community'
+              | 'heritage'
+              | 'location'
+            )
+          | null;
         /**
          * e.g. "8+", "≈ 5". Optional.
          */
@@ -1890,7 +1914,19 @@ export interface CategoryCardsBlock {
   subheading?: string | null;
   cards?:
     | {
-        icon?: ('temples' | 'education' | 'healthcare' | 'facilities' | 'community' | 'heritage' | 'location') | null;
+        icon?:
+          | (
+              | 'temples'
+              | 'church'
+              | 'masjid'
+              | 'education'
+              | 'healthcare'
+              | 'facilities'
+              | 'community'
+              | 'heritage'
+              | 'location'
+            )
+          | null;
         title: string;
         description?: string | null;
         /**
@@ -1975,6 +2011,18 @@ export interface FeaturedPlacesBlock {
   healthcareLabel?: string | null;
   publicLabel?: string | null;
   otherLabel?: string | null;
+  /**
+   * One temple, e.g. "Temple".
+   */
+  templeLabel?: string | null;
+  /**
+   * e.g. "Church".
+   */
+  churchLabel?: string | null;
+  /**
+   * e.g. "Masjid".
+   */
+  masjidLabel?: string | null;
   id?: string | null;
   blockName?: string | null;
   blockType: 'featuredPlaces';
@@ -1993,6 +2041,8 @@ export interface PlaceDirectoryBlock {
   categories?:
     | (
         | 'temple'
+        | 'church'
+        | 'masjid'
         | 'historical'
         | 'landmark'
         | 'public'
@@ -2023,6 +2073,8 @@ export interface PlaceDirectoryBlock {
         label?: string | null;
         categories: (
           | 'temple'
+          | 'church'
+          | 'masjid'
           | 'historical'
           | 'landmark'
           | 'public'
@@ -2162,6 +2214,18 @@ export interface CategoryMapBlock {
   healthcareLabel?: string | null;
   publicLabel?: string | null;
   otherLabel?: string | null;
+  /**
+   * One temple, e.g. "Temple".
+   */
+  templeLabel?: string | null;
+  /**
+   * e.g. "Church".
+   */
+  churchLabel?: string | null;
+  /**
+   * e.g. "Masjid".
+   */
+  masjidLabel?: string | null;
   id?: string | null;
   blockName?: string | null;
   blockType: 'categoryMap';
@@ -2332,7 +2396,17 @@ export interface UpcomingEventsBlock {
 export interface MapLocation {
   id: number;
   name: string;
-  category: 'school' | 'college' | 'hospital' | 'temple' | 'bank' | 'bus-stop' | 'public-facility' | 'landmark';
+  category:
+    | 'school'
+    | 'college'
+    | 'hospital'
+    | 'temple'
+    | 'church'
+    | 'masjid'
+    | 'bank'
+    | 'bus-stop'
+    | 'public-facility'
+    | 'landmark';
   /**
    * Link to a Place page (optional).
    */
@@ -3319,6 +3393,9 @@ export interface VillageMapBlockSelect<T extends boolean = true> {
   healthcareLabel?: T;
   publicLabel?: T;
   otherLabel?: T;
+  templeLabel?: T;
+  churchLabel?: T;
+  masjidLabel?: T;
   searchPlaceholder?: T;
   emptyText?: T;
   noResultsText?: T;
@@ -3425,6 +3502,9 @@ export interface FeaturedPlacesBlockSelect<T extends boolean = true> {
   healthcareLabel?: T;
   publicLabel?: T;
   otherLabel?: T;
+  templeLabel?: T;
+  churchLabel?: T;
+  masjidLabel?: T;
   id?: T;
   blockName?: T;
 }
@@ -3509,6 +3589,9 @@ export interface CategoryMapBlockSelect<T extends boolean = true> {
   healthcareLabel?: T;
   publicLabel?: T;
   otherLabel?: T;
+  templeLabel?: T;
+  churchLabel?: T;
+  masjidLabel?: T;
   id?: T;
   blockName?: T;
 }
@@ -4641,6 +4724,8 @@ export interface AccountText {
     forgotLink?: string | null;
     registerPrompt?: string | null;
     registerLink?: string | null;
+    showPassword?: string | null;
+    hidePassword?: string | null;
   };
   register?: {
     heading?: string | null;
@@ -5325,6 +5410,8 @@ export interface AccountTextsSelect<T extends boolean = true> {
         forgotLink?: T;
         registerPrompt?: T;
         registerLink?: T;
+        showPassword?: T;
+        hidePassword?: T;
       };
   register?:
     | T

@@ -19,6 +19,8 @@ const LeafletMap = dynamic(() => import('./LeafletMap'), {
 export type VillageMapLabels = {
   all: string
   groups: Record<MapGroup, string>
+  /** Names of single kinds with their own icon (Temple, Church, Masjid): shown beside the icon. */
+  categories?: Record<string, string>
   searchPlaceholder: string
   emptyText: string
   noResultsText: string
@@ -138,14 +140,28 @@ export function VillageMapExplorer({ points, view, labels }: Props) {
         viewDetailsLabel={labels.viewDetails}
         ariaLabel={labels.mapAriaLabel}
         sizeKey={fullMap ? 'full' : 'inline'}
+        categoryLabels={labels.categories}
       />
 
       {/* Legend */}
       <ul className="pointer-events-none absolute top-3 right-3 z-[500] hidden space-y-1.5 rounded-xl bg-white/95 px-4 py-3 text-sm shadow-md md:block">
         {MAP_GROUP_KEYS.map((g) => (
-          <li key={g} className="flex items-center gap-2">
-            <GroupIcon group={g} className="size-4" />
-            {labels.groups[g]}
+          <li key={g}>
+            <span className="flex items-center gap-2">
+              <GroupIcon group={g} className="size-4" />
+              {labels.groups[g]}
+            </span>
+            {/* Each kind of place of worship by its own icon and name (never by colour alone). */}
+            {g === 'temples' && labels.categories && (
+              <ul className="mt-1 ms-6 space-y-1 text-xs text-ink-muted">
+                {(['temple', 'church', 'masjid'] as const).map((c) => (
+                  <li key={c} className="flex items-center gap-1.5">
+                    <GroupIcon group="temples" category={c} className="size-3.5" />
+                    {labels.categories?.[c]}
+                  </li>
+                ))}
+              </ul>
+            )}
           </li>
         ))}
       </ul>
@@ -226,7 +242,7 @@ export function VillageMapExplorer({ points, view, labels }: Props) {
                         />
                       ) : (
                         <span className="flex size-full items-center justify-center">
-                          <GroupIcon group={p.group} className="size-8" />
+                          <GroupIcon group={p.group} category={p.category} className="size-8" />
                         </span>
                       )}
                     </div>
@@ -239,8 +255,8 @@ export function VillageMapExplorer({ points, view, labels }: Props) {
                         {p.name}
                       </span>
                       <span className="mt-1 inline-flex items-center gap-1 rounded-md bg-surface-muted px-2 py-0.5 text-xs font-medium text-ink">
-                        <GroupIcon group={p.group} className="size-3.5" />
-                        {labels.groups[p.group]}
+                        <GroupIcon group={p.group} category={p.category} className="size-3.5" />
+                        {(p.category && labels.categories?.[p.category]) || labels.groups[p.group]}
                       </span>
                       {p.description && (
                         <span className="mt-1 line-clamp-2 block text-sm text-ink-muted">

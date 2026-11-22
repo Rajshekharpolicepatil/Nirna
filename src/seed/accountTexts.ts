@@ -15,6 +15,8 @@ export const accountTextsEn: Texts = {
     forgotLink: 'Forgot your password?',
     registerPrompt: 'New here?',
     registerLink: 'Create an account',
+    showPassword: 'Show password',
+    hidePassword: 'Hide password',
   },
   register: {
     heading: 'Create a resident account',
@@ -232,6 +234,8 @@ export const accountTextsKn: Texts = {
     forgotLink: 'ಪಾಸ್‌ವರ್ಡ್ ಮರೆತಿರಾ?',
     registerPrompt: 'ಹೊಸಬರೇ?',
     registerLink: 'ಖಾತೆ ತೆರೆಯಿರಿ',
+    showPassword: 'ಪಾಸ್‌ವರ್ಡ್ ತೋರಿಸಿ',
+    hidePassword: 'ಪಾಸ್‌ವರ್ಡ್ ಮರೆಮಾಡಿ',
   },
   register: {
     heading: 'ನಿವಾಸಿ ಖಾತೆ ತೆರೆಯಿರಿ',

@@ -42,6 +42,9 @@ export const ACCOUNT_TEXT_GROUPS = {
     ['forgotLink', 'Forgot password link'],
     ['registerPrompt', 'Text before the register link'],
     ['registerLink', 'Register link'],
+    // Every password box on the website (sign-in, register, reset, change password).
+    ['showPassword', 'Password eye button: show (read aloud)'],
+    ['hidePassword', 'Password eye button: hide (read aloud)'],
   ],
   register: [
     ['heading', 'Heading'],

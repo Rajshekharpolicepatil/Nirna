@@ -1,5 +1,7 @@
 import type { Block } from 'payload'
 
+import { worshipLabelRow } from '@/fields/mapGroupLabels'
+
 /**
  * Full interactive village map (Leaflet, free tiles). Markers come from PUBLISHED Map Locations
  * (publishing requires verified coordinates); the centre comes from Village Profile → Map.
@@ -30,6 +32,7 @@ export const VillageMapBlock: Block = {
             { name: 'otherLabel', type: 'text', localized: true, admin: { width: '33%' } },
           ],
         },
+        worshipLabelRow(),
         { name: 'searchPlaceholder', type: 'text', localized: true },
       ],
     },

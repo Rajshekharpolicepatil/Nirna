@@ -33,7 +33,8 @@ const PATH_PREFIX: Record<LinkableCollection, string> = {
  *   everything else (bank, bus stop, offices…) → /facilities/<slug>.
  */
 const CATEGORY_PREFIX: Partial<Record<LinkableCollection, Record<string, string>>> = {
-  places: { temple: '/places/temples' },
+  // Places of worship share the religious section (its page and filters are worded in the CMS).
+  places: { temple: '/places/temples', church: '/places/temples', masjid: '/places/temples' },
   facilities: {
     'government-school': '/education',
     'private-school': '/education',

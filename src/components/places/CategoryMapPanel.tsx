@@ -24,6 +24,8 @@ type Props = {
   localeTag: string
   labels: {
     groups: Record<MapGroup, string>
+    /** Names of single kinds with their own icon (Temple, Church, Masjid). */
+    categories?: Record<string, string>
     emptyText: string
     viewDetails: string
     directions: string
@@ -88,6 +90,7 @@ export function CategoryMapPanel({ points, view, groups, listLimit, localeTag, l
           onSelect={setSelectedId}
           viewDetailsLabel={labels.viewDetails}
           ariaLabel={labels.mapAriaLabel}
+          categoryLabels={labels.categories}
           userLocation={user}
           userLocationLabel={labels.youAreHere}
         />
@@ -148,7 +151,7 @@ export function CategoryMapPanel({ points, view, groups, listLimit, localeTag, l
                     {p.image ? (
                       <Image src={p.image.src} alt={p.image.alt} fill sizes="56px" className="object-cover" />
                     ) : (
-                      <GroupIcon group={p.group} className="size-7" />
+                      <GroupIcon group={p.group} category={p.category} className="size-7" />
                     )}
                   </span>
                   <button
@@ -158,7 +161,12 @@ export function CategoryMapPanel({ points, view, groups, listLimit, localeTag, l
                   >
                     <span className="block truncate font-semibold text-ink">{p.name}</span>
                     <span className="flex flex-wrap gap-x-2 text-xs text-ink-muted">
-                      {labels.groups[p.group] && <span>{labels.groups[p.group]}</span>}
+                      {((p.category && labels.categories?.[p.category]) || labels.groups[p.group]) && (
+                        <span className="inline-flex items-center gap-1">
+                          <GroupIcon group={p.group} category={p.category} className="size-3.5" />
+                          {(p.category && labels.categories?.[p.category]) || labels.groups[p.group]}
+                        </span>
+                      )}
                       {d != null && <span className="font-semibold text-primary">{km.format(d)} km</span>}
                     </span>
                   </button>

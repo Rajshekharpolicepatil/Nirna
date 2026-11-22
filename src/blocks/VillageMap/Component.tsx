@@ -1,6 +1,7 @@
 import { Container } from '@/components/shared/Container'
 import { VillageMapExplorer } from '@/components/map/VillageMapExplorer'
 import type { VillageMapBlock as VillageMapBlockProps } from '@/payload-types'
+import { worshipLabels } from '@/fields/mapGroupLabels'
 import { getVillageProfile } from '@/utilities/queries'
 
 import type { BlockContext } from '../shared'
@@ -30,6 +31,7 @@ export async function VillageMapBlockComponent({
             public: block.publicLabel ?? '',
             other: block.otherLabel ?? '',
           },
+          categories: worshipLabels(block, locale),
           searchPlaceholder: block.searchPlaceholder ?? '',
           emptyText: block.emptyText ?? '',
           noResultsText: block.noResultsText ?? '',

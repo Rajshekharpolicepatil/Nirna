@@ -2,7 +2,7 @@ import { MAP_GROUP_KEYS, type MapGroup } from '@/components/map/config'
 import { CategoryMapPanel } from '@/components/places/CategoryMapPanel'
 import { ButtonLink } from '@/components/shared/ButtonLink'
 import { Container } from '@/components/shared/Container'
-import { groupLabels } from '@/fields/mapGroupLabels'
+import { groupLabels, worshipLabels } from '@/fields/mapGroupLabels'
 import { localeTags } from '@/i18n/config'
 import type { CategoryMapBlock as CategoryMapBlockProps } from '@/payload-types'
 import { getVillageProfile } from '@/utilities/queries'
@@ -49,6 +49,7 @@ export async function CategoryMapBlockComponent({
           localeTag={localeTags[locale]}
           labels={{
             groups: groupLabels(block),
+            categories: worshipLabels(block, locale),
             emptyText: block.emptyText ?? '',
             viewDetails: block.viewDetailsLabel ?? '',
             directions: block.directionsLabel ?? '',

@@ -93,6 +93,38 @@
 .nirna-pin-wrapper:hover .nirna-pin {
   transform: rotate(-45deg) scale(1.15);
 }
+/* Place name beside each map marker (LeafletMap.tsx); overlapping ones get .is-hidden. */
+.nirna-map-label {
+  position: absolute;
+  top: 6px;
+  left: 38px;
+  max-width: 10rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.92);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--color-ink);
+  cursor: pointer;
+}
+.nirna-map-label.is-left {
+  left: auto;
+  right: 38px;
+}
+.nirna-map-label.is-hidden {
+  visibility: hidden;
+}
+@media (max-width: 639px) {
+  .nirna-map-label {
+    max-width: 7.5rem;
+    font-size: 0.7rem;
+  }
+}
 .nirna-pin-label {
   position: absolute;
   top: 44px;

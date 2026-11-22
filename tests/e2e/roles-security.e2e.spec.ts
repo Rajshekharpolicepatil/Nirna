@@ -171,7 +171,7 @@ test.describe('Roles over real HTTP', () => {
     await page.goto('/en/login')
     await expect(async () => {
       await page.getByLabel('Email address').fill(acct.resident.email)
-      await page.getByLabel('Password').fill(acct.resident.password)
+      await page.getByLabel('Password', { exact: true }).fill(acct.resident.password)
       await page.getByRole('button', { name: 'Sign in' }).click()
       await expect(page).toHaveURL(/\/resident\/dashboard/, { timeout: 5000 })
     }).toPass({ timeout: 60_000 })
@@ -186,7 +186,7 @@ test.describe('Roles over real HTTP', () => {
     const page = await context.newPage()
     await page.goto(`${base}/en/login`)
     await page.getByLabel('Email address').fill(acct.resident.email)
-    await page.getByLabel('Password').fill(acct.resident.password)
+    await page.getByLabel('Password', { exact: true }).fill(acct.resident.password)
     await page.getByRole('button', { name: 'Sign in' }).click()
     await page.waitForLoadState()
     expect(page.url()).not.toContain('password')

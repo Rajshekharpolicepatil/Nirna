@@ -1,8 +1,8 @@
 import { PlaceCard } from '@/components/cards/PlaceCard'
-import { groupForCategory, MAP_GROUPS } from '@/components/map/config'
+import { colorFor, groupForCategory } from '@/components/map/config'
 import { ButtonLink } from '@/components/shared/ButtonLink'
 import { Container } from '@/components/shared/Container'
-import { groupLabels } from '@/fields/mapGroupLabels'
+import { groupLabels, worshipLabels } from '@/fields/mapGroupLabels'
 import type { FeaturedPlacesBlock as FeaturedPlacesBlockProps } from '@/payload-types'
 import { resolveImage } from '@/utilities/media'
 import { getFeaturedLocations } from '@/utilities/queries'
@@ -18,6 +18,7 @@ export async function FeaturedPlacesBlockComponent({
   const limit = block.limit ?? 4
   const { places, facilities } = await getFeaturedLocations(locale, limit)
   const labels = groupLabels(block)
+  const worship = worshipLabels(block, locale)
 
   // Places and facilities take turns, so both kinds appear (temples cannot fill every slot).
   // Entries without a name in this language are skipped, not shown in the other one (§7.4).
@@ -76,7 +77,12 @@ export async function FeaturedPlacesBlockComponent({
                     placeholderAlt={t.placeholder.photoAlt(doc.name)}
                     placeholderLabel={t.placeholder.photo}
                     illustrativeLabel={t.placeholder.illustrative}
-                    badge={labels[group] ? { label: labels[group], color: MAP_GROUPS[group].color } : null}
+                    badge={(() => {
+                      // A church or masjid card names its own kind (not only the group), in its own colour.
+                      const own = doc.category === 'church' || doc.category === 'masjid' ? worship[doc.category] : ''
+                      const label = own || labels[group]
+                      return label ? { label, color: colorFor(group, doc.category) } : null
+                    })()}
                     location={doc.address?.split('\n')[0]}
                   />
                 </li>

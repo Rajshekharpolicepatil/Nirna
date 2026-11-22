@@ -1,4 +1,4 @@
-import { MAP_GROUP_ICONS } from '@/components/map/config'
+import { MAP_CATEGORY_ICONS, MAP_GROUP_ICONS } from '@/components/map/config'
 import { Icon } from '@/components/shared/Icon'
 
 /**
@@ -7,6 +7,8 @@ import { Icon } from '@/components/shared/Icon'
  */
 export const categoryIconOptions = [
   { label: 'Temple', value: 'temples' },
+  { label: 'Church', value: 'church' },
+  { label: 'Masjid', value: 'masjid' },
   { label: 'Education', value: 'education' },
   { label: 'Healthcare', value: 'healthcare' },
   { label: 'Public facility / building', value: 'facilities' },
@@ -19,6 +21,8 @@ export type CategoryIconName = (typeof categoryIconOptions)[number]['value']
 
 const svgPath: Partial<Record<CategoryIconName, string>> = {
   temples: MAP_GROUP_ICONS.temples,
+  church: MAP_CATEGORY_ICONS.church,
+  masjid: MAP_CATEGORY_ICONS.masjid,
   facilities: MAP_GROUP_ICONS.public,
   heritage: MAP_GROUP_ICONS.other,
 }

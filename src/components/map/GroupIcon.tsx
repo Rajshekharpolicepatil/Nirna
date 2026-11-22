@@ -1,12 +1,15 @@
-import { MAP_GROUP_ICONS, MAP_GROUPS, type MapGroup } from './config'
+import { colorFor, iconPath, type MapGroup } from './config'
 
 /** Small category icon in the group's colour (filters, legend, list badges). */
 export function GroupIcon({
   group,
+  category,
   className = 'size-5',
   colored = true,
 }: {
   group: MapGroup
+  /** A record's own category, when it has its own icon (church, masjid…). */
+  category?: string
   className?: string
   colored?: boolean
 }) {
@@ -16,10 +19,10 @@ export function GroupIcon({
       aria-hidden
       focusable="false"
       className={className}
-      style={colored ? { color: MAP_GROUPS[group].color } : undefined}
+      style={colored ? { color: colorFor(group, category) } : undefined}
       fill="currentColor"
     >
-      <path d={MAP_GROUP_ICONS[group]} />
+      <path d={iconPath(group, category)} />
     </svg>
   )
 }

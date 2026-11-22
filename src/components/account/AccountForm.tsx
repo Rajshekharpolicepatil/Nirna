@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { type FocusEvent, type FormEvent, startTransition, useActionState, useEffect, useRef, useState, type ReactNode } from 'react'
 
+import { Icon } from '@/components/shared/Icon'
 import { type AccountFormState, type AccountMessage, checkFieldRule, type FieldRule } from '@/utilities/accountForms'
 import { HONEYPOT_FIELD } from '@/utilities/suggestion'
 
@@ -230,6 +231,33 @@ export function AccountForm({
             <input name={f.name} type="checkbox" defaultChecked={f.defaultChecked} className="size-5 accent-[var(--color-primary)]" />
             {f.label}
           </label>
+        ) : f.type === 'password' ? (
+          // Not wrapped in a <label>: the eye button must not become part of the box's name.
+          <div key={f.name} className="block text-sm font-semibold text-ink">
+            <label htmlFor={`${uid}${f.name}`}>
+              {f.label}
+              {f.optionalLabel && <span className="font-normal text-ink-muted"> {f.optionalLabel}</span>}
+            </label>
+            <PasswordInput
+              common={{ ...common, id: `${uid}${f.name}` }}
+              autoComplete={f.autoComplete}
+              required={f.required}
+              maxLength={f.maxLength}
+              defaultValue={f.defaultValue}
+              showLabel={messages.showPassword || 'Show password'}
+              hideLabel={messages.hidePassword || 'Hide password'}
+            />
+            {f.help && (
+              <span id={`${uid}${f.name}-help`} className="mt-1 block text-xs font-normal text-ink-muted">
+                {f.help}
+              </span>
+            )}
+            {fieldError && (
+              <span id={`${uid}${f.name}-error`} className="mt-1 block text-sm font-normal text-red-700">
+                {fieldError}
+              </span>
+            )}
+          </div>
         ) : (
           <label key={f.name} className="block text-sm font-semibold text-ink">
             {f.label}
@@ -250,8 +278,8 @@ export function AccountForm({
                 type={f.type ?? 'text'}
                 autoComplete={f.autoComplete}
                 inputMode={f.inputMode ?? (f.type === 'email' ? 'email' : f.type === 'tel' ? 'tel' : undefined)}
-                autoCapitalize={f.type === 'email' || f.type === 'password' ? 'none' : undefined}
-                spellCheck={f.type === 'email' || f.type === 'password' ? false : undefined}
+                autoCapitalize={f.type === 'email' ? 'none' : undefined}
+                spellCheck={f.type === 'email' ? false : undefined}
                 required={f.required}
                 maxLength={f.maxLength}
                 defaultValue={f.defaultValue}
@@ -293,5 +321,62 @@ export function FormFooterLink({ prompt, label, href }: { prompt?: string | null
         {label}
       </Link>
     </p>
+  )
+}
+
+/**
+ * A password box with an eye button that shows or hides what was typed. Hidden by default; the
+ * button is a real <button type="button"> (Tab to it, Enter or Space to press it; it never sends
+ * the form), says what it will do ("Show password" / "Hide password") and reports its state with
+ * aria-pressed. Only the box's type changes: the value, its checks and how it is sent stay the same.
+ * The field's text is a <label for> the box, and the button sits outside it, so the box's spoken
+ * name stays just the field's label.
+ */
+function PasswordInput({
+  common,
+  autoComplete,
+  required,
+  maxLength,
+  defaultValue,
+  showLabel,
+  hideLabel,
+}: {
+  common: Record<string, unknown>
+  autoComplete?: string
+  required?: boolean
+  maxLength?: number
+  defaultValue?: string
+  showLabel: string
+  hideLabel: string
+}) {
+  const [visible, setVisible] = useState(false)
+  return (
+    <span className="relative mt-1 block">
+      <input
+        {...common}
+        type={visible ? 'text' : 'password'}
+        autoComplete={autoComplete}
+        autoCapitalize="none"
+        autoCorrect="off"
+        spellCheck={false}
+        required={required}
+        maxLength={maxLength}
+        defaultValue={defaultValue}
+        className={`${inputClass} mt-0 pe-14`}
+      />
+      <button
+        type="button"
+        onClick={(e) => {
+          e.preventDefault()
+          setVisible((v) => !v)
+        }}
+        aria-label={visible ? hideLabel : showLabel}
+        aria-pressed={visible}
+        title={visible ? hideLabel : showLabel}
+        className="absolute inset-y-0 end-1 my-auto grid size-11 place-items-center rounded-lg text-ink-muted hover:text-primary focus-visible:outline-2 focus-visible:outline-primary"
+      >
+        <Icon name={visible ? 'eyeOff' : 'eye'} className="size-5" />
+      </button>
+    </span>
   )
 }
