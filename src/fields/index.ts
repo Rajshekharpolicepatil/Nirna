@@ -8,6 +8,7 @@ import {
 import type { Field, TextFieldSingleValidation } from 'payload'
 
 import { adminAccountsOnly, shownWhenVerified } from '@/access/fieldRead'
+import { transliterateKannada } from '@/utilities/transliterate'
 
 /**
  * Reusable field groups so every collection handles slugs, coordinates and
@@ -25,14 +26,19 @@ export const toSlug = (input: string): string =>
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 
 /**
- * URL slug (one per document, not per language). Auto-filled from the English name/title
- * when left empty; must be lowercase Latin letters, digits and hyphens.
+ * URL slug (one per document, not per language). Left empty, it is generated on save from, in
+ * order: the English name/title; the Kannada name/title spelled in Latin letters (so a record
+ * first saved in Kannada — the admin's default language — gets an address too; bug B1); the
+ * collection's own fallback. A generated slug already used by another record gets "-2", "-3"…
+ * A slug the editor types is only tidied (lowercase, hyphens), never changed otherwise.
  */
 export const slugField = (
   from: string,
   options: {
-    /** Used when there is no English text to build the slug from (e.g. a Kannada-only article). */
+    /** Used when there is no name/title to build the slug from. */
     fallback?: () => string
+    /** Spell a Kannada name in Latin letters for the slug (default on; News keeps its dated fallback). */
+    fromKannada?: boolean
   } = {},
 ): Field => ({
   name: 'slug',
@@ -42,25 +48,40 @@ export const slugField = (
   index: true,
   admin: {
     position: 'sidebar',
-    description: `Used in the page address. Leave empty to generate it from the English ${from}.`,
+    description: `Used in the page address. Leave empty to generate it from the ${from} (English, or the Kannada spelled in Latin letters).`,
   },
   hooks: {
     beforeValidate: [
-      ({ value, data, req }) => {
+      async ({ value, data, req, collection, originalDoc }) => {
         if (typeof value === 'string' && value.trim()) return toSlug(value)
-        // Only derive from English text: a Kannada title would produce an empty slug.
-        const source = data?.[from]
-        const english =
-          typeof source === 'string' ? (req.locale === 'en' ? source : '') : source?.en
-        const fromEnglish = english ? toSlug(english) : ''
-        if (fromEnglish) return fromEnglish
-        return value || options.fallback?.() || value
+        const source = data?.[from] as string | Record<string, string | null | undefined> | null | undefined
+        // A localized field arrives as this language's text (or, from server code, as { en, kn }).
+        const text = (locale: 'en' | 'kn') =>
+          (typeof source === 'string' ? (req.locale === locale ? source : '') : source?.[locale]) || ''
+        const generated =
+          toSlug(text('en')) ||
+          (options.fromKannada !== false ? toSlug(transliterateKannada(text('kn'))) : '') ||
+          options.fallback?.() ||
+          ''
+        if (!generated || !collection) return generated || value
+        // Generated, so make it unique (the editor never has to pick a free address by hand).
+        let candidate = generated
+        for (let n = 2; n < 50; n++) {
+          const taken = await req.payload.db.count({
+            collection: collection.slug,
+            where: { and: [{ slug: { equals: candidate } }, ...(originalDoc?.id ? [{ id: { not_equals: originalDoc.id } }] : [])] },
+            req,
+          })
+          if (!taken.totalDocs) break
+          candidate = `${generated}-${n}`
+        }
+        return candidate
       },
     ],
   },
   validate: ((value) =>
     !value
-      ? 'Enter a slug (or save the English version first so it can be generated).'
+      ? 'Enter a slug, or a name/title so it can be generated.'
       : slugPattern.test(value)
         ? true
         : 'Use lowercase letters, numbers and hyphens only.') as TextFieldSingleValidation,

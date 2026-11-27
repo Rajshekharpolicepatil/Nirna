@@ -289,6 +289,30 @@ export const homePage = {
 }
 
 /**
+ * Development page (Stage 3.0, bug B4): the menu's "Development" link and the homepage's
+ * "View Details" pointed at a page that did not exist. Until the Phase 3 dashboard (Stage 3.6)
+ * replaces it, this CMS page says honestly that nothing is published yet — no figures, no claims.
+ */
+export const developmentPage = {
+  slug: 'development',
+  title: { kn: 'ಗ್ರಾಮಾಭಿವೃದ್ಧಿ', en: 'Village Development' },
+  blocks: [
+    {
+      blockType: 'pageHero' as const,
+      shared: { showBreadcrumb: true, accentLine: false },
+      localized: {
+        title: { kn: 'ಗ್ರಾಮಾಭಿವೃದ್ಧಿ', en: 'Village Development' },
+        subtitle: {
+          kn: 'ಅಭಿವೃದ್ಧಿ ಕಾಮಗಾರಿಗಳು, ಪಂಚಾಯಿತಿ ಹಣಕಾಸು ಮತ್ತು ಗ್ರಾಮ ಸಭೆಯ ಮಾಹಿತಿಯನ್ನು ಪಂಚಾಯಿತಿ ಪರಿಶೀಲಿಸಿ ಪ್ರಕಟಿಸಿದ ನಂತರ ಇಲ್ಲಿ ತೋರಿಸಲಾಗುವುದು.',
+          en: 'Development works, Panchayat finances and Gram Sabha information will be shown here once the Panchayat has checked and published them.',
+        },
+        breadcrumbLabel: { kn: 'ಅಭಿವೃದ್ಧಿ', en: 'Development' },
+      },
+    },
+  ],
+}
+
+/**
  * About page (approved About design). Copy uses ONLY facts from the requirements document
  * (§1.2): location, temples named by the owner, facility counts. History, culture and
  * development claims are left for the owner and residents to add.

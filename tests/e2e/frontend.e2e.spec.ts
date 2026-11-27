@@ -132,10 +132,9 @@ test.describe('Homepage', () => {
     const footer = page.locator('footer')
     await expect(footer).toContainText('not an official Gram Panchayat')
     await expect(footer).toContainText(`© ${new Date().getFullYear()} NIRNA Digital Village`)
-    await expect(footer.getByRole('link', { name: 'Privacy Policy' })).toHaveAttribute(
-      'href',
-      '/en/privacy',
-    )
+    await expect(footer.getByRole('link', { name: 'Village Map' }).first()).toHaveAttribute('href', '/en/map')
+    // Stage 3.0 (D18): footer pages without published text (Privacy, Terms…) are not offered yet.
+    await expect(footer.getByRole('link', { name: 'Privacy Policy' })).toHaveCount(0)
   })
 
   test('language switcher keeps the visitor on the equivalent page', async ({ page }) => {
@@ -175,10 +174,12 @@ test.describe('Navigation', () => {
     const close = page.getByRole('button', { name: 'Close menu' })
     await expect(close).toHaveAttribute('aria-expanded', 'true')
     const nav = page.getByRole('navigation', { name: 'Main navigation' })
-    await expect(nav.getByRole('link', { name: 'Contact' })).toBeVisible()
+    await expect(nav.getByRole('link', { name: 'Development' })).toBeVisible()
+    // Stage 3.0 (D18): no "Contact" until its CMS page is published.
+    await expect(nav.getByRole('link', { name: 'Contact' })).toHaveCount(0)
 
     await page.keyboard.press('Escape')
     await expect(page.getByRole('button', { name: 'Open menu' })).toBeFocused()
-    await expect(nav.getByRole('link', { name: 'Contact' })).toBeHidden()
+    await expect(nav.getByRole('link', { name: 'Development' })).toBeHidden()
   })
 })

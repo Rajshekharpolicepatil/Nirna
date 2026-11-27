@@ -124,8 +124,8 @@ export function VillageMapExplorer({ points, view, labels }: Props) {
     <div
       className={
         fullMap
-          ? 'fixed inset-0 z-50 bg-surface'
-          : 'relative h-[26rem] overflow-hidden rounded-2xl border border-border shadow-(--shadow-card) sm:h-[32rem] lg:h-[34rem]'
+          ? 'fixed inset-0 isolate z-50 bg-surface'
+          : 'relative isolate h-[26rem] overflow-hidden rounded-2xl border border-border shadow-(--shadow-card) sm:h-[32rem] lg:h-[34rem]'
       }
       id="village-map-panel"
       role={fullMap ? 'dialog' : undefined}

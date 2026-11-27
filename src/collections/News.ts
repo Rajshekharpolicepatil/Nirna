@@ -470,7 +470,7 @@ export const News: CollectionConfig = {
     // --- Sidebar --------------------------------------------------------------------------
     // /news/nirna, /news/bidar… are the area pages, so articles may not take those addresses.
     reservedSlug(
-      slugField('title', { fallback: fallbackSlug }),
+      slugField('title', { fallback: fallbackSlug, fromKannada: false }),
       newsLocations.map((l) => l.value),
     ),
     {

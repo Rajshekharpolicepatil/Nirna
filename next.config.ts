@@ -42,6 +42,11 @@ const nextConfig: NextConfig = {
       { source: '/admin/reporter', destination: '/admin', permanent: false },
       { source: '/admin/news', destination: '/admin/collections/news', permanent: false },
       { source: '/admin/reporters', destination: '/admin/collections/users?where%5Brole%5D%5Bequals%5D=reporter', permanent: false },
+      // Stage 3.0 (bug B4): menu addresses with no page of their own. Temporary (not permanent),
+      // so a real page can take the address later without browsers remembering the redirect.
+      // "Services" in the menu means the Places & Services directory.
+      { source: '/:locale(kn|en)/services', destination: '/:locale/places', permanent: false },
+      { source: '/:locale(kn|en)/complaints', destination: '/:locale/resident/complaints', permanent: false },
     ]
   },
   // Basic security headers on every response. (HTTPS-only is enforced by Vercel; the admin and

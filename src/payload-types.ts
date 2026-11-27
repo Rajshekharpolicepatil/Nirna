@@ -230,7 +230,7 @@ export interface Page {
   id: number;
   title: string;
   /**
-   * Used in the page address. Leave empty to generate it from the English title.
+   * Used in the page address. Leave empty to generate it from the title (English, or the Kannada spelled in Latin letters).
    */
   slug: string;
   layout?:
@@ -426,7 +426,7 @@ export interface News {
     canonicalUrl?: string | null;
   };
   /**
-   * Used in the page address. Leave empty to generate it from the English title.
+   * Used in the page address. Leave empty to generate it from the title (English, or the Kannada spelled in Latin letters).
    */
   slug: string;
   /**
@@ -665,7 +665,7 @@ export interface Facility {
   id: number;
   name: string;
   /**
-   * Used in the page address. Leave empty to generate it from the English name.
+   * Used in the page address. Leave empty to generate it from the name (English, or the Kannada spelled in Latin letters).
    */
   slug: string;
   category:
@@ -1053,7 +1053,7 @@ export interface Event {
   id: number;
   name: string;
   /**
-   * Used in the page address. Leave empty to generate it from the English name.
+   * Used in the page address. Leave empty to generate it from the name (English, or the Kannada spelled in Latin letters).
    */
   slug: string;
   startDate: string;
@@ -1117,7 +1117,7 @@ export interface Place {
    */
   name: string;
   /**
-   * Used in the page address. Leave empty to generate it from the English name.
+   * Used in the page address. Leave empty to generate it from the name (English, or the Kannada spelled in Latin letters).
    */
   slug: string;
   category: 'temple' | 'church' | 'masjid' | 'historical' | 'landmark' | 'public';

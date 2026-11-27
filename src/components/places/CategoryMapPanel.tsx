@@ -82,7 +82,7 @@ export function CategoryMapPanel({ points, view, groups, listLimit, localeTag, l
 
   return (
     <div className={`grid gap-5 ${showList ? 'lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]' : ''}`}>
-      <div className="relative h-[22rem] overflow-hidden rounded-2xl border border-border shadow-(--shadow-card) sm:h-[26rem]">
+      <div className="relative isolate h-[22rem] overflow-hidden rounded-2xl border border-border shadow-(--shadow-card) sm:h-[26rem]">
         <LeafletMap
           points={points}
           view={view}

@@ -89,3 +89,29 @@ export const isLinkableCollection = (value: string): value is LinkableCollection
 /** Google Maps directions to a point; free, no API key. Only for VERIFIED coordinates. */
 export const directionsUrl = (lat: number, lng: number) =>
   `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`
+
+/**
+ * First parts of addresses the website answers by itself (its own routes, and the short
+ * addresses that redirect, see next.config.ts). Any other one-part address ("/contact") is a CMS
+ * page and exists only once that page is published.
+ */
+const SITE_ROUTES = new Set([
+  'news', 'places', 'education', 'healthcare', 'facilities', 'resident', 'login', 'register',
+  'forgot-password', 'reset-password', 'confirm-email', 'verify-email', 'services', 'complaints',
+])
+
+/**
+ * Stage 3.0 (bug B4): a menu or footer link typed as an address ("/contact") is shown only when
+ * that address has a page, so visitors never land on "not found". Publishing the CMS page makes
+ * the link appear by itself. Outside links, anchors and multi-part addresses are left as they are.
+ */
+export function reachable(href: string, publishedPages: ReadonlySet<string>): boolean {
+  if (!href.startsWith('/') || href.startsWith('//')) return true
+  const parts = href.split(/[?#]/)[0]!.split('/').filter(Boolean)
+  const [, first, ...rest] = parts // parts[0] is the language
+  if (!first) return true // the homepage
+  if (SITE_ROUTES.has(first)) return true
+  if (rest.length) return true
+  // A CMS page, at /<slug> or at its own nested address (e.g. "temples" → /places/temples).
+  return publishedPages.has(first) && (!PAGE_PATHS[first] || PAGE_PATHS[first] === `/${first}`)
+}

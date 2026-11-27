@@ -9,17 +9,18 @@ import type { PayloadLinkType } from '@/components/Link'
 import type { Locale } from '@/i18n/config'
 import { resolveLink } from '@/utilities/link'
 import { resolveImage } from '@/utilities/media'
-import { getFooter, getHeader, getSiteSettings } from '@/utilities/queries'
+import { getFooter, getHeader, getPublishedPageSlugs, getSiteSettings } from '@/utilities/queries'
+import { reachable } from '@/utilities/routes'
 
 type LinkRow = { link?: Partial<PayloadLinkType> | null; children?: LinkRow[] | null }
 
-/** Links that can't be resolved (empty, or pointing at a draft) are dropped. */
-const toNavItems = (rows: LinkRow[] | null | undefined, locale: Locale): NavItem[] =>
+/** Links that can't be resolved (empty, a draft, or an address with no page) are dropped. */
+const toNavItems = (rows: LinkRow[] | null | undefined, locale: Locale, pages: ReadonlySet<string>): NavItem[] =>
   (rows ?? []).flatMap(({ link, children }) => {
     if (!link?.label) return []
     const href = resolveLink(link as PayloadLinkType, locale)
-    if (!href) return []
-    const sub = toNavItems(children, locale)
+    if (!href || (link.type !== 'reference' && !reachable(href, pages))) return []
+    const sub = toNavItems(children, locale, pages)
     return [
       {
         href,
@@ -32,11 +33,13 @@ const toNavItems = (rows: LinkRow[] | null | undefined, locale: Locale): NavItem
 
 /** Header, footer and logo for one language, all from the CMS. */
 export async function getSiteChrome(locale: Locale) {
-  const [settings, header, footer] = await Promise.all([
+  const [settings, header, footer, pageSlugs] = await Promise.all([
     getSiteSettings(locale),
     getHeader(locale),
     getFooter(locale),
+    getPublishedPageSlugs(),
   ])
+  const pages = new Set(pageSlugs)
 
   const logoImage = resolveImage(settings.logo, 'thumbnail')
   const logo: LogoData = {
@@ -47,7 +50,7 @@ export async function getSiteChrome(locale: Locale) {
   }
 
   const columns: FooterColumn[] = (footer.columns ?? []).flatMap((col) =>
-    col.title ? [{ title: col.title, links: toNavItems(col.links, locale) }] : [],
+    col.title ? [{ title: col.title, links: toNavItems(col.links, locale, pages) }] : [],
   )
 
   // The resident sign-in button (Header → "Resident sign-in button"); hidden when switched off or
@@ -68,7 +71,7 @@ export async function getSiteChrome(locale: Locale) {
     account,
     siteDescription: settings.siteDescription ?? undefined,
     logo,
-    navItems: toNavItems(header.navItems, locale),
+    navItems: toNavItems(header.navItems, locale, pages),
     footer: {
       columns,
       disclaimer: footer.disclaimer,

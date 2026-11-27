@@ -62,6 +62,9 @@
  * Village map (Leaflet). Pins are pure CSS teardrops coloured per category via --pin.
  * ------------------------------------------------------------------------------------------- */
 .nirna-map {
+  /* Bug B2: Leaflet stacks its layers at z-index 400–1000. A stacking layer of its own keeps the
+     whole map below the sticky header (z-30) and menus, wherever a map is placed. */
+  isolation: isolate;
   font-family: var(--font-sans);
   background: var(--color-primary-soft);
 }
