@@ -9,25 +9,44 @@ import { auditRecord } from '@/hooks/auditTrail'
  * Stored in PRIVATE storage (storage/privateDocuments.ts) and only ever served through Payload's
  * access-checked file route — never from a public link.
  *
+ * Each document belongs to ONE record: a development project, or a financial entry (Stage 3.3).
+ *
  * Who may open a document:
  * - the Super Admin: all;
  * - staff with Development projects → View: those of the projects in their scope;
- * - everyone else: only documents marked Public whose project is published.
+ * - staff with Finance → View: those of financial entries;
+ * - everyone else: only documents marked Public whose project is published / entry is approved.
  */
 const MODULE = 'development-projects' as const
+const FINANCE = 'finance' as const
 const MAX_BYTES = 4 * 1024 * 1024 // server uploads on Vercel are limited to 4.5 MB
 
 /** A scope filter on the project, written for this collection (`project.<field>`). */
 const viaProject = (where: Where | boolean): Where | boolean =>
   typeof where === 'boolean' ? where : (Object.fromEntries(Object.entries(where).map(([k, v]) => [`project.${k}`, v])) as Where)
 
-const PUBLIC_DOCS: Where = { and: [{ visibility: { equals: 'public' } }, { 'project._status': { equals: 'published' } }] }
+const PUBLIC_DOCS: Where = {
+  and: [
+    { visibility: { equals: 'public' } },
+    { or: [{ 'project._status': { equals: 'published' } }, { 'transaction.approvalStatus': { equals: 'approved' } }] },
+  ],
+}
+const PROJECT_DOCS: Where = { project: { exists: true } }
+const FINANCE_DOCS: Where = { transaction: { exists: true } }
+
+/** Staff filters, one per module the person works in; false = none. */
+function staffDocs(user: unknown, actions: ('view' | 'create' | 'edit' | 'delete')[]): Where | boolean {
+  const parts: Where[] = []
+  const projects = viaProject(staffAccess(user, MODULE, ...actions))
+  if (projects !== false) parts.push(projects === true ? PROJECT_DOCS : { and: [PROJECT_DOCS, projects] })
+  if (actions.some((a) => can(user, FINANCE, a))) parts.push(FINANCE_DOCS)
+  return parts.length ? (parts.length === 1 ? parts[0]! : { or: parts }) : false
+}
 
 const read: Access = ({ req }) => {
   if (isSuperAdmin(req.user)) return true
-  const staff = viaProject(staffAccess(req.user, MODULE, 'view'))
-  if (staff === false) return PUBLIC_DOCS
-  return staff === true ? true : { or: [PUBLIC_DOCS, staff] }
+  const staff = staffDocs(req.user, ['view'])
+  return staff === false ? PUBLIC_DOCS : { or: [PUBLIC_DOCS, staff as Where] }
 }
 
 const audit = auditRecord('development-projects', 'documents', 'title')
@@ -37,16 +56,16 @@ export const Documents: CollectionConfig = {
   labels: { singular: 'Document', plural: 'Documents' },
   admin: {
     group: 'Panchayat & Development',
-    hidden: ({ user }) => !can(user, MODULE, 'view'),
+    hidden: ({ user }) => !can(user, MODULE, 'view') && !can(user, FINANCE, 'view'),
     useAsTitle: 'title',
-    defaultColumns: ['title', 'kind', 'visibility', 'project', 'updatedAt'],
-    description: 'Private files for development projects. Public ones are shown only once their project is published.',
+    defaultColumns: ['title', 'kind', 'visibility', 'project', 'transaction', 'updatedAt'],
+    description: 'Private files for development projects and financial entries. Public ones are shown only once their project is published or their entry approved.',
   },
   access: {
     read,
-    create: (({ req }) => can(req.user, MODULE, 'create') || can(req.user, MODULE, 'edit')) as Access,
-    update: (({ req }) => viaProject(staffAccess(req.user, MODULE, 'edit'))) as Access,
-    delete: (({ req }) => viaProject(staffAccess(req.user, MODULE, 'delete'))) as Access,
+    create: (({ req }) => ['create', 'edit'].some((a) => can(req.user, MODULE, a as 'edit') || can(req.user, FINANCE, a as 'edit'))) as Access,
+    update: (({ req }) => (isSuperAdmin(req.user) ? true : staffDocs(req.user, ['edit']))) as Access,
+    delete: (({ req }) => (isSuperAdmin(req.user) ? true : staffDocs(req.user, ['delete']))) as Access,
   },
   upload: {
     mimeTypes: ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'],
@@ -64,8 +83,21 @@ export const Documents: CollectionConfig = {
         if (req.file && req.file.size > MAX_BYTES) {
           throw new APIError('Files can be at most 4 MB. Please reduce the PDF or photo size.', 413, undefined, true)
         }
-        // Staff may attach documents only to projects within their own scope.
+        // Exactly one owner: a project or a financial entry.
         const projectId = typeof data.project === 'object' && data.project ? data.project.id : data.project
+        const transactionId = typeof data.transaction === 'object' && data.transaction ? data.transaction.id : data.transaction
+        if (operation === 'create' && Boolean(projectId) === Boolean(transactionId)) {
+          throw new APIError('Attach the document to one project OR one financial entry.', 400, undefined, true)
+        }
+        // Bills of financial entries: Finance staff, and not once the entry is approved (locked, D3).
+        if (transactionId && req.user && !isSuperAdmin(req.user)) {
+          if (!can(req.user, FINANCE, 'create') && !can(req.user, FINANCE, 'edit')) {
+            throw new APIError('You cannot add documents to financial entries.', 403, undefined, true)
+          }
+          const entry = await req.payload.findByID({ collection: 'fund-transactions', id: transactionId, depth: 0, overrideAccess: true, req, disableErrors: true })
+          if (!entry || entry.approvalStatus === 'approved') throw new APIError('This financial entry is approved and locked.', 403, undefined, true)
+        }
+        // Staff may attach documents only to projects within their own scope.
         if (projectId && req.user && !isSuperAdmin(req.user)) {
           const scope = staffAccess(req.user, MODULE, 'create', 'edit')
           const ok =
@@ -121,18 +153,30 @@ export const Documents: CollectionConfig = {
       ],
     },
     {
-      name: 'project',
-      type: 'relationship',
-      relationTo: 'development-projects',
-      required: true,
-      index: true,
-      admin: { description: 'The project this document belongs to (its visibility follows the project).' },
+      type: 'row',
+      fields: [
+        {
+          name: 'project',
+          type: 'relationship',
+          relationTo: 'development-projects',
+          index: true,
+          admin: { width: '50%', description: 'A project this document belongs to (public only once the project is published)…' },
+        },
+        {
+          name: 'transaction',
+          label: 'Financial entry',
+          type: 'relationship',
+          relationTo: 'fund-transactions',
+          index: true,
+          admin: { width: '50%', description: '…or a financial entry (public only once it is approved).' },
+        },
+      ],
     },
     {
       name: 'uploadedBy',
       type: 'relationship',
       relationTo: 'users',
-      access: { read: ({ req }) => isSuperAdmin(req.user) || can(req.user, MODULE, 'view'), create: () => false, update: () => false },
+      access: { read: ({ req }) => isSuperAdmin(req.user) || can(req.user, MODULE, 'view') || can(req.user, FINANCE, 'view'), create: () => false, update: () => false },
       admin: { position: 'sidebar', readOnly: true },
     },
   ],

@@ -25775,7 +25775,13 @@
           "name": "project_id",
           "type": "integer",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
+        },
+        "transaction_id": {
+          "name": "transaction_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
         },
         "uploaded_by_id": {
           "name": "uploaded_by_id",
@@ -25868,6 +25874,21 @@
           "method": "btree",
           "with": {}
         },
+        "documents_transaction_idx": {
+          "name": "documents_transaction_idx",
+          "columns": [
+            {
+              "expression": "transaction_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "documents_uploaded_by_idx": {
           "name": "documents_uploaded_by_idx",
           "columns": [
@@ -25936,6 +25957,19 @@
           "tableTo": "development_projects",
           "columnsFrom": [
             "project_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "documents_transaction_id_fund_transactions_id_fk": {
+          "name": "documents_transaction_id_fund_transactions_id_fk",
+          "tableFrom": "documents",
+          "tableTo": "fund_transactions",
+          "columnsFrom": [
+            "transaction_id"
           ],
           "columnsTo": [
             "id"
@@ -26036,6 +26070,526 @@
           "name": "documents_locales_parent_id_fk",
           "tableFrom": "documents_locales",
           "tableTo": "documents",
+          "columnsFrom": [
+            "_parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.fund_transactions": {
+      "name": "fund_transactions",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "type": {
+          "name": "type",
+          "type": "enum_fund_transactions_type",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "approval_status": {
+          "name": "approval_status",
+          "type": "enum_fund_transactions_approval_status",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'draft'"
+        },
+        "funding_source_id": {
+          "name": "funding_source_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "financial_year_id": {
+          "name": "financial_year_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "amount_paise": {
+          "name": "amount_paise",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "date": {
+          "name": "date",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "project_id": {
+          "name": "project_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "voucher_number": {
+          "name": "voucher_number",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "payee": {
+          "name": "payee",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "reversal_of_id": {
+          "name": "reversal_of_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "not_duplicate": {
+          "name": "not_duplicate",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
+        "rejection_reason": {
+          "name": "rejection_reason",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "internal_notes": {
+          "name": "internal_notes",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_by_id": {
+          "name": "created_by_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "submitted_by_id": {
+          "name": "submitted_by_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "decided_by_id": {
+          "name": "decided_by_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "submitted_at": {
+          "name": "submitted_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "decided_at": {
+          "name": "decided_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "reversed_type": {
+          "name": "reversed_type",
+          "type": "enum_fund_transactions_reversed_type",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "voucher_key": {
+          "name": "voucher_key",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "fund_transactions_approval_status_idx": {
+          "name": "fund_transactions_approval_status_idx",
+          "columns": [
+            {
+              "expression": "approval_status",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "fund_transactions_funding_source_idx": {
+          "name": "fund_transactions_funding_source_idx",
+          "columns": [
+            {
+              "expression": "funding_source_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "fund_transactions_financial_year_idx": {
+          "name": "fund_transactions_financial_year_idx",
+          "columns": [
+            {
+              "expression": "financial_year_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "fund_transactions_date_idx": {
+          "name": "fund_transactions_date_idx",
+          "columns": [
+            {
+              "expression": "date",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "fund_transactions_project_idx": {
+          "name": "fund_transactions_project_idx",
+          "columns": [
+            {
+              "expression": "project_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "fund_transactions_reversal_of_idx": {
+          "name": "fund_transactions_reversal_of_idx",
+          "columns": [
+            {
+              "expression": "reversal_of_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "fund_transactions_created_by_idx": {
+          "name": "fund_transactions_created_by_idx",
+          "columns": [
+            {
+              "expression": "created_by_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "fund_transactions_submitted_by_idx": {
+          "name": "fund_transactions_submitted_by_idx",
+          "columns": [
+            {
+              "expression": "submitted_by_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "fund_transactions_decided_by_idx": {
+          "name": "fund_transactions_decided_by_idx",
+          "columns": [
+            {
+              "expression": "decided_by_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "fund_transactions_voucher_key_idx": {
+          "name": "fund_transactions_voucher_key_idx",
+          "columns": [
+            {
+              "expression": "voucher_key",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "fund_transactions_updated_at_idx": {
+          "name": "fund_transactions_updated_at_idx",
+          "columns": [
+            {
+              "expression": "updated_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "fund_transactions_created_at_idx": {
+          "name": "fund_transactions_created_at_idx",
+          "columns": [
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "fund_transactions_funding_source_id_funding_sources_id_fk": {
+          "name": "fund_transactions_funding_source_id_funding_sources_id_fk",
+          "tableFrom": "fund_transactions",
+          "tableTo": "funding_sources",
+          "columnsFrom": [
+            "funding_source_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "fund_transactions_financial_year_id_financial_years_id_fk": {
+          "name": "fund_transactions_financial_year_id_financial_years_id_fk",
+          "tableFrom": "fund_transactions",
+          "tableTo": "financial_years",
+          "columnsFrom": [
+            "financial_year_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "fund_transactions_project_id_development_projects_id_fk": {
+          "name": "fund_transactions_project_id_development_projects_id_fk",
+          "tableFrom": "fund_transactions",
+          "tableTo": "development_projects",
+          "columnsFrom": [
+            "project_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "fund_transactions_reversal_of_id_fund_transactions_id_fk": {
+          "name": "fund_transactions_reversal_of_id_fund_transactions_id_fk",
+          "tableFrom": "fund_transactions",
+          "tableTo": "fund_transactions",
+          "columnsFrom": [
+            "reversal_of_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "fund_transactions_created_by_id_users_id_fk": {
+          "name": "fund_transactions_created_by_id_users_id_fk",
+          "tableFrom": "fund_transactions",
+          "tableTo": "users",
+          "columnsFrom": [
+            "created_by_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "fund_transactions_submitted_by_id_users_id_fk": {
+          "name": "fund_transactions_submitted_by_id_users_id_fk",
+          "tableFrom": "fund_transactions",
+          "tableTo": "users",
+          "columnsFrom": [
+            "submitted_by_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "fund_transactions_decided_by_id_users_id_fk": {
+          "name": "fund_transactions_decided_by_id_users_id_fk",
+          "tableFrom": "fund_transactions",
+          "tableTo": "users",
+          "columnsFrom": [
+            "decided_by_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.fund_transactions_locales": {
+      "name": "fund_transactions_locales",
+      "schema": "",
+      "columns": {
+        "description": {
+          "name": "description",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "_locale": {
+          "name": "_locale",
+          "type": "_locales",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "_parent_id": {
+          "name": "_parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "fund_transactions_locales_locale_parent_id_unique": {
+          "name": "fund_transactions_locales_locale_parent_id_unique",
+          "columns": [
+            {
+              "expression": "_locale",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "_parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "fund_transactions_locales_parent_id_idx": {
+          "name": "fund_transactions_locales_parent_id_idx",
+          "columns": [
+            {
+              "expression": "_parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "fund_transactions_locales_parent_id_fk": {
+          "name": "fund_transactions_locales_parent_id_fk",
+          "tableFrom": "fund_transactions_locales",
+          "tableTo": "fund_transactions",
           "columnsFrom": [
             "_parent_id"
           ],
@@ -29801,6 +30355,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "fund_transactions_id": {
+          "name": "fund_transactions_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
         "funding_sources_id": {
           "name": "funding_sources_id",
           "type": "integer",
@@ -30102,6 +30662,21 @@
           "columns": [
             {
               "expression": "documents_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "payload_locked_documents_rels_fund_transactions_id_idx": {
+          "name": "payload_locked_documents_rels_fund_transactions_id_idx",
+          "columns": [
+            {
+              "expression": "fund_transactions_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -30437,6 +31012,19 @@
           "tableTo": "documents",
           "columnsFrom": [
             "documents_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "payload_locked_documents_rels_fund_transactions_fk": {
+          "name": "payload_locked_documents_rels_fund_transactions_fk",
+          "tableFrom": "payload_locked_documents_rels",
+          "tableTo": "fund_transactions",
+          "columnsFrom": [
+            "fund_transactions_id"
           ],
           "columnsTo": [
             "id"
@@ -36387,6 +36975,198 @@
           "primaryKey": false,
           "notNull": false
         },
+        "finance_heading": {
+          "name": "finance_heading",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "finance_intro": {
+          "name": "finance_intro",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "finance_year_label": {
+          "name": "finance_year_label",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "finance_all_years": {
+          "name": "finance_all_years",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "finance_show_button": {
+          "name": "finance_show_button",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "finance_by_source_heading": {
+          "name": "finance_by_source_heading",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "finance_source_col": {
+          "name": "finance_source_col",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "finance_allocated_col": {
+          "name": "finance_allocated_col",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "finance_received_col": {
+          "name": "finance_received_col",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "finance_verified_col": {
+          "name": "finance_verified_col",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "finance_spent_col": {
+          "name": "finance_spent_col",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "finance_balance_col": {
+          "name": "finance_balance_col",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "finance_total_row": {
+          "name": "finance_total_row",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "finance_by_project_heading": {
+          "name": "finance_by_project_heading",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "finance_project_col": {
+          "name": "finance_project_col",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "finance_budget_col": {
+          "name": "finance_budget_col",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "finance_entries_heading": {
+          "name": "finance_entries_heading",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "finance_date_col": {
+          "name": "finance_date_col",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "finance_type_col": {
+          "name": "finance_type_col",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "finance_amount_col": {
+          "name": "finance_amount_col",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "finance_voucher_col": {
+          "name": "finance_voucher_col",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "finance_payee_col": {
+          "name": "finance_payee_col",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "finance_documents_col": {
+          "name": "finance_documents_col",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "finance_no_entries": {
+          "name": "finance_no_entries",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "finance_download_csv": {
+          "name": "finance_download_csv",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "finance_approved_note": {
+          "name": "finance_approved_note",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "finance_type_allocation": {
+          "name": "finance_type_allocation",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "finance_type_receipt": {
+          "name": "finance_type_receipt",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "finance_type_expenditure": {
+          "name": "finance_type_expenditure",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "finance_type_reversal": {
+          "name": "finance_type_reversal",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "finance_project_spent_label": {
+          "name": "finance_project_spent_label",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "finance_unpublished_project": {
+          "name": "finance_unpublished_project",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
         "notices_project_approved": {
           "name": "notices_project_approved",
           "type": "varchar",
@@ -37700,6 +38480,35 @@
         "public"
       ]
     },
+    "public.enum_fund_transactions_type": {
+      "name": "enum_fund_transactions_type",
+      "schema": "public",
+      "values": [
+        "allocation",
+        "receipt",
+        "expenditure",
+        "reversal"
+      ]
+    },
+    "public.enum_fund_transactions_approval_status": {
+      "name": "enum_fund_transactions_approval_status",
+      "schema": "public",
+      "values": [
+        "draft",
+        "submitted",
+        "approved",
+        "rejected"
+      ]
+    },
+    "public.enum_fund_transactions_reversed_type": {
+      "name": "enum_fund_transactions_reversed_type",
+      "schema": "public",
+      "values": [
+        "allocation",
+        "receipt",
+        "expenditure"
+      ]
+    },
     "public.enum_funding_sources_type": {
       "name": "enum_funding_sources_type",
       "schema": "public",
@@ -37879,7 +38688,11 @@
         "submission.overdue_flagged",
         "suggestion.reviewed",
         "submission.anonymised",
-        "notifications.cleaned"
+        "notifications.cleaned",
+        "finance.submitted",
+        "finance.approved",
+        "finance.rejected",
+        "finance.withdrawn"
       ]
     },
     "public.enum_audit_log_module": {
@@ -37900,7 +38713,8 @@
         "project-suggestions",
         "complaints",
         "suggestions",
-        "development-projects"
+        "development-projects",
+        "finance"
       ]
     },
     "public.enum_audit_log_actor_type": {
@@ -37961,7 +38775,8 @@
         "feedback",
         "project-suggestions",
         "complaints",
-        "development-projects"
+        "development-projects",
+        "finance"
       ]
     },
     "public.enum_users_permissions_scope": {
@@ -38167,6 +38982,7 @@
         "news",
         "resident-submissions",
         "development-projects",
+        "fund-transactions",
         "users",
         "residents"
       ]
@@ -38206,6 +39022,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "b1f6a87a-8d74-4fa8-ac55-bbdd725510f0",
+  "id": "870cf4c1-c893-4b35-93fd-162284d4d6ab",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

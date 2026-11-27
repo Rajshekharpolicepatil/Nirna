@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
 import { developmentTexts, formatRupees, getProject } from '@/components/development/data'
+import { projectSpending } from '@/components/development/finance'
 import { ProgressBar, ProjectStatusBadge } from '@/components/development/ProjectStatusBadge'
 import { formatDate } from '@/blocks/shared'
 import { RichText } from '@/components/RichText'
@@ -37,6 +38,8 @@ export default async function ProjectPage({ params }: PageProps<'/[locale]/devel
   const [found, texts] = await Promise.all([getProject(reference, locale), developmentTexts(locale)])
   if (!found) notFound()
   const { project, updates, documents } = found
+  const spent = await projectSpending(project.id)
+  const f = texts.finance ?? {}
   const p = texts.projects ?? {}
   const statuses = (texts.statuses ?? {}) as Record<string, string | null | undefined>
   const categories = (texts.categories ?? {}) as Record<string, string | null | undefined>
@@ -60,6 +63,8 @@ export default async function ProjectPage({ params }: PageProps<'/[locale]/devel
   const money: [string | null | undefined, string | null][] = [
     [p.estimatedCostLabel, formatRupees(project.estimatedCostPaise, locale)],
     [p.approvedBudgetLabel, formatRupees(project.approvedBudgetPaise, locale)],
+    // Stage 3.3: the sum of this project's APPROVED expenditure (minus reversals).
+    ...(spent !== null ? ([[f.projectSpentLabel, formatRupees(spent, locale)]] as [string | null | undefined, string | null][]) : []),
   ]
   const cover = resolveImage(project.coverImage, 'hero')
 
@@ -153,6 +158,11 @@ export default async function ProjectPage({ params }: PageProps<'/[locale]/devel
               </div>
             </dl>
             {p.figuresNote && <p className="mt-4 text-xs text-ink-muted">{p.figuresNote}</p>}
+            {f.heading && (
+              <Link href={`/${locale}/development/finance`} className="mt-2 inline-block text-xs font-semibold text-primary hover:underline">
+                {f.heading} →
+              </Link>
+            )}
           </div>
 
           {documents.length > 0 && (

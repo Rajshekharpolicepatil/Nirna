@@ -278,7 +278,10 @@ export const Users: CollectionConfig = {
         if (new Set(modules).size !== modules.length) return 'Each module can be listed only once.'
         // "My department's records" exists only for Resident Services modules.
         const wrong = list.find((r) => r?.scope === 'department' && !DEPARTMENT_SCOPE_MODULES.includes(r.module as never))
-        return wrong ? "\"My department's records\" is only for Panchayat feedback, Project suggestions, Complaints and Development projects." : true
+        if (wrong) return "\"My department's records\" is only for Panchayat feedback, Project suggestions, Complaints and Development projects."
+        // Financial records have no assignee or department: Finance works on all records or none.
+        if (list.some((r) => r?.module === 'finance' && r.scope !== 'all')) return 'Finance can only be given for "All records".'
+        return true
       },
       fields: [
         {

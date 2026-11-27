@@ -82,6 +82,7 @@ export interface Config {
     'development-projects': DevelopmentProject;
     'project-updates': ProjectUpdate;
     documents: Document;
+    'fund-transactions': FundTransaction;
     'funding-sources': FundingSource;
     'financial-years': FinancialYear;
     'news-sources': NewsSource;
@@ -111,6 +112,9 @@ export interface Config {
       progressUpdates: 'project-updates';
       documents: 'documents';
     };
+    'fund-transactions': {
+      documents: 'documents';
+    };
     users: {
       activity: 'audit-log';
       articles: 'news';
@@ -134,6 +138,7 @@ export interface Config {
     'development-projects': DevelopmentProjectsSelect<false> | DevelopmentProjectsSelect<true>;
     'project-updates': ProjectUpdatesSelect<false> | ProjectUpdatesSelect<true>;
     documents: DocumentsSelect<false> | DocumentsSelect<true>;
+    'fund-transactions': FundTransactionsSelect<false> | FundTransactionsSelect<true>;
     'funding-sources': FundingSourcesSelect<false> | FundingSourcesSelect<true>;
     'financial-years': FinancialYearsSelect<false> | FinancialYearsSelect<true>;
     'news-sources': NewsSourcesSelect<false> | NewsSourcesSelect<true>;
@@ -573,7 +578,8 @@ export interface User {
           | 'feedback'
           | 'project-suggestions'
           | 'complaints'
-          | 'development-projects';
+          | 'development-projects'
+          | 'finance';
         scope: 'all' | 'assigned' | 'department';
         view?: boolean | null;
         create?: boolean | null;
@@ -855,7 +861,11 @@ export interface AuditLog {
     | 'submission.overdue_flagged'
     | 'suggestion.reviewed'
     | 'submission.anonymised'
-    | 'notifications.cleaned';
+    | 'notifications.cleaned'
+    | 'finance.submitted'
+    | 'finance.approved'
+    | 'finance.rejected'
+    | 'finance.withdrawn';
   module?:
     | (
         | 'news'
@@ -873,6 +883,7 @@ export interface AuditLog {
         | 'complaints'
         | 'suggestions'
         | 'development-projects'
+        | 'finance'
       )
     | null;
   actorType: 'user' | 'resident' | 'system';
@@ -2793,7 +2804,7 @@ export interface ProjectUpdate {
   createdAt: string;
 }
 /**
- * Private files for development projects. Public ones are shown only once their project is published.
+ * Private files for development projects and financial entries. Public ones are shown only once their project is published or their entry approved.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "documents".
@@ -2804,9 +2815,13 @@ export interface Document {
   kind: 'sanction' | 'estimate' | 'work_order' | 'bill' | 'progress_report' | 'completion_report' | 'other';
   visibility: 'internal' | 'public';
   /**
-   * The project this document belongs to (its visibility follows the project).
+   * A project this document belongs to (public only once the project is published)…
    */
-  project: number | DevelopmentProject;
+  project?: (number | null) | DevelopmentProject;
+  /**
+   * …or a financial entry (public only once it is approved).
+   */
+  transaction?: (number | null) | FundTransaction;
   uploadedBy?: (number | null) | User;
   updatedAt: string;
   createdAt: string;
@@ -2819,6 +2834,72 @@ export interface Document {
   height?: number | null;
   focalX?: number | null;
   focalY?: number | null;
+}
+/**
+ * Allocations, funds received and spending. Staff draft and submit; only the Super Admin approves. Approved entries are public and locked.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "fund-transactions".
+ */
+export interface FundTransaction {
+  id: number;
+  /**
+   * Set automatically after the first save.
+   */
+  reference?: string | null;
+  type: 'allocation' | 'receipt' | 'expenditure' | 'reversal';
+  /**
+   * Draft → Submitted → Approved (Super Admin only) or Rejected.
+   */
+  approvalStatus: 'draft' | 'submitted' | 'approved' | 'rejected';
+  fundingSource: number | FundingSource;
+  financialYear: number | FinancialYear;
+  amountPaise?: number | null;
+  /**
+   * In rupees (₹), up to 2 decimals.
+   */
+  amount?: number | null;
+  date: string;
+  /**
+   * Required for expenditure; optional for an allocation.
+   */
+  project?: (number | null) | DevelopmentProject;
+  /**
+   * Required for funds received and expenditure.
+   */
+  voucherNumber?: string | null;
+  /**
+   * Expenditure only. Organisation name only — published (D7).
+   */
+  payee?: string | null;
+  description: string;
+  /**
+   * The approved entry this corrects. Its amount, source, year and project are copied.
+   */
+  reversalOf?: (number | null) | FundTransaction;
+  /**
+   * Tick only when an entry with the same amount and date really is a separate payment.
+   */
+  notDuplicate?: boolean | null;
+  documents?: {
+    docs?: (number | Document)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  /**
+   * Required when rejecting.
+   */
+  rejectionReason?: string | null;
+  internalNotes?: string | null;
+  createdBy?: (number | null) | User;
+  submittedBy?: (number | null) | User;
+  decidedBy?: (number | null) | User;
+  submittedAt?: string | null;
+  decidedAt?: string | null;
+  reversedType?: ('allocation' | 'receipt' | 'expenditure') | null;
+  voucherKey?: string | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -3172,6 +3253,10 @@ export interface PayloadLockedDocument {
         value: number | Document;
       } | null)
     | ({
+        relationTo: 'fund-transactions';
+        value: number | FundTransaction;
+      } | null)
+    | ({
         relationTo: 'funding-sources';
         value: number | FundingSource;
       } | null)
@@ -3300,7 +3385,8 @@ export interface PayloadQueryPreset {
     | boolean
     | null;
   groupBy?: string | null;
-  relatedCollection: 'news' | 'resident-submissions' | 'development-projects' | 'users' | 'residents';
+  relatedCollection:
+    'news' | 'resident-submissions' | 'development-projects' | 'fund-transactions' | 'users' | 'residents';
   /**
    * This is a temporary field used to determine if updating the preset would remove the user's access to it. When `true`, this record will be deleted after running the preset's `validate` function.
    */
@@ -4358,6 +4444,7 @@ export interface DocumentsSelect<T extends boolean = true> {
   kind?: T;
   visibility?: T;
   project?: T;
+  transaction?: T;
   uploadedBy?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -4370,6 +4457,38 @@ export interface DocumentsSelect<T extends boolean = true> {
   height?: T;
   focalX?: T;
   focalY?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "fund-transactions_select".
+ */
+export interface FundTransactionsSelect<T extends boolean = true> {
+  reference?: T;
+  type?: T;
+  approvalStatus?: T;
+  fundingSource?: T;
+  financialYear?: T;
+  amountPaise?: T;
+  amount?: T;
+  date?: T;
+  project?: T;
+  voucherNumber?: T;
+  payee?: T;
+  description?: T;
+  reversalOf?: T;
+  notDuplicate?: T;
+  documents?: T;
+  rejectionReason?: T;
+  internalNotes?: T;
+  createdBy?: T;
+  submittedBy?: T;
+  decidedBy?: T;
+  submittedAt?: T;
+  decidedAt?: T;
+  reversedType?: T;
+  voucherKey?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -5687,6 +5806,40 @@ export interface DevelopmentText {
     housing?: string | null;
     other?: string | null;
   };
+  finance?: {
+    heading?: string | null;
+    intro?: string | null;
+    yearLabel?: string | null;
+    allYears?: string | null;
+    showButton?: string | null;
+    bySourceHeading?: string | null;
+    sourceCol?: string | null;
+    allocatedCol?: string | null;
+    receivedCol?: string | null;
+    verifiedCol?: string | null;
+    spentCol?: string | null;
+    balanceCol?: string | null;
+    totalRow?: string | null;
+    byProjectHeading?: string | null;
+    projectCol?: string | null;
+    budgetCol?: string | null;
+    entriesHeading?: string | null;
+    dateCol?: string | null;
+    typeCol?: string | null;
+    amountCol?: string | null;
+    voucherCol?: string | null;
+    payeeCol?: string | null;
+    documentsCol?: string | null;
+    noEntries?: string | null;
+    downloadCsv?: string | null;
+    approvedNote?: string | null;
+    typeAllocation?: string | null;
+    typeReceipt?: string | null;
+    typeExpenditure?: string | null;
+    typeReversal?: string | null;
+    projectSpentLabel?: string | null;
+    unpublishedProject?: string | null;
+  };
   notices?: {
     /**
      * {project}
@@ -6417,6 +6570,42 @@ export interface DevelopmentTextsSelect<T extends boolean = true> {
         housing?: T;
         other?: T;
       };
+  finance?:
+    | T
+    | {
+        heading?: T;
+        intro?: T;
+        yearLabel?: T;
+        allYears?: T;
+        showButton?: T;
+        bySourceHeading?: T;
+        sourceCol?: T;
+        allocatedCol?: T;
+        receivedCol?: T;
+        verifiedCol?: T;
+        spentCol?: T;
+        balanceCol?: T;
+        totalRow?: T;
+        byProjectHeading?: T;
+        projectCol?: T;
+        budgetCol?: T;
+        entriesHeading?: T;
+        dateCol?: T;
+        typeCol?: T;
+        amountCol?: T;
+        voucherCol?: T;
+        payeeCol?: T;
+        documentsCol?: T;
+        noEntries?: T;
+        downloadCsv?: T;
+        approvedNote?: T;
+        typeAllocation?: T;
+        typeReceipt?: T;
+        typeExpenditure?: T;
+        typeReversal?: T;
+        projectSpentLabel?: T;
+        unpublishedProject?: T;
+      };
   notices?:
     | T
     | {
@@ -6492,6 +6681,7 @@ export interface TaskCreateCollectionExport {
       | 'development-projects'
       | 'project-updates'
       | 'documents'
+      | 'fund-transactions'
       | 'funding-sources'
       | 'financial-years'
       | 'news-sources'

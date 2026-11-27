@@ -13,6 +13,7 @@ import { DevelopmentProjects } from './collections/development/DevelopmentProjec
 import { Documents } from './collections/development/Documents'
 import { FinancialYears } from './collections/development/FinancialYears'
 import { FundingSources } from './collections/development/FundingSources'
+import { FundTransactions } from './collections/development/FundTransactions'
 import { ProjectUpdates } from './collections/development/ProjectUpdates'
 import { DevelopmentTexts } from './globals/DevelopmentTexts'
 import { privateDocumentsStorage } from './storage/privateDocuments'
@@ -183,6 +184,7 @@ export default buildConfig({
     DevelopmentProjects,
     ProjectUpdates,
     Documents,
+    FundTransactions,
     FundingSources,
     FinancialYears,
     // News Management (one News collection + private configuration / history)

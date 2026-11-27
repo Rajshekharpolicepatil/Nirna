@@ -37,6 +37,9 @@ export const MODULES = [
   { value: 'complaints', label: 'Complaints', collection: 'resident-submissions' },
   // Phase 3: Panchayat Management & Village Development.
   { value: 'development-projects', label: 'Development projects', collection: 'development-projects' },
+  // Finance: staff draft and submit; ONLY the Super Admin approves (decision D4), whatever the
+  // switches say. "All records" scope only (financial records have no assignee or department).
+  { value: 'finance', label: 'Finance (draft and submit only)', collection: 'fund-transactions' },
 ] as const satisfies readonly { value: string; label: string; collection: CollectionSlug }[]
 
 export type ModuleKey = (typeof MODULES)[number]['value']

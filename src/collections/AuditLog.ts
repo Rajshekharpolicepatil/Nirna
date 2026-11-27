@@ -78,6 +78,10 @@ export const auditActions = [
   { label: 'Place suggestion reviewed', value: 'suggestion.reviewed' },
   { label: 'Submission anonymised (account deleted or retention period)', value: 'submission.anonymised' },
   { label: 'Old notifications removed (retention)', value: 'notifications.cleaned' },
+  { label: 'Financial record submitted for approval', value: 'finance.submitted' },
+  { label: 'Financial record approved (published)', value: 'finance.approved' },
+  { label: 'Financial record rejected', value: 'finance.rejected' },
+  { label: 'Financial record withdrawn to draft', value: 'finance.withdrawn' },
 ] as const
 export type AuditAction = (typeof auditActions)[number]['value']
 
@@ -97,6 +101,7 @@ export const auditModules = [
   { label: 'Complaints', value: 'complaints' },
   { label: 'Place suggestions', value: 'suggestions' },
   { label: 'Development projects', value: 'development-projects' },
+  { label: 'Finance', value: 'finance' },
 ] as const
 export type AuditModule = (typeof auditModules)[number]['value']
 

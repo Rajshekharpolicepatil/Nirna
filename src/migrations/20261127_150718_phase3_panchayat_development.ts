@@ -11,13 +11,23 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   CREATE TYPE "public"."enum_project_updates_visibility" AS ENUM('public', 'internal');
   CREATE TYPE "public"."enum_documents_kind" AS ENUM('sanction', 'estimate', 'work_order', 'bill', 'progress_report', 'completion_report', 'other');
   CREATE TYPE "public"."enum_documents_visibility" AS ENUM('internal', 'public');
+  CREATE TYPE "public"."enum_fund_transactions_type" AS ENUM('allocation', 'receipt', 'expenditure', 'reversal');
+  CREATE TYPE "public"."enum_fund_transactions_approval_status" AS ENUM('draft', 'submitted', 'approved', 'rejected');
+  CREATE TYPE "public"."enum_fund_transactions_reversed_type" AS ENUM('allocation', 'receipt', 'expenditure');
   CREATE TYPE "public"."enum_funding_sources_type" AS ENUM('central', 'state', 'own', 'grant', 'other');
   CREATE TYPE "public"."enum_financial_years_status" AS ENUM('open', 'closed');
   ALTER TYPE "public"."enum_pages_blocks_category_map_groups" ADD VALUE 'development';
   ALTER TYPE "public"."enum__pages_v_blocks_category_map_groups" ADD VALUE 'development';
+  ALTER TYPE "public"."enum_audit_log_action" ADD VALUE 'finance.submitted';
+  ALTER TYPE "public"."enum_audit_log_action" ADD VALUE 'finance.approved';
+  ALTER TYPE "public"."enum_audit_log_action" ADD VALUE 'finance.rejected';
+  ALTER TYPE "public"."enum_audit_log_action" ADD VALUE 'finance.withdrawn';
   ALTER TYPE "public"."enum_audit_log_module" ADD VALUE 'development-projects';
+  ALTER TYPE "public"."enum_audit_log_module" ADD VALUE 'finance';
   ALTER TYPE "public"."enum_users_permissions_module" ADD VALUE 'development-projects';
+  ALTER TYPE "public"."enum_users_permissions_module" ADD VALUE 'finance';
   ALTER TYPE "public"."enum_payload_query_presets_related_collection" ADD VALUE 'development-projects' BEFORE 'users';
+  ALTER TYPE "public"."enum_payload_query_presets_related_collection" ADD VALUE 'fund-transactions' BEFORE 'users';
   CREATE TABLE "development_projects" (
   	"id" serial PRIMARY KEY NOT NULL,
   	"category" "enum_development_projects_category",
@@ -149,7 +159,8 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   	"id" serial PRIMARY KEY NOT NULL,
   	"kind" "enum_documents_kind" DEFAULT 'other' NOT NULL,
   	"visibility" "enum_documents_visibility" DEFAULT 'internal' NOT NULL,
-  	"project_id" integer NOT NULL,
+  	"project_id" integer,
+  	"transaction_id" integer,
   	"uploaded_by_id" integer,
   	"updated_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
   	"created_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
@@ -166,6 +177,39 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   
   CREATE TABLE "documents_locales" (
   	"title" varchar NOT NULL,
+  	"id" serial PRIMARY KEY NOT NULL,
+  	"_locale" "_locales" NOT NULL,
+  	"_parent_id" integer NOT NULL
+  );
+  
+  CREATE TABLE "fund_transactions" (
+  	"id" serial PRIMARY KEY NOT NULL,
+  	"type" "enum_fund_transactions_type" NOT NULL,
+  	"approval_status" "enum_fund_transactions_approval_status" DEFAULT 'draft' NOT NULL,
+  	"funding_source_id" integer NOT NULL,
+  	"financial_year_id" integer NOT NULL,
+  	"amount_paise" numeric,
+  	"date" timestamp(3) with time zone NOT NULL,
+  	"project_id" integer,
+  	"voucher_number" varchar,
+  	"payee" varchar,
+  	"reversal_of_id" integer,
+  	"not_duplicate" boolean DEFAULT false,
+  	"rejection_reason" varchar,
+  	"internal_notes" varchar,
+  	"created_by_id" integer,
+  	"submitted_by_id" integer,
+  	"decided_by_id" integer,
+  	"submitted_at" timestamp(3) with time zone,
+  	"decided_at" timestamp(3) with time zone,
+  	"reversed_type" "enum_fund_transactions_reversed_type",
+  	"voucher_key" varchar,
+  	"updated_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
+  	"created_at" timestamp(3) with time zone DEFAULT now() NOT NULL
+  );
+  
+  CREATE TABLE "fund_transactions_locales" (
+  	"description" varchar NOT NULL,
   	"id" serial PRIMARY KEY NOT NULL,
   	"_locale" "_locales" NOT NULL,
   	"_parent_id" integer NOT NULL
@@ -264,6 +308,38 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   	"categories_environment" varchar,
   	"categories_housing" varchar,
   	"categories_other" varchar,
+  	"finance_heading" varchar,
+  	"finance_intro" varchar,
+  	"finance_year_label" varchar,
+  	"finance_all_years" varchar,
+  	"finance_show_button" varchar,
+  	"finance_by_source_heading" varchar,
+  	"finance_source_col" varchar,
+  	"finance_allocated_col" varchar,
+  	"finance_received_col" varchar,
+  	"finance_verified_col" varchar,
+  	"finance_spent_col" varchar,
+  	"finance_balance_col" varchar,
+  	"finance_total_row" varchar,
+  	"finance_by_project_heading" varchar,
+  	"finance_project_col" varchar,
+  	"finance_budget_col" varchar,
+  	"finance_entries_heading" varchar,
+  	"finance_date_col" varchar,
+  	"finance_type_col" varchar,
+  	"finance_amount_col" varchar,
+  	"finance_voucher_col" varchar,
+  	"finance_payee_col" varchar,
+  	"finance_documents_col" varchar,
+  	"finance_no_entries" varchar,
+  	"finance_download_csv" varchar,
+  	"finance_approved_note" varchar,
+  	"finance_type_allocation" varchar,
+  	"finance_type_receipt" varchar,
+  	"finance_type_expenditure" varchar,
+  	"finance_type_reversal" varchar,
+  	"finance_project_spent_label" varchar,
+  	"finance_unpublished_project" varchar,
   	"notices_project_approved" varchar,
   	"notices_project_completed" varchar,
   	"notices_project_message" varchar,
@@ -275,6 +351,7 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   ALTER TABLE "payload_locked_documents_rels" ADD COLUMN "development_projects_id" integer;
   ALTER TABLE "payload_locked_documents_rels" ADD COLUMN "project_updates_id" integer;
   ALTER TABLE "payload_locked_documents_rels" ADD COLUMN "documents_id" integer;
+  ALTER TABLE "payload_locked_documents_rels" ADD COLUMN "fund_transactions_id" integer;
   ALTER TABLE "payload_locked_documents_rels" ADD COLUMN "funding_sources_id" integer;
   ALTER TABLE "payload_locked_documents_rels" ADD COLUMN "financial_years_id" integer;
   ALTER TABLE "development_projects" ADD CONSTRAINT "development_projects_financial_year_id_financial_years_id_fk" FOREIGN KEY ("financial_year_id") REFERENCES "public"."financial_years"("id") ON DELETE set null ON UPDATE no action;
@@ -302,8 +379,17 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   ALTER TABLE "project_updates_rels" ADD CONSTRAINT "project_updates_rels_parent_fk" FOREIGN KEY ("parent_id") REFERENCES "public"."project_updates"("id") ON DELETE cascade ON UPDATE no action;
   ALTER TABLE "project_updates_rels" ADD CONSTRAINT "project_updates_rels_media_fk" FOREIGN KEY ("media_id") REFERENCES "public"."media"("id") ON DELETE cascade ON UPDATE no action;
   ALTER TABLE "documents" ADD CONSTRAINT "documents_project_id_development_projects_id_fk" FOREIGN KEY ("project_id") REFERENCES "public"."development_projects"("id") ON DELETE set null ON UPDATE no action;
+  ALTER TABLE "documents" ADD CONSTRAINT "documents_transaction_id_fund_transactions_id_fk" FOREIGN KEY ("transaction_id") REFERENCES "public"."fund_transactions"("id") ON DELETE set null ON UPDATE no action;
   ALTER TABLE "documents" ADD CONSTRAINT "documents_uploaded_by_id_users_id_fk" FOREIGN KEY ("uploaded_by_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
   ALTER TABLE "documents_locales" ADD CONSTRAINT "documents_locales_parent_id_fk" FOREIGN KEY ("_parent_id") REFERENCES "public"."documents"("id") ON DELETE cascade ON UPDATE no action;
+  ALTER TABLE "fund_transactions" ADD CONSTRAINT "fund_transactions_funding_source_id_funding_sources_id_fk" FOREIGN KEY ("funding_source_id") REFERENCES "public"."funding_sources"("id") ON DELETE set null ON UPDATE no action;
+  ALTER TABLE "fund_transactions" ADD CONSTRAINT "fund_transactions_financial_year_id_financial_years_id_fk" FOREIGN KEY ("financial_year_id") REFERENCES "public"."financial_years"("id") ON DELETE set null ON UPDATE no action;
+  ALTER TABLE "fund_transactions" ADD CONSTRAINT "fund_transactions_project_id_development_projects_id_fk" FOREIGN KEY ("project_id") REFERENCES "public"."development_projects"("id") ON DELETE set null ON UPDATE no action;
+  ALTER TABLE "fund_transactions" ADD CONSTRAINT "fund_transactions_reversal_of_id_fund_transactions_id_fk" FOREIGN KEY ("reversal_of_id") REFERENCES "public"."fund_transactions"("id") ON DELETE set null ON UPDATE no action;
+  ALTER TABLE "fund_transactions" ADD CONSTRAINT "fund_transactions_created_by_id_users_id_fk" FOREIGN KEY ("created_by_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
+  ALTER TABLE "fund_transactions" ADD CONSTRAINT "fund_transactions_submitted_by_id_users_id_fk" FOREIGN KEY ("submitted_by_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
+  ALTER TABLE "fund_transactions" ADD CONSTRAINT "fund_transactions_decided_by_id_users_id_fk" FOREIGN KEY ("decided_by_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
+  ALTER TABLE "fund_transactions_locales" ADD CONSTRAINT "fund_transactions_locales_parent_id_fk" FOREIGN KEY ("_parent_id") REFERENCES "public"."fund_transactions"("id") ON DELETE cascade ON UPDATE no action;
   ALTER TABLE "funding_sources_locales" ADD CONSTRAINT "funding_sources_locales_parent_id_fk" FOREIGN KEY ("_parent_id") REFERENCES "public"."funding_sources"("id") ON DELETE cascade ON UPDATE no action;
   ALTER TABLE "development_texts_locales" ADD CONSTRAINT "development_texts_locales_parent_id_fk" FOREIGN KEY ("_parent_id") REFERENCES "public"."development_texts"("id") ON DELETE cascade ON UPDATE no action;
   CREATE INDEX "development_projects_status_idx" ON "development_projects" USING btree ("status");
@@ -356,12 +442,27 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   CREATE INDEX "project_updates_rels_path_idx" ON "project_updates_rels" USING btree ("path");
   CREATE INDEX "project_updates_rels_media_id_idx" ON "project_updates_rels" USING btree ("media_id");
   CREATE INDEX "documents_project_idx" ON "documents" USING btree ("project_id");
+  CREATE INDEX "documents_transaction_idx" ON "documents" USING btree ("transaction_id");
   CREATE INDEX "documents_uploaded_by_idx" ON "documents" USING btree ("uploaded_by_id");
   CREATE INDEX "documents_updated_at_idx" ON "documents" USING btree ("updated_at");
   CREATE INDEX "documents_created_at_idx" ON "documents" USING btree ("created_at");
   CREATE UNIQUE INDEX "documents_filename_idx" ON "documents" USING btree ("filename");
   CREATE UNIQUE INDEX "documents_locales_locale_parent_id_unique" ON "documents_locales" USING btree ("_locale","_parent_id");
   CREATE INDEX "documents_locales_parent_id_idx" ON "documents_locales" USING btree ("_parent_id");
+  CREATE INDEX "fund_transactions_approval_status_idx" ON "fund_transactions" USING btree ("approval_status");
+  CREATE INDEX "fund_transactions_funding_source_idx" ON "fund_transactions" USING btree ("funding_source_id");
+  CREATE INDEX "fund_transactions_financial_year_idx" ON "fund_transactions" USING btree ("financial_year_id");
+  CREATE INDEX "fund_transactions_date_idx" ON "fund_transactions" USING btree ("date");
+  CREATE INDEX "fund_transactions_project_idx" ON "fund_transactions" USING btree ("project_id");
+  CREATE INDEX "fund_transactions_reversal_of_idx" ON "fund_transactions" USING btree ("reversal_of_id");
+  CREATE INDEX "fund_transactions_created_by_idx" ON "fund_transactions" USING btree ("created_by_id");
+  CREATE INDEX "fund_transactions_submitted_by_idx" ON "fund_transactions" USING btree ("submitted_by_id");
+  CREATE INDEX "fund_transactions_decided_by_idx" ON "fund_transactions" USING btree ("decided_by_id");
+  CREATE INDEX "fund_transactions_voucher_key_idx" ON "fund_transactions" USING btree ("voucher_key");
+  CREATE INDEX "fund_transactions_updated_at_idx" ON "fund_transactions" USING btree ("updated_at");
+  CREATE INDEX "fund_transactions_created_at_idx" ON "fund_transactions" USING btree ("created_at");
+  CREATE UNIQUE INDEX "fund_transactions_locales_locale_parent_id_unique" ON "fund_transactions_locales" USING btree ("_locale","_parent_id");
+  CREATE INDEX "fund_transactions_locales_parent_id_idx" ON "fund_transactions_locales" USING btree ("_parent_id");
   CREATE INDEX "funding_sources_updated_at_idx" ON "funding_sources" USING btree ("updated_at");
   CREATE INDEX "funding_sources_created_at_idx" ON "funding_sources" USING btree ("created_at");
   CREATE UNIQUE INDEX "funding_sources_locales_locale_parent_id_unique" ON "funding_sources_locales" USING btree ("_locale","_parent_id");
@@ -374,18 +475,20 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   ALTER TABLE "payload_locked_documents_rels" ADD CONSTRAINT "payload_locked_documents_rels_development_projects_fk" FOREIGN KEY ("development_projects_id") REFERENCES "public"."development_projects"("id") ON DELETE cascade ON UPDATE no action;
   ALTER TABLE "payload_locked_documents_rels" ADD CONSTRAINT "payload_locked_documents_rels_project_updates_fk" FOREIGN KEY ("project_updates_id") REFERENCES "public"."project_updates"("id") ON DELETE cascade ON UPDATE no action;
   ALTER TABLE "payload_locked_documents_rels" ADD CONSTRAINT "payload_locked_documents_rels_documents_fk" FOREIGN KEY ("documents_id") REFERENCES "public"."documents"("id") ON DELETE cascade ON UPDATE no action;
+  ALTER TABLE "payload_locked_documents_rels" ADD CONSTRAINT "payload_locked_documents_rels_fund_transactions_fk" FOREIGN KEY ("fund_transactions_id") REFERENCES "public"."fund_transactions"("id") ON DELETE cascade ON UPDATE no action;
   ALTER TABLE "payload_locked_documents_rels" ADD CONSTRAINT "payload_locked_documents_rels_funding_sources_fk" FOREIGN KEY ("funding_sources_id") REFERENCES "public"."funding_sources"("id") ON DELETE cascade ON UPDATE no action;
   ALTER TABLE "payload_locked_documents_rels" ADD CONSTRAINT "payload_locked_documents_rels_financial_years_fk" FOREIGN KEY ("financial_years_id") REFERENCES "public"."financial_years"("id") ON DELETE cascade ON UPDATE no action;
   CREATE INDEX "payload_locked_documents_rels_development_projects_id_idx" ON "payload_locked_documents_rels" USING btree ("development_projects_id");
   CREATE INDEX "payload_locked_documents_rels_project_updates_id_idx" ON "payload_locked_documents_rels" USING btree ("project_updates_id");
   CREATE INDEX "payload_locked_documents_rels_documents_id_idx" ON "payload_locked_documents_rels" USING btree ("documents_id");
+  CREATE INDEX "payload_locked_documents_rels_fund_transactions_id_idx" ON "payload_locked_documents_rels" USING btree ("fund_transactions_id");
   CREATE INDEX "payload_locked_documents_rels_funding_sources_id_idx" ON "payload_locked_documents_rels" USING btree ("funding_sources_id");
   CREATE INDEX "payload_locked_documents_rels_financial_years_id_idx" ON "payload_locked_documents_rels" USING btree ("financial_years_id");`)
 }
 
 /**
  * Rollback: only for a database with no Phase 3 data yet (it drops the Phase 3 tables). Once
- * projects or documents exist, recover from the Neon backup branch instead.
+ * projects, financial entries or documents exist, recover from the Neon backup branch instead.
  */
 export async function down({ db, payload, req }: MigrateDownArgs): Promise<void> {
   await db.execute(sql`
@@ -400,6 +503,8 @@ export async function down({ db, payload, req }: MigrateDownArgs): Promise<void>
   ALTER TABLE "project_updates_rels" DISABLE ROW LEVEL SECURITY;
   ALTER TABLE "documents" DISABLE ROW LEVEL SECURITY;
   ALTER TABLE "documents_locales" DISABLE ROW LEVEL SECURITY;
+  ALTER TABLE "fund_transactions" DISABLE ROW LEVEL SECURITY;
+  ALTER TABLE "fund_transactions_locales" DISABLE ROW LEVEL SECURITY;
   ALTER TABLE "funding_sources" DISABLE ROW LEVEL SECURITY;
   ALTER TABLE "funding_sources_locales" DISABLE ROW LEVEL SECURITY;
   ALTER TABLE "financial_years" DISABLE ROW LEVEL SECURITY;
@@ -416,6 +521,8 @@ export async function down({ db, payload, req }: MigrateDownArgs): Promise<void>
   DROP TABLE "project_updates_rels" CASCADE;
   DROP TABLE "documents" CASCADE;
   DROP TABLE "documents_locales" CASCADE;
+  DROP TABLE "fund_transactions" CASCADE;
+  DROP TABLE "fund_transactions_locales" CASCADE;
   DROP TABLE "funding_sources" CASCADE;
   DROP TABLE "funding_sources_locales" CASCADE;
   DROP TABLE "financial_years" CASCADE;
@@ -426,6 +533,8 @@ export async function down({ db, payload, req }: MigrateDownArgs): Promise<void>
   ALTER TABLE "payload_locked_documents_rels" DROP CONSTRAINT IF EXISTS "payload_locked_documents_rels_project_updates_fk";
   
   ALTER TABLE "payload_locked_documents_rels" DROP CONSTRAINT IF EXISTS "payload_locked_documents_rels_documents_fk";
+  
+  ALTER TABLE "payload_locked_documents_rels" DROP CONSTRAINT IF EXISTS "payload_locked_documents_rels_fund_transactions_fk";
   
   ALTER TABLE "payload_locked_documents_rels" DROP CONSTRAINT IF EXISTS "payload_locked_documents_rels_funding_sources_fk";
   
@@ -439,6 +548,10 @@ export async function down({ db, payload, req }: MigrateDownArgs): Promise<void>
   DROP TYPE "public"."enum__pages_v_blocks_category_map_groups";
   CREATE TYPE "public"."enum__pages_v_blocks_category_map_groups" AS ENUM('temples', 'education', 'healthcare', 'public', 'other');
   ALTER TABLE "_pages_v_blocks_category_map_groups" ALTER COLUMN "value" SET DATA TYPE "public"."enum__pages_v_blocks_category_map_groups" USING "value"::"public"."enum__pages_v_blocks_category_map_groups";
+  ALTER TABLE "audit_log" ALTER COLUMN "action" SET DATA TYPE text;
+  DROP TYPE "public"."enum_audit_log_action";
+  CREATE TYPE "public"."enum_audit_log_action" AS ENUM('article.created', 'article.edited', 'article.published', 'article.unpublished', 'article.deleted', 'article.restored', 'article.purged', 'external.imported', 'external.approved', 'external.rejected', 'source.enabled', 'source.disabled', 'sync.started', 'sync.completed', 'record.created', 'record.edited', 'record.published', 'record.unpublished', 'record.deleted', 'media.uploaded', 'media.edited', 'media.deleted', 'account.created', 'account.invited', 'account.invitation_accepted', 'account.updated', 'account.role_changed', 'account.permissions_changed', 'account.status_changed', 'account.expiry_changed', 'account.deleted', 'account.sessions_revoked', 'resident.registered', 'resident.registration_duplicate', 'resident.verified', 'resident.profile_updated', 'resident.status_changed', 'resident.email_change_requested', 'resident.email_changed', 'resident.deletion_requested', 'resident.deletion_cancelled', 'resident.deletion_approved', 'resident.deletion_rejected', 'auth.login', 'auth.logout', 'auth.login_failed', 'auth.password_reset_requested', 'auth.password_reset_unknown', 'auth.password_changed', 'users.exported', 'submission.created', 'submission.status_changed', 'submission.assigned', 'submission.updated', 'submission.replied', 'submission.info_provided', 'submission.note_added', 'submission.reopened', 'submission.withdrawn', 'submission.rated', 'submission.deleted', 'submission.update_deleted', 'submission.overdue_flagged', 'suggestion.reviewed', 'submission.anonymised', 'notifications.cleaned');
+  ALTER TABLE "audit_log" ALTER COLUMN "action" SET DATA TYPE "public"."enum_audit_log_action" USING "action"::"public"."enum_audit_log_action";
   ALTER TABLE "audit_log" ALTER COLUMN "module" SET DATA TYPE text;
   DROP TYPE "public"."enum_audit_log_module";
   CREATE TYPE "public"."enum_audit_log_module" AS ENUM('news', 'events', 'places', 'facilities', 'map-locations', 'media', 'accounts', 'residents', 'auth', 'exports', 'feedback', 'project-suggestions', 'complaints', 'suggestions');
@@ -454,11 +567,13 @@ export async function down({ db, payload, req }: MigrateDownArgs): Promise<void>
   DROP INDEX "payload_locked_documents_rels_development_projects_id_idx";
   DROP INDEX "payload_locked_documents_rels_project_updates_id_idx";
   DROP INDEX "payload_locked_documents_rels_documents_id_idx";
+  DROP INDEX "payload_locked_documents_rels_fund_transactions_id_idx";
   DROP INDEX "payload_locked_documents_rels_funding_sources_id_idx";
   DROP INDEX "payload_locked_documents_rels_financial_years_id_idx";
   ALTER TABLE "payload_locked_documents_rels" DROP COLUMN "development_projects_id";
   ALTER TABLE "payload_locked_documents_rels" DROP COLUMN "project_updates_id";
   ALTER TABLE "payload_locked_documents_rels" DROP COLUMN "documents_id";
+  ALTER TABLE "payload_locked_documents_rels" DROP COLUMN "fund_transactions_id";
   ALTER TABLE "payload_locked_documents_rels" DROP COLUMN "funding_sources_id";
   ALTER TABLE "payload_locked_documents_rels" DROP COLUMN "financial_years_id";
   DROP TYPE "public"."enum_development_projects_category";
@@ -470,6 +585,9 @@ export async function down({ db, payload, req }: MigrateDownArgs): Promise<void>
   DROP TYPE "public"."enum_project_updates_visibility";
   DROP TYPE "public"."enum_documents_kind";
   DROP TYPE "public"."enum_documents_visibility";
+  DROP TYPE "public"."enum_fund_transactions_type";
+  DROP TYPE "public"."enum_fund_transactions_approval_status";
+  DROP TYPE "public"."enum_fund_transactions_reversed_type";
   DROP TYPE "public"."enum_funding_sources_type";
   DROP TYPE "public"."enum_financial_years_status";`)
 }
