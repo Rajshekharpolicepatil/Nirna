@@ -35,6 +35,8 @@ export const MODULES = [
   { value: 'feedback', label: 'Panchayat feedback', collection: 'resident-submissions' },
   { value: 'project-suggestions', label: 'Project suggestions', collection: 'resident-submissions' },
   { value: 'complaints', label: 'Complaints', collection: 'resident-submissions' },
+  // Phase 3: Panchayat Management & Village Development.
+  { value: 'development-projects', label: 'Development projects', collection: 'development-projects' },
 ] as const satisfies readonly { value: string; label: string; collection: CollectionSlug }[]
 
 export type ModuleKey = (typeof MODULES)[number]['value']
@@ -49,7 +51,7 @@ export const SCOPES = [
 ] as const
 
 /** Modules whose records carry an assigned department (the only ones the department scope fits). */
-export const DEPARTMENT_SCOPE_MODULES: readonly ModuleKey[] = ['feedback', 'project-suggestions', 'complaints']
+export const DEPARTMENT_SCOPE_MODULES: readonly ModuleKey[] = ['feedback', 'project-suggestions', 'complaints', 'development-projects']
 
 type Grant = { module?: string | null; scope?: string | null } & Partial<Record<Action, boolean | null>>
 type MaybeAccount =
@@ -100,7 +102,8 @@ export function versionScopeWhere(user: unknown, module: ModuleKey): Where | boo
   if (!can(user, module, 'view')) return false
   const scoped = scopeWhere(user, module)
   if (scoped === false) return false
-  return scoped === true ? true : { 'version.assignedTo': { equals: (user as { id: number }).id } }
+  // Any scope filter (assigned person, department), with its fields under `version.`.
+  return scoped === true ? true : (Object.fromEntries(Object.entries(scoped).map(([k, v]) => [`version.${k}`, v])) as Where)
 }
 
 /** `can` + record scope, as a Payload access result (false, true or a filter). */

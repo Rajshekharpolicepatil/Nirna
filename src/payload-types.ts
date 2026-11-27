@@ -79,6 +79,11 @@ export interface Config {
     'complaint-categories': ComplaintCategory;
     'resident-submissions': ResidentSubmission;
     'submission-updates': SubmissionUpdate;
+    'development-projects': DevelopmentProject;
+    'project-updates': ProjectUpdate;
+    documents: Document;
+    'funding-sources': FundingSource;
+    'financial-years': FinancialYear;
     'news-sources': NewsSource;
     'news-sync-logs': NewsSyncLog;
     'audit-log': AuditLog;
@@ -102,6 +107,10 @@ export interface Config {
     'resident-submissions': {
       updates: 'submission-updates';
     };
+    'development-projects': {
+      progressUpdates: 'project-updates';
+      documents: 'documents';
+    };
     users: {
       activity: 'audit-log';
       articles: 'news';
@@ -122,6 +131,11 @@ export interface Config {
     'complaint-categories': ComplaintCategoriesSelect<false> | ComplaintCategoriesSelect<true>;
     'resident-submissions': ResidentSubmissionsSelect<false> | ResidentSubmissionsSelect<true>;
     'submission-updates': SubmissionUpdatesSelect<false> | SubmissionUpdatesSelect<true>;
+    'development-projects': DevelopmentProjectsSelect<false> | DevelopmentProjectsSelect<true>;
+    'project-updates': ProjectUpdatesSelect<false> | ProjectUpdatesSelect<true>;
+    documents: DocumentsSelect<false> | DocumentsSelect<true>;
+    'funding-sources': FundingSourcesSelect<false> | FundingSourcesSelect<true>;
+    'financial-years': FinancialYearsSelect<false> | FinancialYearsSelect<true>;
     'news-sources': NewsSourcesSelect<false> | NewsSourcesSelect<true>;
     'news-sync-logs': NewsSyncLogsSelect<false> | NewsSyncLogsSelect<true>;
     'audit-log': AuditLogSelect<false> | AuditLogSelect<true>;
@@ -153,6 +167,7 @@ export interface Config {
     'resident-services-notices': ResidentServicesNotice;
     'resident-complaints-texts': ResidentComplaintsText;
     'resident-history-texts': ResidentHistoryText;
+    'development-texts': DevelopmentText;
   };
   globalsSelect: {
     'site-settings': SiteSettingsSelect<false> | SiteSettingsSelect<true>;
@@ -165,6 +180,7 @@ export interface Config {
     'resident-services-notices': ResidentServicesNoticesSelect<false> | ResidentServicesNoticesSelect<true>;
     'resident-complaints-texts': ResidentComplaintsTextsSelect<false> | ResidentComplaintsTextsSelect<true>;
     'resident-history-texts': ResidentHistoryTextsSelect<false> | ResidentHistoryTextsSelect<true>;
+    'development-texts': DevelopmentTextsSelect<false> | DevelopmentTextsSelect<true>;
   };
   locale: 'kn' | 'en';
   widgets: {
@@ -556,7 +572,8 @@ export interface User {
           | 'map-locations'
           | 'feedback'
           | 'project-suggestions'
-          | 'complaints';
+          | 'complaints'
+          | 'development-projects';
         scope: 'all' | 'assigned' | 'department';
         view?: boolean | null;
         create?: boolean | null;
@@ -855,6 +872,7 @@ export interface AuditLog {
         | 'project-suggestions'
         | 'complaints'
         | 'suggestions'
+        | 'development-projects'
       )
     | null;
   actorType: 'user' | 'resident' | 'system';
@@ -2152,7 +2170,7 @@ export interface CategoryMapBlock {
   /**
    * Categories to show. Leave empty to show all.
    */
-  groups?: ('temples' | 'education' | 'healthcare' | 'public' | 'other')[] | null;
+  groups?: ('temples' | 'education' | 'healthcare' | 'public' | 'other' | 'development')[] | null;
   /**
    * Shown while no verified locations are published.
    */
@@ -2593,6 +2611,216 @@ export interface SubmissionUpdate {
   createdAt: string;
 }
 /**
+ * Village development works. Drafts until published; internal fields are never shown publicly.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "development-projects".
+ */
+export interface DevelopmentProject {
+  id: number;
+  /**
+   * Set automatically after the first save.
+   */
+  reference?: string | null;
+  title: string;
+  /**
+   * One or two sentences for lists and cards.
+   */
+  summary?: string | null;
+  description?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  category:
+    | 'roads'
+    | 'water'
+    | 'sanitation'
+    | 'electricity'
+    | 'buildings'
+    | 'health'
+    | 'agriculture'
+    | 'environment'
+    | 'housing'
+    | 'other';
+  /**
+   * Proposed → Approved → In progress ⇄ On hold → Completed (or Cancelled).
+   */
+  status: 'proposed' | 'approved' | 'in_progress' | 'on_hold' | 'completed' | 'cancelled';
+  /**
+   * Set to 100 automatically when the project is completed.
+   */
+  progressPercent?: number | null;
+  estimatedCostPaise?: number | null;
+  /**
+   * In rupees (₹), up to 2 decimals.
+   */
+  estimatedCost?: number | null;
+  approvedBudgetPaise?: number | null;
+  /**
+   * In rupees (₹), up to 2 decimals.
+   */
+  approvedBudget?: number | null;
+  fundingSources?: (number | FundingSource)[] | null;
+  financialYear?: (number | null) | FinancialYear;
+  /**
+   * Staff with "My department's records" see the projects of their department.
+   */
+  assignedDepartment?: (number | null) | Department;
+  /**
+   * Organisation name only — published (decision D7).
+   */
+  implementingAgency?: string | null;
+  /**
+   * Names of individuals, phone numbers: never shown publicly.
+   */
+  agencyContact?: string | null;
+  startDate?: string | null;
+  expectedCompletionDate?: string | null;
+  actualCompletionDate?: string | null;
+  ward?: string | null;
+  locationText?: string | null;
+  /**
+   * Optional: a Place this project is at.
+   */
+  place?: (number | null) | Place;
+  latitude?: number | null;
+  longitude?: number | null;
+  coordinatesVerified?: boolean | null;
+  /**
+   * How the coordinates were verified (e.g. "GPS on site, 2026-11-10").
+   */
+  coordinatesSource?: string | null;
+  /**
+   * A genuine photograph of the site or work.
+   */
+  coverImage?: (number | null) | Media;
+  progressUpdates?: {
+    docs?: (number | ProjectUpdate)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  documents?: {
+    docs?: (number | Document)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  /**
+   * Never published. The residents who sent them get a notice when the project is approved or completed (decision D10).
+   */
+  linkedSuggestions?: (number | ResidentSubmission)[] | null;
+  internalNotes?: string | null;
+  /**
+   * Staff with “Assigned records only” can work on this record. Does not grant any permission by itself.
+   */
+  assignedTo?: (number | User)[] | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * Schemes, grants and other sources of funds. Managed by the Super Admin.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "funding-sources".
+ */
+export interface FundingSource {
+  id: number;
+  name: string;
+  type: 'central' | 'state' | 'own' | 'grant' | 'other';
+  /**
+   * Official scheme code, if any.
+   */
+  schemeCode?: string | null;
+  description?: string | null;
+  verified?: boolean | null;
+  active?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Financial years, April to March (e.g. 2026-27). Managed by the Super Admin.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "financial-years".
+ */
+export interface FinancialYear {
+  id: number;
+  /**
+   * e.g. 2026-27
+   */
+  label: string;
+  /**
+   * Set from the label (1 April).
+   */
+  startDate?: string | null;
+  /**
+   * Set from the label (31 March).
+   */
+  endDate?: string | null;
+  status: 'open' | 'closed';
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "project-updates".
+ */
+export interface ProjectUpdate {
+  id: number;
+  project: number | DevelopmentProject;
+  date: string;
+  progressPercent?: number | null;
+  visibility: 'public' | 'internal';
+  title: string;
+  text?: string | null;
+  /**
+   * Genuine photographs of the work.
+   */
+  photos?: (number | Media)[] | null;
+  author?: (number | null) | User;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Private files for development projects. Public ones are shown only once their project is published.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "documents".
+ */
+export interface Document {
+  id: number;
+  title: string;
+  kind: 'sanction' | 'estimate' | 'work_order' | 'bill' | 'progress_report' | 'completion_report' | 'other';
+  visibility: 'internal' | 'public';
+  /**
+   * The project this document belongs to (its visibility follows the project).
+   */
+  project: number | DevelopmentProject;
+  uploadedBy?: (number | null) | User;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  focalX?: number | null;
+  focalY?: number | null;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "news-sync-logs".
  */
@@ -2932,6 +3160,26 @@ export interface PayloadLockedDocument {
         value: number | SubmissionUpdate;
       } | null)
     | ({
+        relationTo: 'development-projects';
+        value: number | DevelopmentProject;
+      } | null)
+    | ({
+        relationTo: 'project-updates';
+        value: number | ProjectUpdate;
+      } | null)
+    | ({
+        relationTo: 'documents';
+        value: number | Document;
+      } | null)
+    | ({
+        relationTo: 'funding-sources';
+        value: number | FundingSource;
+      } | null)
+    | ({
+        relationTo: 'financial-years';
+        value: number | FinancialYear;
+      } | null)
+    | ({
         relationTo: 'news-sources';
         value: number | NewsSource;
       } | null)
@@ -3052,7 +3300,7 @@ export interface PayloadQueryPreset {
     | boolean
     | null;
   groupBy?: string | null;
-  relatedCollection: 'news' | 'resident-submissions' | 'users' | 'residents';
+  relatedCollection: 'news' | 'resident-submissions' | 'development-projects' | 'users' | 'residents';
   /**
    * This is a temporary field used to determine if updating the preset would remove the user's access to it. When `true`, this record will be deleted after running the preset's `validate` function.
    */
@@ -4041,6 +4289,111 @@ export interface SubmissionUpdatesSelect<T extends boolean = true> {
   authorUser?: T;
   authorResident?: T;
   authorLabel?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "development-projects_select".
+ */
+export interface DevelopmentProjectsSelect<T extends boolean = true> {
+  reference?: T;
+  title?: T;
+  summary?: T;
+  description?: T;
+  category?: T;
+  status?: T;
+  progressPercent?: T;
+  estimatedCostPaise?: T;
+  estimatedCost?: T;
+  approvedBudgetPaise?: T;
+  approvedBudget?: T;
+  fundingSources?: T;
+  financialYear?: T;
+  assignedDepartment?: T;
+  implementingAgency?: T;
+  agencyContact?: T;
+  startDate?: T;
+  expectedCompletionDate?: T;
+  actualCompletionDate?: T;
+  ward?: T;
+  locationText?: T;
+  place?: T;
+  latitude?: T;
+  longitude?: T;
+  coordinatesVerified?: T;
+  coordinatesSource?: T;
+  coverImage?: T;
+  progressUpdates?: T;
+  documents?: T;
+  linkedSuggestions?: T;
+  internalNotes?: T;
+  assignedTo?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "project-updates_select".
+ */
+export interface ProjectUpdatesSelect<T extends boolean = true> {
+  project?: T;
+  date?: T;
+  progressPercent?: T;
+  visibility?: T;
+  title?: T;
+  text?: T;
+  photos?: T;
+  author?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "documents_select".
+ */
+export interface DocumentsSelect<T extends boolean = true> {
+  title?: T;
+  kind?: T;
+  visibility?: T;
+  project?: T;
+  uploadedBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
+  focalX?: T;
+  focalY?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "funding-sources_select".
+ */
+export interface FundingSourcesSelect<T extends boolean = true> {
+  name?: T;
+  type?: T;
+  schemeCode?: T;
+  description?: T;
+  verified?: T;
+  active?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "financial-years_select".
+ */
+export interface FinancialYearsSelect<T extends boolean = true> {
+  label?: T;
+  startDate?: T;
+  endDate?: T;
+  status?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -5254,6 +5607,101 @@ export interface ResidentHistoryText {
   createdAt?: string | null;
 }
 /**
+ * Wording of the public Development pages (projects, statuses, categories).
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "development-texts".
+ */
+export interface DevelopmentText {
+  id: number;
+  projects?: {
+    heading?: string | null;
+    intro?: string | null;
+    searchLabel?: string | null;
+    searchPlaceholder?: string | null;
+    searchButton?: string | null;
+    filterStatus?: string | null;
+    filterCategory?: string | null;
+    filterYear?: string | null;
+    filterAll?: string | null;
+    empty?: string | null;
+    emptyFiltered?: string | null;
+    /**
+     * {count}
+     */
+    resultCount?: string | null;
+    pagesLabel?: string | null;
+    previous?: string | null;
+    next?: string | null;
+    /**
+     * {page}, {pages}
+     */
+    pageOf?: string | null;
+    referenceLabel?: string | null;
+    statusLabel?: string | null;
+    categoryLabel?: string | null;
+    progressLabel?: string | null;
+    estimatedCostLabel?: string | null;
+    approvedBudgetLabel?: string | null;
+    fundingLabel?: string | null;
+    verifiedSource?: string | null;
+    yearLabel?: string | null;
+    departmentLabel?: string | null;
+    agencyLabel?: string | null;
+    locationLabel?: string | null;
+    wardLabel?: string | null;
+    startLabel?: string | null;
+    expectedLabel?: string | null;
+    completedLabel?: string | null;
+    notSet?: string | null;
+    figuresNote?: string | null;
+    updatesHeading?: string | null;
+    noUpdates?: string | null;
+    documentsHeading?: string | null;
+    download?: string | null;
+    backToList?: string | null;
+    mapHeading?: string | null;
+    mapGroup?: string | null;
+    /**
+     * {project}
+     */
+    suggestionLinked?: string | null;
+  };
+  statuses?: {
+    proposed?: string | null;
+    approved?: string | null;
+    inProgress?: string | null;
+    onHold?: string | null;
+    completed?: string | null;
+    cancelled?: string | null;
+  };
+  categories?: {
+    roads?: string | null;
+    water?: string | null;
+    sanitation?: string | null;
+    electricity?: string | null;
+    buildings?: string | null;
+    health?: string | null;
+    agriculture?: string | null;
+    environment?: string | null;
+    housing?: string | null;
+    other?: string | null;
+  };
+  notices?: {
+    /**
+     * {project}
+     */
+    projectApproved?: string | null;
+    /**
+     * {project}
+     */
+    projectCompleted?: string | null;
+    projectMessage?: string | null;
+  };
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "site-settings_select".
  */
@@ -5896,6 +6344,92 @@ export interface ResidentHistoryTextsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "development-texts_select".
+ */
+export interface DevelopmentTextsSelect<T extends boolean = true> {
+  projects?:
+    | T
+    | {
+        heading?: T;
+        intro?: T;
+        searchLabel?: T;
+        searchPlaceholder?: T;
+        searchButton?: T;
+        filterStatus?: T;
+        filterCategory?: T;
+        filterYear?: T;
+        filterAll?: T;
+        empty?: T;
+        emptyFiltered?: T;
+        resultCount?: T;
+        pagesLabel?: T;
+        previous?: T;
+        next?: T;
+        pageOf?: T;
+        referenceLabel?: T;
+        statusLabel?: T;
+        categoryLabel?: T;
+        progressLabel?: T;
+        estimatedCostLabel?: T;
+        approvedBudgetLabel?: T;
+        fundingLabel?: T;
+        verifiedSource?: T;
+        yearLabel?: T;
+        departmentLabel?: T;
+        agencyLabel?: T;
+        locationLabel?: T;
+        wardLabel?: T;
+        startLabel?: T;
+        expectedLabel?: T;
+        completedLabel?: T;
+        notSet?: T;
+        figuresNote?: T;
+        updatesHeading?: T;
+        noUpdates?: T;
+        documentsHeading?: T;
+        download?: T;
+        backToList?: T;
+        mapHeading?: T;
+        mapGroup?: T;
+        suggestionLinked?: T;
+      };
+  statuses?:
+    | T
+    | {
+        proposed?: T;
+        approved?: T;
+        inProgress?: T;
+        onHold?: T;
+        completed?: T;
+        cancelled?: T;
+      };
+  categories?:
+    | T
+    | {
+        roads?: T;
+        water?: T;
+        sanitation?: T;
+        electricity?: T;
+        buildings?: T;
+        health?: T;
+        agriculture?: T;
+        environment?: T;
+        housing?: T;
+        other?: T;
+      };
+  notices?:
+    | T
+    | {
+        projectApproved?: T;
+        projectCompleted?: T;
+        projectMessage?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "accounts_widget".
  */
 export interface AccountsWidget {
@@ -5955,6 +6489,11 @@ export interface TaskCreateCollectionExport {
       | 'complaint-categories'
       | 'resident-submissions'
       | 'submission-updates'
+      | 'development-projects'
+      | 'project-updates'
+      | 'documents'
+      | 'funding-sources'
+      | 'financial-years'
       | 'news-sources'
       | 'news-sync-logs'
       | 'audit-log'

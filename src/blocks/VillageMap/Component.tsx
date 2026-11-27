@@ -2,6 +2,7 @@ import { Container } from '@/components/shared/Container'
 import { VillageMapExplorer } from '@/components/map/VillageMapExplorer'
 import type { VillageMapBlock as VillageMapBlockProps } from '@/payload-types'
 import { worshipLabels } from '@/fields/mapGroupLabels'
+import { developmentTexts } from '@/components/development/data'
 import { getVillageProfile } from '@/utilities/queries'
 
 import type { BlockContext } from '../shared'
@@ -13,7 +14,7 @@ export async function VillageMapBlockComponent({
   locale,
   t,
 }: { block: VillageMapBlockProps } & BlockContext) {
-  const [profile, points] = await Promise.all([getVillageProfile(locale), getMapPoints(locale)])
+  const [profile, points, dev] = await Promise.all([getVillageProfile(locale), getMapPoints(locale), developmentTexts(locale)])
   const view = mapView(profile)
   const place = [profile.district, profile.state].filter(Boolean).join(', ')
 
@@ -30,6 +31,7 @@ export async function VillageMapBlockComponent({
             healthcare: block.healthcareLabel ?? '',
             public: block.publicLabel ?? '',
             other: block.otherLabel ?? '',
+            development: dev.projects?.mapGroup ?? '',
           },
           categories: worshipLabels(block, locale),
           searchPlaceholder: block.searchPlaceholder ?? '',

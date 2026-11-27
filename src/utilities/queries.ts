@@ -346,6 +346,24 @@ export const getMapPointRefs = cache(async (locale: Locale) => {
 })
 
 /**
+ * Development projects for the map (Phase 3, D14): published (public access) with verified
+ * coordinates, with only what a marker needs. `withImage` adds the cover photo (map page).
+ */
+export const getMapProjects = cache(async (locale: Locale, withImage: boolean) => {
+  const result = await (await getPayloadClient()).find({
+    collection: 'development-projects',
+    where: { coordinatesVerified: { equals: true } },
+    locale,
+    depth: withImage ? 1 : 0,
+    limit: 500,
+    pagination: false,
+    select: { title: true, summary: true, latitude: true, longitude: true, coordinatesVerified: true, createdAt: true, _status: true, ...(withImage ? { coverImage: true } : {}) },
+    ...publicQuery,
+  })
+  return result.docs
+})
+
+/**
  * Places and Facilities featured on the Places overview. Published AND verified only (the
  * section promises verified places); Places use their own tick, separate from the homepage one.
  */

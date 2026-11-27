@@ -54,6 +54,8 @@ node_modules/
 
 # Payload uploads (local dev) and generated schema
 /media
+# Phase 3: private development documents uploaded while developing locally
+/documents
 src/payload-generated-schema.ts
 .neon
 .env*

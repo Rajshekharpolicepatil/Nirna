@@ -96,6 +96,7 @@ export const auditModules = [
   { label: 'Project suggestions', value: 'project-suggestions' },
   { label: 'Complaints', value: 'complaints' },
   { label: 'Place suggestions', value: 'suggestions' },
+  { label: 'Development projects', value: 'development-projects' },
 ] as const
 export type AuditModule = (typeof auditModules)[number]['value']
 

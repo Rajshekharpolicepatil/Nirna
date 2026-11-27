@@ -55,6 +55,9 @@ export const MAP_GROUPS = {
   },
   // Map Location "landmark" and Place "historical"
   other: { color: '#7b4fd0', categories: ['landmark', 'historical'] },
+  // Phase 3 (D14): published development projects with verified coordinates. Shown in filters and
+  // the legend only when there are some (its name comes from Development Texts).
+  development: { color: '#8b5e34', categories: ['development-project'] },
 } as const
 
 export type MapGroup = keyof typeof MAP_GROUPS
@@ -78,7 +81,12 @@ export const MAP_GROUP_ICONS: Record<MapGroup, string> = {
   public: 'M12 2 2 7v2h20V7zM4 10h3v8H4zm6.5 0h3v8h-3zM17 10h3v8h-3zM2 19h20v3H2z',
   // star
   other: 'M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z',
+  // construction cone on its base
+  development: 'M10.4 2h3.2l1.1 4.5H9.3zM8.8 8.5h6.4l1.1 4.5H7.7zM7.2 15h9.6l1.2 4.5H6zM3 20.5h18V22H3z',
 }
+
+/** Groups shown only when they have markers (new groups never change an existing empty map). */
+export const OPTIONAL_GROUPS: readonly MapGroup[] = ['development']
 
 /**
  * Icons for single categories that share a group but must look different (places of worship).

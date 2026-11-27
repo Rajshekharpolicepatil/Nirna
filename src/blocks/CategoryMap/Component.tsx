@@ -5,6 +5,7 @@ import { Container } from '@/components/shared/Container'
 import { groupLabels, worshipLabels } from '@/fields/mapGroupLabels'
 import { localeTags } from '@/i18n/config'
 import type { CategoryMapBlock as CategoryMapBlockProps } from '@/payload-types'
+import { developmentTexts } from '@/components/development/data'
 import { getVillageProfile } from '@/utilities/queries'
 
 import { getMapPoints, mapView } from '../VillageMap/mapData'
@@ -15,7 +16,7 @@ export async function CategoryMapBlockComponent({
   locale,
   t,
 }: { block: CategoryMapBlockProps } & BlockContext) {
-  const [profile, allPoints] = await Promise.all([getVillageProfile(locale), getMapPoints(locale)])
+  const [profile, allPoints, dev] = await Promise.all([getVillageProfile(locale), getMapPoints(locale), developmentTexts(locale)])
   const groups: MapGroup[] = block.groups?.length ? block.groups : MAP_GROUP_KEYS
   const points = allPoints.filter((p) => groups.includes(p.group))
   const cta = toCTA(block.cta, locale)
@@ -48,7 +49,7 @@ export async function CategoryMapBlockComponent({
           listLimit={block.listLimit ?? 5}
           localeTag={localeTags[locale]}
           labels={{
-            groups: groupLabels(block),
+            groups: { ...groupLabels(block), development: dev.projects?.mapGroup ?? '' },
             categories: worshipLabels(block, locale),
             emptyText: block.emptyText ?? '',
             viewDetails: block.viewDetailsLabel ?? '',

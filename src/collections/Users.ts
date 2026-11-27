@@ -278,7 +278,7 @@ export const Users: CollectionConfig = {
         if (new Set(modules).size !== modules.length) return 'Each module can be listed only once.'
         // "My department's records" exists only for Resident Services modules.
         const wrong = list.find((r) => r?.scope === 'department' && !DEPARTMENT_SCOPE_MODULES.includes(r.module as never))
-        return wrong ? "\"My department's records\" is only for Panchayat feedback, Project suggestions and Complaints." : true
+        return wrong ? "\"My department's records\" is only for Panchayat feedback, Project suggestions, Complaints and Development projects." : true
       },
       fields: [
         {

@@ -9,6 +9,13 @@ import sharp from 'sharp'
 import { fileURLToPath } from 'url'
 
 import { ComplaintCategories } from './collections/ComplaintCategories'
+import { DevelopmentProjects } from './collections/development/DevelopmentProjects'
+import { Documents } from './collections/development/Documents'
+import { FinancialYears } from './collections/development/FinancialYears'
+import { FundingSources } from './collections/development/FundingSources'
+import { ProjectUpdates } from './collections/development/ProjectUpdates'
+import { DevelopmentTexts } from './globals/DevelopmentTexts'
+import { privateDocumentsStorage } from './storage/privateDocuments'
 import { ResidentSubmissions } from './collections/ResidentSubmissions'
 import { SubmissionUpdates } from './collections/SubmissionUpdates'
 import { AuditLog } from './collections/AuditLog'
@@ -172,6 +179,12 @@ export default buildConfig({
     ComplaintCategories,
     ResidentSubmissions,
     SubmissionUpdates,
+    // Panchayat & Development (Phase 3)
+    DevelopmentProjects,
+    ProjectUpdates,
+    Documents,
+    FundingSources,
+    FinancialYears,
     // News Management (one News collection + private configuration / history)
     NewsSources,
     NewsSyncLogs,
@@ -209,7 +222,7 @@ export default buildConfig({
         ? options
         : options.filter((o) => (typeof o === 'string' ? o : o.value) === 'onlyMe'),
   },
-  globals: [SiteSettings, Header, Footer, VillageProfile, AccountTexts, ResidentDashboardTexts, ResidentServicesTexts, ResidentServicesNotices, ResidentComplaintsTexts, ResidentHistoryTexts],
+  globals: [SiteSettings, Header, Footer, VillageProfile, AccountTexts, ResidentDashboardTexts, ResidentServicesTexts, ResidentServicesNotices, ResidentComplaintsTexts, ResidentHistoryTexts, DevelopmentTexts],
   editor: defaultLexical,
   // Content localization (Kannada + English) — see requirements §7.
   // fallback: false so missing Kannada text is visible as missing, not silently replaced (§7.4).
@@ -241,6 +254,12 @@ export default buildConfig({
    */
   graphQL: { disable: true },
   plugins: [
+    // Phase 3 (D1): PRIVATE storage for development documents, served only through access checks.
+    privateDocumentsStorage({
+      collections: ['documents'],
+      token: process.env.PRIVATE_BLOB_READ_WRITE_TOKEN,
+      online: database.kind !== 'local',
+    }),
     /**
      * Official Payload SEO plugin: the "Auto-generate" buttons and Google preview of the SEO section
      * on Pages, Places, Facilities, News and Events. Its fields are placed in each collection's own

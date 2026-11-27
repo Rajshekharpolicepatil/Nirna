@@ -7,7 +7,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import { Icon } from '@/components/shared/Icon'
 
-import { MAP_GROUP_KEYS, type MapGroup, type MapPoint } from './config'
+import { MAP_GROUP_KEYS, type MapGroup, type MapPoint, OPTIONAL_GROUPS } from './config'
 import { GroupIcon } from './GroupIcon'
 
 // Leaflet touches `window`, so the map itself is client-only.
@@ -66,6 +66,8 @@ export function VillageMapExplorer({ points, view, labels }: Props) {
     for (const p of points) c[p.group] += 1
     return c
   }, [points])
+  // Newer groups (development projects) appear only once they have markers.
+  const shownGroups = MAP_GROUP_KEYS.filter((g) => !OPTIONAL_GROUPS.includes(g) || counts[g] > 0)
 
   // "View on map" links: /map?location=place-2 opens with that marker selected.
   useEffect(() => {
@@ -145,7 +147,7 @@ export function VillageMapExplorer({ points, view, labels }: Props) {
 
       {/* Legend */}
       <ul className="pointer-events-none absolute top-3 right-3 z-[500] hidden space-y-1.5 rounded-xl bg-white/95 px-4 py-3 text-sm shadow-md md:block">
-        {MAP_GROUP_KEYS.map((g) => (
+        {shownGroups.map((g) => (
           <li key={g}>
             <span className="flex items-center gap-2">
               <GroupIcon group={g} className="size-4" />
@@ -195,7 +197,7 @@ export function VillageMapExplorer({ points, view, labels }: Props) {
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between lg:gap-4">
         <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0 lg:pb-0">
           {filterButton('all', labels.all)}
-          {MAP_GROUP_KEYS.map((g) => filterButton(g, labels.groups[g]))}
+          {shownGroups.map((g) => filterButton(g, labels.groups[g]))}
         </div>
         <label className="relative block lg:w-52 lg:shrink-0 xl:w-56">
           <span className="sr-only">{labels.searchPlaceholder}</span>

@@ -56,6 +56,7 @@ export const PAGE_PATHS: Record<string, string> = {
   healthcare: '/healthcare',
   facilities: '/facilities',
   news: '/news',
+  development: '/development',
 }
 
 /**
@@ -97,7 +98,7 @@ export const directionsUrl = (lat: number, lng: number) =>
  */
 const SITE_ROUTES = new Set([
   'news', 'places', 'education', 'healthcare', 'facilities', 'resident', 'login', 'register',
-  'forgot-password', 'reset-password', 'confirm-email', 'verify-email', 'services', 'complaints',
+  'forgot-password', 'reset-password', 'confirm-email', 'verify-email', 'services', 'complaints', 'development',
 ])
 
 /**

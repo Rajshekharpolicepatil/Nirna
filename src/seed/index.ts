@@ -17,6 +17,8 @@ import {
   residentServicesTextsEn,
   residentServicesTextsKn,
 } from './residentServicesTexts'
+import { DEVELOPMENT_TEXT_GROUP_KEYS } from '@/globals/DevelopmentTexts'
+import { developmentTextsEn, developmentTextsKn } from './developmentTexts'
 import * as content from './content'
 
 type Link = { url: string; label: content.L }
@@ -217,6 +219,8 @@ export async function seedInitialContent(
     ['resident-complaints-texts', 'kn', residentComplaintsTextsKn, RESIDENT_COMPLAINTS_GROUPS],
     ['resident-history-texts', 'en', residentHistoryTextsEn, ['history']],
     ['resident-history-texts', 'kn', residentHistoryTextsKn, ['history']],
+    ['development-texts', 'en', developmentTextsEn, DEVELOPMENT_TEXT_GROUP_KEYS],
+    ['development-texts', 'kn', developmentTextsKn, DEVELOPMENT_TEXT_GROUP_KEYS],
   ] as const) {
     const current = (await payload.findGlobal({ slug, locale, fallbackLocale: false })) as unknown as Record<
       string,

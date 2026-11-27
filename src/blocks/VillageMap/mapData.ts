@@ -6,11 +6,12 @@ import type { VillageProfile } from '@/payload-types'
 import {
   getMapLocations,
   getMapPointRefs,
+  getMapProjects,
   getVerifiedFacilities,
   getVerifiedPlaces,
 } from '@/utilities/queries'
 
-import { mergeMapPoints } from './mergeMapPoints'
+import { mergeMapPoints, projectMapPoints } from './mergeMapPoints'
 
 /** Map view: the verified village centre, otherwise the Bidar district overview. */
 export function mapView(profile: VillageProfile) {
@@ -24,12 +25,13 @@ export function mapView(profile: VillageProfile) {
 
 /** Every marker for the village map (published items with verified coordinates only). */
 export async function getMapPoints(locale: Locale): Promise<MapPoint[]> {
-  const [locations, places, facilities] = await Promise.all([
+  const [locations, places, facilities, projects] = await Promise.all([
     getMapLocations(locale),
     getVerifiedPlaces(locale),
     getVerifiedFacilities(locale),
+    getMapProjects(locale, true),
   ])
-  return mergeMapPoints(locations, places, facilities, locale)
+  return [...mergeMapPoints(locations, places, facilities, locale), ...projectMapPoints(projects as never, locale)]
 }
 
 /**
@@ -37,8 +39,8 @@ export async function getMapPoints(locale: Locale): Promise<MapPoint[]> {
  * the fields the merge needs) instead of loading every document with its photos.
  */
 export async function countMapPoints(locale: Locale): Promise<number> {
-  const { locations, places, facilities } = await getMapPointRefs(locale)
-  return mergeMapPoints(locations, places, facilities, locale).length
+  const [{ locations, places, facilities }, projects] = await Promise.all([getMapPointRefs(locale), getMapProjects(locale, false)])
+  return mergeMapPoints(locations, places, facilities, locale).length + projectMapPoints(projects as never, locale).length
 }
 
 /** "17.4375° N, 77.4986° E" style text, only for a verified centre. */

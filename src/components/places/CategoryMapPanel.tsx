@@ -6,7 +6,7 @@ import Link from 'next/link'
 import { useId, useMemo, useState } from 'react'
 
 import { GroupIcon } from '@/components/map/GroupIcon'
-import { distanceKm, type MapGroup, type MapPoint } from '@/components/map/config'
+import { distanceKm, type MapGroup, type MapPoint, OPTIONAL_GROUPS } from '@/components/map/config'
 import { Icon } from '@/components/shared/Icon'
 import { directionsUrl } from '@/utilities/routes'
 
@@ -96,7 +96,7 @@ export function CategoryMapPanel({ points, view, groups, listLimit, localeTag, l
         />
         {groups.length > 1 && (
           <ul className="pointer-events-none absolute top-3 right-3 z-[500] hidden space-y-1.5 rounded-xl bg-white/95 px-4 py-3 text-sm shadow-md md:block">
-            {groups.map((g) => (
+            {groups.filter((g) => !OPTIONAL_GROUPS.includes(g) || points.some((p) => p.group === g)).map((g) => (
               <li key={g} className="flex items-center gap-2">
                 <GroupIcon group={g} className="size-4" />
                 {labels.groups[g]}

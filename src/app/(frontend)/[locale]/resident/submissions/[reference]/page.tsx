@@ -17,7 +17,9 @@ import {
   servicesTexts,
   statusLabel,
 } from '@/components/residentServices/data'
+import { developmentTexts, linkedProjects } from '@/components/development/data'
 import { Icon } from '@/components/shared/Icon'
+import { projectPath } from '@/lib/development/paths'
 import { fill } from '@/email/layout'
 import { isLocale, type Locale } from '@/i18n/config'
 import { LIMITS, OPEN_STATUSES, type SubmissionKind, type SubmissionStatus } from '@/lib/residentServices/workflow'
@@ -60,6 +62,8 @@ export default async function SubmissionPage({ params, searchParams }: PageProps
   if (!found) notFound()
   const { submission, history } = found
   const kind = submission.kind as SubmissionKind
+  // D10: published projects this suggestion is part of (never the other way round publicly).
+  const [projects, dev] = kind === 'project_suggestion' ? await Promise.all([linkedProjects(submission.id, locale), developmentTexts(locale)]) : [[], null]
   const status = submission.status as SubmissionStatus
   const c = s.common ?? {}
   const d = s.detail ?? {}
@@ -101,6 +105,18 @@ export default async function SubmissionPage({ params, searchParams }: PageProps
           <p role="status" className="rounded-xl bg-primary-soft px-4 py-3 text-sm text-primary">
             {messages[done]}
           </p>
+        )}
+
+        {projects.length > 0 && dev?.projects?.suggestionLinked && (
+          <ul className="flex flex-col gap-2">
+            {projects.map((pr) => (
+              <li key={pr.reference} className="rounded-xl bg-primary-soft px-4 py-3 text-sm text-primary">
+                <Link href={projectPath(locale, pr.reference)} className="font-semibold underline-offset-4 hover:underline">
+                  {fill(dev.projects!.suggestionLinked!, { project: pr.title })}
+                </Link>
+              </li>
+            ))}
+          </ul>
         )}
 
         <AccountPanel heading={kindLabel(s, kind)} id="submission">

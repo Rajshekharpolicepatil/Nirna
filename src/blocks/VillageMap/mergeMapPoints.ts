@@ -1,4 +1,6 @@
 import { groupForCategory, type MapPoint } from '@/components/map/config'
+import { projectPath } from '@/lib/development/paths'
+import { projectReference } from '@/lib/development/projects'
 import type { Locale } from '@/i18n/config'
 import type { Facility, MapLocation, Place } from '@/payload-types'
 import { resolveImage } from '@/utilities/media'
@@ -118,4 +120,37 @@ export function mergeMapPoints(
   }
 
   return points
+}
+
+type ProjectInput = Located & {
+  id: number
+  title?: string | null
+  summary?: string | null
+  createdAt: string
+  _status?: string | null
+  coverImage?: Place['images'] extends (infer M)[] | null | undefined ? M | null : never
+}
+
+/**
+ * Development projects on the map (Phase 3, D14): PUBLISHED projects with VERIFIED coordinates,
+ * linked to their public page. Pure, like the merge above.
+ */
+export function projectMapPoints(projects: ProjectInput[], locale: Locale): MapPoint[] {
+  return projects.flatMap((p) =>
+    p._status === 'published' && hasVerifiedCoords(p) && p.title
+      ? [
+          {
+            id: `project-${p.id}`,
+            name: p.title,
+            group: 'development' as const,
+            category: 'development-project',
+            description: p.summary ?? undefined,
+            lat: p.latitude,
+            lng: p.longitude,
+            href: projectPath(locale, projectReference(p.id, p.createdAt)),
+            image: thumbnail(p.coverImage ? { images: [p.coverImage] } : null),
+          },
+        ]
+      : [],
+  )
 }

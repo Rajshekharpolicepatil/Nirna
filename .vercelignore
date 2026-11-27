@@ -8,5 +8,6 @@
 .next-e2e
 node_modules
 media
+documents
 test-results
 playwright-report

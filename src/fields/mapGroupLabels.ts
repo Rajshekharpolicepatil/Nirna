@@ -75,4 +75,6 @@ export const groupLabels = (b: GroupLabelValues): Record<MapGroup, string> => ({
   healthcare: b.healthcareLabel ?? '',
   public: b.publicLabel ?? '',
   other: b.otherLabel ?? '',
+  // Named in Development Texts (Phase 3); the map components fill it in.
+  development: '',
 })
