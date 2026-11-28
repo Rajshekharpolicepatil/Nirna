@@ -25783,6 +25783,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "meeting_id": {
+          "name": "meeting_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
         "uploaded_by_id": {
           "name": "uploaded_by_id",
           "type": "integer",
@@ -25889,6 +25895,21 @@
           "method": "btree",
           "with": {}
         },
+        "documents_meeting_idx": {
+          "name": "documents_meeting_idx",
+          "columns": [
+            {
+              "expression": "meeting_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "documents_uploaded_by_idx": {
           "name": "documents_uploaded_by_idx",
           "columns": [
@@ -25970,6 +25991,19 @@
           "tableTo": "fund_transactions",
           "columnsFrom": [
             "transaction_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "documents_meeting_id_meetings_id_fk": {
+          "name": "documents_meeting_id_meetings_id_fk",
+          "tableFrom": "documents",
+          "tableTo": "meetings",
+          "columnsFrom": [
+            "meeting_id"
           ],
           "columnsTo": [
             "id"
@@ -26592,6 +26626,1555 @@
           "tableTo": "fund_transactions",
           "columnsFrom": [
             "_parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.meetings": {
+      "name": "meetings",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "slug": {
+          "name": "slug",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "type": {
+          "name": "type",
+          "type": "enum_meetings_type",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "'gram_sabha'"
+        },
+        "status": {
+          "name": "status",
+          "type": "enum_meetings_meeting_status",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "'scheduled'"
+        },
+        "starts_at": {
+          "name": "starts_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ward": {
+          "name": "ward",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "attendees_count": {
+          "name": "attendees_count",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "quorum_required": {
+          "name": "quorum_required",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "members_present": {
+          "name": "members_present",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "members_total": {
+          "name": "members_total",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "minutes_status": {
+          "name": "minutes_status",
+          "type": "enum_meetings_minutes_status",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "'none'"
+        },
+        "minutes_approved_at": {
+          "name": "minutes_approved_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "minutes_approved_by_id": {
+          "name": "minutes_approved_by_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "assigned_department_id": {
+          "name": "assigned_department_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "notice_published_at": {
+          "name": "notice_published_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "notice_key": {
+          "name": "notice_key",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "internal_notes": {
+          "name": "internal_notes",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "_status": {
+          "name": "_status",
+          "type": "enum_meetings_status",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "'draft'"
+        }
+      },
+      "indexes": {
+        "meetings_slug_idx": {
+          "name": "meetings_slug_idx",
+          "columns": [
+            {
+              "expression": "slug",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "meetings_status_idx": {
+          "name": "meetings_status_idx",
+          "columns": [
+            {
+              "expression": "status",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "meetings_starts_at_idx": {
+          "name": "meetings_starts_at_idx",
+          "columns": [
+            {
+              "expression": "starts_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "meetings_minutes_approved_by_idx": {
+          "name": "meetings_minutes_approved_by_idx",
+          "columns": [
+            {
+              "expression": "minutes_approved_by_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "meetings_assigned_department_idx": {
+          "name": "meetings_assigned_department_idx",
+          "columns": [
+            {
+              "expression": "assigned_department_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "meetings_updated_at_idx": {
+          "name": "meetings_updated_at_idx",
+          "columns": [
+            {
+              "expression": "updated_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "meetings_created_at_idx": {
+          "name": "meetings_created_at_idx",
+          "columns": [
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "meetings__status_idx": {
+          "name": "meetings__status_idx",
+          "columns": [
+            {
+              "expression": "_status",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "meetings_minutes_approved_by_id_users_id_fk": {
+          "name": "meetings_minutes_approved_by_id_users_id_fk",
+          "tableFrom": "meetings",
+          "tableTo": "users",
+          "columnsFrom": [
+            "minutes_approved_by_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "meetings_assigned_department_id_departments_id_fk": {
+          "name": "meetings_assigned_department_id_departments_id_fk",
+          "tableFrom": "meetings",
+          "tableTo": "departments",
+          "columnsFrom": [
+            "assigned_department_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.meetings_locales": {
+      "name": "meetings_locales",
+      "schema": "",
+      "columns": {
+        "title": {
+          "name": "title",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "venue": {
+          "name": "venue",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "agenda": {
+          "name": "agenda",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "status_note": {
+          "name": "status_note",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "minutes": {
+          "name": "minutes",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "_locale": {
+          "name": "_locale",
+          "type": "_locales",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "_parent_id": {
+          "name": "_parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "meetings_locales_locale_parent_id_unique": {
+          "name": "meetings_locales_locale_parent_id_unique",
+          "columns": [
+            {
+              "expression": "_locale",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "_parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "meetings_locales_parent_id_idx": {
+          "name": "meetings_locales_parent_id_idx",
+          "columns": [
+            {
+              "expression": "_parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "meetings_locales_parent_id_fk": {
+          "name": "meetings_locales_parent_id_fk",
+          "tableFrom": "meetings_locales",
+          "tableTo": "meetings",
+          "columnsFrom": [
+            "_parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.meetings_rels": {
+      "name": "meetings_rels",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "order": {
+          "name": "order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "parent_id": {
+          "name": "parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "path": {
+          "name": "path",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "users_id": {
+          "name": "users_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "meetings_rels_order_idx": {
+          "name": "meetings_rels_order_idx",
+          "columns": [
+            {
+              "expression": "order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "meetings_rels_parent_idx": {
+          "name": "meetings_rels_parent_idx",
+          "columns": [
+            {
+              "expression": "parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "meetings_rels_path_idx": {
+          "name": "meetings_rels_path_idx",
+          "columns": [
+            {
+              "expression": "path",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "meetings_rels_users_id_idx": {
+          "name": "meetings_rels_users_id_idx",
+          "columns": [
+            {
+              "expression": "users_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "meetings_rels_parent_fk": {
+          "name": "meetings_rels_parent_fk",
+          "tableFrom": "meetings_rels",
+          "tableTo": "meetings",
+          "columnsFrom": [
+            "parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "meetings_rels_users_fk": {
+          "name": "meetings_rels_users_fk",
+          "tableFrom": "meetings_rels",
+          "tableTo": "users",
+          "columnsFrom": [
+            "users_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public._meetings_v": {
+      "name": "_meetings_v",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "parent_id": {
+          "name": "parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_slug": {
+          "name": "version_slug",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_type": {
+          "name": "version_type",
+          "type": "enum__meetings_v_version_type",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "'gram_sabha'"
+        },
+        "version_status": {
+          "name": "version_status",
+          "type": "enum_meetings_meeting_status",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "'scheduled'"
+        },
+        "version_starts_at": {
+          "name": "version_starts_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_ward": {
+          "name": "version_ward",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_attendees_count": {
+          "name": "version_attendees_count",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_quorum_required": {
+          "name": "version_quorum_required",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_members_present": {
+          "name": "version_members_present",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_members_total": {
+          "name": "version_members_total",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_minutes_status": {
+          "name": "version_minutes_status",
+          "type": "enum__meetings_v_version_minutes_status",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "'none'"
+        },
+        "version_minutes_approved_at": {
+          "name": "version_minutes_approved_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_minutes_approved_by_id": {
+          "name": "version_minutes_approved_by_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_assigned_department_id": {
+          "name": "version_assigned_department_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_notice_published_at": {
+          "name": "version_notice_published_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_notice_key": {
+          "name": "version_notice_key",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_internal_notes": {
+          "name": "version_internal_notes",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_updated_at": {
+          "name": "version_updated_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_created_at": {
+          "name": "version_created_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version__status": {
+          "name": "version__status",
+          "type": "enum__meetings_v_version_status",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "'draft'"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "snapshot": {
+          "name": "snapshot",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "published_locale": {
+          "name": "published_locale",
+          "type": "enum__meetings_v_published_locale",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "latest": {
+          "name": "latest",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "_meetings_v_parent_idx": {
+          "name": "_meetings_v_parent_idx",
+          "columns": [
+            {
+              "expression": "parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_meetings_v_version_version_slug_idx": {
+          "name": "_meetings_v_version_version_slug_idx",
+          "columns": [
+            {
+              "expression": "version_slug",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_meetings_v_version_version_status_idx": {
+          "name": "_meetings_v_version_version_status_idx",
+          "columns": [
+            {
+              "expression": "version_status",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_meetings_v_version_version_starts_at_idx": {
+          "name": "_meetings_v_version_version_starts_at_idx",
+          "columns": [
+            {
+              "expression": "version_starts_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_meetings_v_version_version_minutes_approved_by_idx": {
+          "name": "_meetings_v_version_version_minutes_approved_by_idx",
+          "columns": [
+            {
+              "expression": "version_minutes_approved_by_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_meetings_v_version_version_assigned_department_idx": {
+          "name": "_meetings_v_version_version_assigned_department_idx",
+          "columns": [
+            {
+              "expression": "version_assigned_department_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_meetings_v_version_version_updated_at_idx": {
+          "name": "_meetings_v_version_version_updated_at_idx",
+          "columns": [
+            {
+              "expression": "version_updated_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_meetings_v_version_version_created_at_idx": {
+          "name": "_meetings_v_version_version_created_at_idx",
+          "columns": [
+            {
+              "expression": "version_created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_meetings_v_version_version__status_idx": {
+          "name": "_meetings_v_version_version__status_idx",
+          "columns": [
+            {
+              "expression": "version__status",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_meetings_v_created_at_idx": {
+          "name": "_meetings_v_created_at_idx",
+          "columns": [
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_meetings_v_updated_at_idx": {
+          "name": "_meetings_v_updated_at_idx",
+          "columns": [
+            {
+              "expression": "updated_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_meetings_v_snapshot_idx": {
+          "name": "_meetings_v_snapshot_idx",
+          "columns": [
+            {
+              "expression": "snapshot",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_meetings_v_published_locale_idx": {
+          "name": "_meetings_v_published_locale_idx",
+          "columns": [
+            {
+              "expression": "published_locale",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_meetings_v_latest_idx": {
+          "name": "_meetings_v_latest_idx",
+          "columns": [
+            {
+              "expression": "latest",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "_meetings_v_parent_id_meetings_id_fk": {
+          "name": "_meetings_v_parent_id_meetings_id_fk",
+          "tableFrom": "_meetings_v",
+          "tableTo": "meetings",
+          "columnsFrom": [
+            "parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "_meetings_v_version_minutes_approved_by_id_users_id_fk": {
+          "name": "_meetings_v_version_minutes_approved_by_id_users_id_fk",
+          "tableFrom": "_meetings_v",
+          "tableTo": "users",
+          "columnsFrom": [
+            "version_minutes_approved_by_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "_meetings_v_version_assigned_department_id_departments_id_fk": {
+          "name": "_meetings_v_version_assigned_department_id_departments_id_fk",
+          "tableFrom": "_meetings_v",
+          "tableTo": "departments",
+          "columnsFrom": [
+            "version_assigned_department_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public._meetings_v_locales": {
+      "name": "_meetings_v_locales",
+      "schema": "",
+      "columns": {
+        "version_title": {
+          "name": "version_title",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_venue": {
+          "name": "version_venue",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_agenda": {
+          "name": "version_agenda",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_status_note": {
+          "name": "version_status_note",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_minutes": {
+          "name": "version_minutes",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "_locale": {
+          "name": "_locale",
+          "type": "_locales",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "_parent_id": {
+          "name": "_parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "_meetings_v_locales_locale_parent_id_unique": {
+          "name": "_meetings_v_locales_locale_parent_id_unique",
+          "columns": [
+            {
+              "expression": "_locale",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "_parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_meetings_v_locales_parent_id_idx": {
+          "name": "_meetings_v_locales_parent_id_idx",
+          "columns": [
+            {
+              "expression": "_parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "_meetings_v_locales_parent_id_fk": {
+          "name": "_meetings_v_locales_parent_id_fk",
+          "tableFrom": "_meetings_v_locales",
+          "tableTo": "_meetings_v",
+          "columnsFrom": [
+            "_parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public._meetings_v_rels": {
+      "name": "_meetings_v_rels",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "order": {
+          "name": "order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "parent_id": {
+          "name": "parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "path": {
+          "name": "path",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "users_id": {
+          "name": "users_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "_meetings_v_rels_order_idx": {
+          "name": "_meetings_v_rels_order_idx",
+          "columns": [
+            {
+              "expression": "order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_meetings_v_rels_parent_idx": {
+          "name": "_meetings_v_rels_parent_idx",
+          "columns": [
+            {
+              "expression": "parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_meetings_v_rels_path_idx": {
+          "name": "_meetings_v_rels_path_idx",
+          "columns": [
+            {
+              "expression": "path",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_meetings_v_rels_users_id_idx": {
+          "name": "_meetings_v_rels_users_id_idx",
+          "columns": [
+            {
+              "expression": "users_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "_meetings_v_rels_parent_fk": {
+          "name": "_meetings_v_rels_parent_fk",
+          "tableFrom": "_meetings_v_rels",
+          "tableTo": "_meetings_v",
+          "columnsFrom": [
+            "parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "_meetings_v_rels_users_fk": {
+          "name": "_meetings_v_rels_users_fk",
+          "tableFrom": "_meetings_v_rels",
+          "tableTo": "users",
+          "columnsFrom": [
+            "users_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.meeting_resolutions": {
+      "name": "meeting_resolutions",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "meeting_id": {
+          "name": "meeting_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "number": {
+          "name": "number",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "decision": {
+          "name": "decision",
+          "type": "enum_meeting_resolutions_decision",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'passed'"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "meeting_resolutions_meeting_idx": {
+          "name": "meeting_resolutions_meeting_idx",
+          "columns": [
+            {
+              "expression": "meeting_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "meeting_resolutions_updated_at_idx": {
+          "name": "meeting_resolutions_updated_at_idx",
+          "columns": [
+            {
+              "expression": "updated_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "meeting_resolutions_created_at_idx": {
+          "name": "meeting_resolutions_created_at_idx",
+          "columns": [
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "meeting_resolutions_meeting_id_meetings_id_fk": {
+          "name": "meeting_resolutions_meeting_id_meetings_id_fk",
+          "tableFrom": "meeting_resolutions",
+          "tableTo": "meetings",
+          "columnsFrom": [
+            "meeting_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.meeting_resolutions_locales": {
+      "name": "meeting_resolutions_locales",
+      "schema": "",
+      "columns": {
+        "title": {
+          "name": "title",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "text": {
+          "name": "text",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "_locale": {
+          "name": "_locale",
+          "type": "_locales",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "_parent_id": {
+          "name": "_parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "meeting_resolutions_locales_locale_parent_id_unique": {
+          "name": "meeting_resolutions_locales_locale_parent_id_unique",
+          "columns": [
+            {
+              "expression": "_locale",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "_parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "meeting_resolutions_locales_parent_id_idx": {
+          "name": "meeting_resolutions_locales_parent_id_idx",
+          "columns": [
+            {
+              "expression": "_parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "meeting_resolutions_locales_parent_id_fk": {
+          "name": "meeting_resolutions_locales_parent_id_fk",
+          "tableFrom": "meeting_resolutions_locales",
+          "tableTo": "meeting_resolutions",
+          "columnsFrom": [
+            "_parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.meeting_resolutions_rels": {
+      "name": "meeting_resolutions_rels",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "order": {
+          "name": "order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "parent_id": {
+          "name": "parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "path": {
+          "name": "path",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "development_projects_id": {
+          "name": "development_projects_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "meeting_resolutions_rels_order_idx": {
+          "name": "meeting_resolutions_rels_order_idx",
+          "columns": [
+            {
+              "expression": "order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "meeting_resolutions_rels_parent_idx": {
+          "name": "meeting_resolutions_rels_parent_idx",
+          "columns": [
+            {
+              "expression": "parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "meeting_resolutions_rels_path_idx": {
+          "name": "meeting_resolutions_rels_path_idx",
+          "columns": [
+            {
+              "expression": "path",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "meeting_resolutions_rels_development_projects_id_idx": {
+          "name": "meeting_resolutions_rels_development_projects_id_idx",
+          "columns": [
+            {
+              "expression": "development_projects_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "meeting_resolutions_rels_parent_fk": {
+          "name": "meeting_resolutions_rels_parent_fk",
+          "tableFrom": "meeting_resolutions_rels",
+          "tableTo": "meeting_resolutions",
+          "columnsFrom": [
+            "parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "meeting_resolutions_rels_development_projects_fk": {
+          "name": "meeting_resolutions_rels_development_projects_fk",
+          "tableFrom": "meeting_resolutions_rels",
+          "tableTo": "development_projects",
+          "columnsFrom": [
+            "development_projects_id"
           ],
           "columnsTo": [
             "id"
@@ -30361,6 +31944,18 @@
           "primaryKey": false,
           "notNull": false
         },
+        "meetings_id": {
+          "name": "meetings_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "meeting_resolutions_id": {
+          "name": "meeting_resolutions_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
         "funding_sources_id": {
           "name": "funding_sources_id",
           "type": "integer",
@@ -30677,6 +32272,36 @@
           "columns": [
             {
               "expression": "fund_transactions_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "payload_locked_documents_rels_meetings_id_idx": {
+          "name": "payload_locked_documents_rels_meetings_id_idx",
+          "columns": [
+            {
+              "expression": "meetings_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "payload_locked_documents_rels_meeting_resolutions_id_idx": {
+          "name": "payload_locked_documents_rels_meeting_resolutions_id_idx",
+          "columns": [
+            {
+              "expression": "meeting_resolutions_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -31025,6 +32650,32 @@
           "tableTo": "fund_transactions",
           "columnsFrom": [
             "fund_transactions_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "payload_locked_documents_rels_meetings_fk": {
+          "name": "payload_locked_documents_rels_meetings_fk",
+          "tableFrom": "payload_locked_documents_rels",
+          "tableTo": "meetings",
+          "columnsFrom": [
+            "meetings_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "payload_locked_documents_rels_meeting_resolutions_fk": {
+          "name": "payload_locked_documents_rels_meeting_resolutions_fk",
+          "tableFrom": "payload_locked_documents_rels",
+          "tableTo": "meeting_resolutions",
+          "columnsFrom": [
+            "meeting_resolutions_id"
           ],
           "columnsTo": [
             "id"
@@ -37263,6 +38914,432 @@
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
+    },
+    "public.meeting_texts": {
+      "name": "meeting_texts",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.meeting_texts_locales": {
+      "name": "meeting_texts_locales",
+      "schema": "",
+      "columns": {
+        "list_heading": {
+          "name": "list_heading",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "list_intro": {
+          "name": "list_intro",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "list_upcoming_heading": {
+          "name": "list_upcoming_heading",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "list_past_heading": {
+          "name": "list_past_heading",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "list_no_upcoming": {
+          "name": "list_no_upcoming",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "list_no_past": {
+          "name": "list_no_past",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "list_filter_type": {
+          "name": "list_filter_type",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "list_filter_all": {
+          "name": "list_filter_all",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "list_show_button": {
+          "name": "list_show_button",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "list_pages_label": {
+          "name": "list_pages_label",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "list_previous": {
+          "name": "list_previous",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "list_next": {
+          "name": "list_next",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "list_page_of": {
+          "name": "list_page_of",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "detail_when_label": {
+          "name": "detail_when_label",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "detail_venue_label": {
+          "name": "detail_venue_label",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "detail_type_label": {
+          "name": "detail_type_label",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "detail_ward_label": {
+          "name": "detail_ward_label",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "detail_status_label": {
+          "name": "detail_status_label",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "detail_status_note_label": {
+          "name": "detail_status_note_label",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "detail_agenda_heading": {
+          "name": "detail_agenda_heading",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "detail_attendance_heading": {
+          "name": "detail_attendance_heading",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "detail_attendees_label": {
+          "name": "detail_attendees_label",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "detail_quorum_label": {
+          "name": "detail_quorum_label",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "detail_quorum_met": {
+          "name": "detail_quorum_met",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "detail_quorum_not_met": {
+          "name": "detail_quorum_not_met",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "detail_members_label": {
+          "name": "detail_members_label",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "detail_minutes_heading": {
+          "name": "detail_minutes_heading",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "detail_minutes_pending": {
+          "name": "detail_minutes_pending",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "detail_resolutions_heading": {
+          "name": "detail_resolutions_heading",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "detail_no_resolutions": {
+          "name": "detail_no_resolutions",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "detail_decision_label": {
+          "name": "detail_decision_label",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "detail_related_projects_label": {
+          "name": "detail_related_projects_label",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "detail_documents_heading": {
+          "name": "detail_documents_heading",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "detail_download": {
+          "name": "detail_download",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "detail_back_to_list": {
+          "name": "detail_back_to_list",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "detail_notice_published_label": {
+          "name": "detail_notice_published_label",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "types_gram_sabha": {
+          "name": "types_gram_sabha",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "types_ward_sabha": {
+          "name": "types_ward_sabha",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "types_panchayat_general": {
+          "name": "types_panchayat_general",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "types_special": {
+          "name": "types_special",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "statuses_scheduled": {
+          "name": "statuses_scheduled",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "statuses_held": {
+          "name": "statuses_held",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "statuses_postponed": {
+          "name": "statuses_postponed",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "statuses_cancelled": {
+          "name": "statuses_cancelled",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "decisions_passed": {
+          "name": "decisions_passed",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "decisions_rejected": {
+          "name": "decisions_rejected",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "decisions_deferred": {
+          "name": "decisions_deferred",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "notices_scheduled": {
+          "name": "notices_scheduled",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "notices_postponed": {
+          "name": "notices_postponed",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "notices_cancelled": {
+          "name": "notices_cancelled",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "notices_message": {
+          "name": "notices_message",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "project_page_resolutions_heading": {
+          "name": "project_page_resolutions_heading",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "_locale": {
+          "name": "_locale",
+          "type": "_locales",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "_parent_id": {
+          "name": "_parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "meeting_texts_locales_locale_parent_id_unique": {
+          "name": "meeting_texts_locales_locale_parent_id_unique",
+          "columns": [
+            {
+              "expression": "_locale",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "_parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "meeting_texts_locales_parent_id_idx": {
+          "name": "meeting_texts_locales_parent_id_idx",
+          "columns": [
+            {
+              "expression": "_parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "meeting_texts_locales_parent_id_fk": {
+          "name": "meeting_texts_locales_parent_id_fk",
+          "tableFrom": "meeting_texts_locales",
+          "tableTo": "meeting_texts",
+          "columnsFrom": [
+            "_parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
     }
   },
   "enums": {
@@ -38469,6 +40546,8 @@
         "bill",
         "progress_report",
         "completion_report",
+        "meeting_notice",
+        "minutes",
         "other"
       ]
     },
@@ -38507,6 +40586,87 @@
         "allocation",
         "receipt",
         "expenditure"
+      ]
+    },
+    "public.enum_meetings_type": {
+      "name": "enum_meetings_type",
+      "schema": "public",
+      "values": [
+        "gram_sabha",
+        "ward_sabha",
+        "panchayat_general",
+        "special"
+      ]
+    },
+    "public.enum_meetings_meeting_status": {
+      "name": "enum_meetings_meeting_status",
+      "schema": "public",
+      "values": [
+        "scheduled",
+        "held",
+        "postponed",
+        "cancelled"
+      ]
+    },
+    "public.enum_meetings_minutes_status": {
+      "name": "enum_meetings_minutes_status",
+      "schema": "public",
+      "values": [
+        "none",
+        "draft",
+        "approved"
+      ]
+    },
+    "public.enum_meetings_status": {
+      "name": "enum_meetings_status",
+      "schema": "public",
+      "values": [
+        "draft",
+        "published"
+      ]
+    },
+    "public.enum__meetings_v_version_type": {
+      "name": "enum__meetings_v_version_type",
+      "schema": "public",
+      "values": [
+        "gram_sabha",
+        "ward_sabha",
+        "panchayat_general",
+        "special"
+      ]
+    },
+    "public.enum__meetings_v_version_minutes_status": {
+      "name": "enum__meetings_v_version_minutes_status",
+      "schema": "public",
+      "values": [
+        "none",
+        "draft",
+        "approved"
+      ]
+    },
+    "public.enum__meetings_v_version_status": {
+      "name": "enum__meetings_v_version_status",
+      "schema": "public",
+      "values": [
+        "draft",
+        "published"
+      ]
+    },
+    "public.enum__meetings_v_published_locale": {
+      "name": "enum__meetings_v_published_locale",
+      "schema": "public",
+      "values": [
+        "kn",
+        "en"
+      ]
+    },
+    "public.enum_meeting_resolutions_decision": {
+      "name": "enum_meeting_resolutions_decision",
+      "schema": "public",
+      "values": [
+        "passed",
+        "rejected",
+        "deferred"
       ]
     },
     "public.enum_funding_sources_type": {
@@ -38692,7 +40852,14 @@
         "finance.submitted",
         "finance.approved",
         "finance.rejected",
-        "finance.withdrawn"
+        "finance.withdrawn",
+        "meeting.scheduled",
+        "meeting.notice_published",
+        "meeting.postponed",
+        "meeting.cancelled",
+        "meeting.held",
+        "meeting.minutes_approved",
+        "meeting.resolution_added"
       ]
     },
     "public.enum_audit_log_module": {
@@ -38714,7 +40881,8 @@
         "complaints",
         "suggestions",
         "development-projects",
-        "finance"
+        "finance",
+        "meetings"
       ]
     },
     "public.enum_audit_log_actor_type": {
@@ -38776,7 +40944,8 @@
         "project-suggestions",
         "complaints",
         "development-projects",
-        "finance"
+        "finance",
+        "meetings"
       ]
     },
     "public.enum_users_permissions_scope": {
@@ -38983,6 +41152,7 @@
         "resident-submissions",
         "development-projects",
         "fund-transactions",
+        "meetings",
         "users",
         "residents"
       ]
@@ -39022,6 +41192,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "870cf4c1-c893-4b35-93fd-162284d4d6ab",
+  "id": "139c5636-9ff8-4caa-b6fe-b8e16cc3815c",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

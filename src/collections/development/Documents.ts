@@ -9,30 +9,49 @@ import { auditRecord } from '@/hooks/auditTrail'
  * Stored in PRIVATE storage (storage/privateDocuments.ts) and only ever served through Payload's
  * access-checked file route — never from a public link.
  *
- * Each document belongs to ONE record: a development project, or a financial entry (Stage 3.3).
+ * Each document belongs to ONE record: a development project, a financial entry (Stage 3.3) or a
+ * meeting (Stage 3.4).
  *
  * Who may open a document:
  * - the Super Admin: all;
  * - staff with Development projects → View: those of the projects in their scope;
  * - staff with Finance → View: those of financial entries;
- * - everyone else: only documents marked Public whose project is published / entry is approved.
+ * - staff with Meetings → View: those of the meetings in their scope;
+ * - everyone else: only documents marked Public whose project is published / entry is approved /
+ *   meeting is published (minutes documents: once the minutes are approved too).
  */
 const MODULE = 'development-projects' as const
 const FINANCE = 'finance' as const
+const MEETINGS = 'meetings' as const
 const MAX_BYTES = 4 * 1024 * 1024 // server uploads on Vercel are limited to 4.5 MB
 
 /** A scope filter on the project, written for this collection (`project.<field>`). */
-const viaProject = (where: Where | boolean): Where | boolean =>
-  typeof where === 'boolean' ? where : (Object.fromEntries(Object.entries(where).map(([k, v]) => [`project.${k}`, v])) as Where)
+const via = (parent: 'project' | 'meeting') => (where: Where | boolean): Where | boolean =>
+  typeof where === 'boolean' ? where : (Object.fromEntries(Object.entries(where).map(([k, v]) => [`${parent}.${k}`, v])) as Where)
+const viaProject = via('project')
+const viaMeeting = via('meeting')
 
 const PUBLIC_DOCS: Where = {
   and: [
     { visibility: { equals: 'public' } },
-    { or: [{ 'project._status': { equals: 'published' } }, { 'transaction.approvalStatus': { equals: 'approved' } }] },
+    {
+      or: [
+        { 'project._status': { equals: 'published' } },
+        { 'transaction.approvalStatus': { equals: 'approved' } },
+        // Meeting papers: once the meeting is published; the minutes only once approved (D9).
+        {
+          and: [
+            { 'meeting._status': { equals: 'published' } },
+            { or: [{ kind: { not_equals: 'minutes' } }, { 'meeting.minutesStatus': { equals: 'approved' } }] },
+          ],
+        },
+      ],
+    },
   ],
 }
 const PROJECT_DOCS: Where = { project: { exists: true } }
 const FINANCE_DOCS: Where = { transaction: { exists: true } }
+const MEETING_DOCS: Where = { meeting: { exists: true } }
 
 /** Staff filters, one per module the person works in; false = none. */
 function staffDocs(user: unknown, actions: ('view' | 'create' | 'edit' | 'delete')[]): Where | boolean {
@@ -40,6 +59,8 @@ function staffDocs(user: unknown, actions: ('view' | 'create' | 'edit' | 'delete
   const projects = viaProject(staffAccess(user, MODULE, ...actions))
   if (projects !== false) parts.push(projects === true ? PROJECT_DOCS : { and: [PROJECT_DOCS, projects] })
   if (actions.some((a) => can(user, FINANCE, a))) parts.push(FINANCE_DOCS)
+  const meetings = viaMeeting(staffAccess(user, MEETINGS, ...actions))
+  if (meetings !== false) parts.push(meetings === true ? MEETING_DOCS : { and: [MEETING_DOCS, meetings] })
   return parts.length ? (parts.length === 1 ? parts[0]! : { or: parts }) : false
 }
 
@@ -56,14 +77,14 @@ export const Documents: CollectionConfig = {
   labels: { singular: 'Document', plural: 'Documents' },
   admin: {
     group: 'Panchayat & Development',
-    hidden: ({ user }) => !can(user, MODULE, 'view') && !can(user, FINANCE, 'view'),
+    hidden: ({ user }) => !can(user, MODULE, 'view') && !can(user, FINANCE, 'view') && !can(user, MEETINGS, 'view'),
     useAsTitle: 'title',
-    defaultColumns: ['title', 'kind', 'visibility', 'project', 'transaction', 'updatedAt'],
-    description: 'Private files for development projects and financial entries. Public ones are shown only once their project is published or their entry approved.',
+    defaultColumns: ['title', 'kind', 'visibility', 'project', 'transaction', 'meeting', 'updatedAt'],
+    description: 'Private files for development projects, financial entries and meetings. Public ones are shown only once their project / meeting is published or their entry approved.',
   },
   access: {
     read,
-    create: (({ req }) => ['create', 'edit'].some((a) => can(req.user, MODULE, a as 'edit') || can(req.user, FINANCE, a as 'edit'))) as Access,
+    create: (({ req }) => (['create', 'edit'] as const).some((a) => [MODULE, FINANCE, MEETINGS].some((m) => can(req.user, m, a)))) as Access,
     update: (({ req }) => (isSuperAdmin(req.user) ? true : staffDocs(req.user, ['edit']))) as Access,
     delete: (({ req }) => (isSuperAdmin(req.user) ? true : staffDocs(req.user, ['delete']))) as Access,
   },
@@ -83,11 +104,25 @@ export const Documents: CollectionConfig = {
         if (req.file && req.file.size > MAX_BYTES) {
           throw new APIError('Files can be at most 4 MB. Please reduce the PDF or photo size.', 413, undefined, true)
         }
-        // Exactly one owner: a project or a financial entry.
+        // Exactly one owner: a project, a financial entry or a meeting.
         const projectId = typeof data.project === 'object' && data.project ? data.project.id : data.project
         const transactionId = typeof data.transaction === 'object' && data.transaction ? data.transaction.id : data.transaction
-        if (operation === 'create' && Boolean(projectId) === Boolean(transactionId)) {
-          throw new APIError('Attach the document to one project OR one financial entry.', 400, undefined, true)
+        const meetingId = typeof data.meeting === 'object' && data.meeting ? data.meeting.id : data.meeting
+        if (operation === 'create' && [projectId, transactionId, meetingId].filter(Boolean).length !== 1) {
+          throw new APIError('Attach the document to one project, one financial entry OR one meeting.', 400, undefined, true)
+        }
+        // Meeting papers: staff within their own Meetings scope.
+        if (meetingId && req.user && !isSuperAdmin(req.user)) {
+          const scope = staffAccess(req.user, MEETINGS, 'create', 'edit')
+          const ok =
+            scope !== false &&
+            (await req.payload.count({
+              collection: 'meetings',
+              where: scope === true ? { id: { equals: meetingId } } : { and: [{ id: { equals: meetingId } }, scope] },
+              overrideAccess: true,
+              req,
+            })).totalDocs > 0
+          if (!ok) throw new APIError('You can only add documents to meetings you work on.', 403, undefined, true)
         }
         // Bills of financial entries: Finance staff, and not once the entry is approved (locked, D3).
         if (transactionId && req.user && !isSuperAdmin(req.user)) {
@@ -135,6 +170,8 @@ export const Documents: CollectionConfig = {
             { label: 'Bill / invoice', value: 'bill' },
             { label: 'Progress report', value: 'progress_report' },
             { label: 'Completion report', value: 'completion_report' },
+            { label: 'Meeting notice / agenda', value: 'meeting_notice' },
+            { label: 'Meeting minutes (public once approved)', value: 'minutes' },
             { label: 'Other', value: 'other' },
           ],
           admin: { width: '50%' },
@@ -173,10 +210,17 @@ export const Documents: CollectionConfig = {
       ],
     },
     {
+      name: 'meeting',
+      type: 'relationship',
+      relationTo: 'meetings',
+      index: true,
+      admin: { description: '…or a meeting (public once the meeting is published; minutes only once approved).' },
+    },
+    {
       name: 'uploadedBy',
       type: 'relationship',
       relationTo: 'users',
-      access: { read: ({ req }) => isSuperAdmin(req.user) || can(req.user, MODULE, 'view') || can(req.user, FINANCE, 'view'), create: () => false, update: () => false },
+      access: { read: ({ req }) => isSuperAdmin(req.user) || can(req.user, MODULE, 'view') || can(req.user, FINANCE, 'view') || can(req.user, MEETINGS, 'view'), create: () => false, update: () => false },
       admin: { position: 'sidebar', readOnly: true },
     },
   ],

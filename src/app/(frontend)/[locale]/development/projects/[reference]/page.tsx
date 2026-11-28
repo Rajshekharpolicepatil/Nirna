@@ -5,6 +5,7 @@ import { notFound } from 'next/navigation'
 
 import { developmentTexts, formatRupees, getProject } from '@/components/development/data'
 import { projectSpending } from '@/components/development/finance'
+import { meetingTexts, resolutionsForProject } from '@/components/development/meetings'
 import { ProgressBar, ProjectStatusBadge } from '@/components/development/ProjectStatusBadge'
 import { formatDate } from '@/blocks/shared'
 import { RichText } from '@/components/RichText'
@@ -14,6 +15,7 @@ import { PageBanner } from '@/components/shared/PageBanner'
 import { statusKey } from '@/globals/DevelopmentTexts'
 import { isLocale } from '@/i18n/config'
 import { getDictionary } from '@/i18n/getDictionary'
+import { formatMeetingTime, meetingPath } from '@/lib/development/meetings'
 import { projectsPath } from '@/lib/development/paths'
 import { projectReference } from '@/lib/development/projects'
 import { resolveImage } from '@/utilities/media'
@@ -38,7 +40,8 @@ export default async function ProjectPage({ params }: PageProps<'/[locale]/devel
   const [found, texts] = await Promise.all([getProject(reference, locale), developmentTexts(locale)])
   if (!found) notFound()
   const { project, updates, documents } = found
-  const spent = await projectSpending(project.id)
+  const [spent, decisions, mt] = await Promise.all([projectSpending(project.id), resolutionsForProject(project.id, locale), meetingTexts(locale)])
+  const decisionWords = (mt.decisions ?? {}) as Record<string, string | null | undefined>
   const f = texts.finance ?? {}
   const p = texts.projects ?? {}
   const statuses = (texts.statuses ?? {}) as Record<string, string | null | undefined>
@@ -123,6 +126,29 @@ export default async function ProjectPage({ params }: PageProps<'/[locale]/devel
               </ol>
             )}
           </section>
+
+          {/* Stage 3.4: resolutions of meetings (with approved minutes) that name this project. */}
+          {decisions.length > 0 && (
+            <section aria-labelledby="meeting-decisions">
+              <h2 id="meeting-decisions" className="font-heading text-2xl font-bold text-primary">
+                {mt.projectPage?.resolutionsHeading}
+              </h2>
+              <ul className="mt-4 flex flex-col gap-3">
+                {decisions.map((r) => (
+                  <li key={r.id} className="rounded-2xl border border-border bg-surface p-4 text-sm">
+                    <p className="font-semibold text-ink">
+                      {r.number && <span className="me-2 text-ink-muted">{r.number}</span>}
+                      {r.title}
+                      <span className="ms-2 text-xs text-ink-muted">({decisionWords[r.decision] || r.decision})</span>
+                    </p>
+                    <Link href={meetingPath(locale, r.meeting!.slug)} className="mt-1 inline-block text-primary hover:underline">
+                      {r.meeting!.title} · {formatMeetingTime(r.meeting!.startsAt, locale)}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
         </div>
 
         <aside className="flex flex-col gap-5">

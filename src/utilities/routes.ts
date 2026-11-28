@@ -99,6 +99,7 @@ export const directionsUrl = (lat: number, lng: number) =>
 const SITE_ROUTES = new Set([
   'news', 'places', 'education', 'healthcare', 'facilities', 'resident', 'login', 'register',
   'forgot-password', 'reset-password', 'confirm-email', 'verify-email', 'services', 'complaints', 'development',
+  'gram-sabha',
 ])
 
 /**

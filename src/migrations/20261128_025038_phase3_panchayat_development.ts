@@ -9,11 +9,20 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   CREATE TYPE "public"."enum__development_projects_v_version_status" AS ENUM('draft', 'published');
   CREATE TYPE "public"."enum__development_projects_v_published_locale" AS ENUM('kn', 'en');
   CREATE TYPE "public"."enum_project_updates_visibility" AS ENUM('public', 'internal');
-  CREATE TYPE "public"."enum_documents_kind" AS ENUM('sanction', 'estimate', 'work_order', 'bill', 'progress_report', 'completion_report', 'other');
+  CREATE TYPE "public"."enum_documents_kind" AS ENUM('sanction', 'estimate', 'work_order', 'bill', 'progress_report', 'completion_report', 'meeting_notice', 'minutes', 'other');
   CREATE TYPE "public"."enum_documents_visibility" AS ENUM('internal', 'public');
   CREATE TYPE "public"."enum_fund_transactions_type" AS ENUM('allocation', 'receipt', 'expenditure', 'reversal');
   CREATE TYPE "public"."enum_fund_transactions_approval_status" AS ENUM('draft', 'submitted', 'approved', 'rejected');
   CREATE TYPE "public"."enum_fund_transactions_reversed_type" AS ENUM('allocation', 'receipt', 'expenditure');
+  CREATE TYPE "public"."enum_meetings_type" AS ENUM('gram_sabha', 'ward_sabha', 'panchayat_general', 'special');
+  CREATE TYPE "public"."enum_meetings_meeting_status" AS ENUM('scheduled', 'held', 'postponed', 'cancelled');
+  CREATE TYPE "public"."enum_meetings_minutes_status" AS ENUM('none', 'draft', 'approved');
+  CREATE TYPE "public"."enum_meetings_status" AS ENUM('draft', 'published');
+  CREATE TYPE "public"."enum__meetings_v_version_type" AS ENUM('gram_sabha', 'ward_sabha', 'panchayat_general', 'special');
+  CREATE TYPE "public"."enum__meetings_v_version_minutes_status" AS ENUM('none', 'draft', 'approved');
+  CREATE TYPE "public"."enum__meetings_v_version_status" AS ENUM('draft', 'published');
+  CREATE TYPE "public"."enum__meetings_v_published_locale" AS ENUM('kn', 'en');
+  CREATE TYPE "public"."enum_meeting_resolutions_decision" AS ENUM('passed', 'rejected', 'deferred');
   CREATE TYPE "public"."enum_funding_sources_type" AS ENUM('central', 'state', 'own', 'grant', 'other');
   CREATE TYPE "public"."enum_financial_years_status" AS ENUM('open', 'closed');
   ALTER TYPE "public"."enum_pages_blocks_category_map_groups" ADD VALUE 'development';
@@ -22,12 +31,22 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   ALTER TYPE "public"."enum_audit_log_action" ADD VALUE 'finance.approved';
   ALTER TYPE "public"."enum_audit_log_action" ADD VALUE 'finance.rejected';
   ALTER TYPE "public"."enum_audit_log_action" ADD VALUE 'finance.withdrawn';
+  ALTER TYPE "public"."enum_audit_log_action" ADD VALUE 'meeting.scheduled';
+  ALTER TYPE "public"."enum_audit_log_action" ADD VALUE 'meeting.notice_published';
+  ALTER TYPE "public"."enum_audit_log_action" ADD VALUE 'meeting.postponed';
+  ALTER TYPE "public"."enum_audit_log_action" ADD VALUE 'meeting.cancelled';
+  ALTER TYPE "public"."enum_audit_log_action" ADD VALUE 'meeting.held';
+  ALTER TYPE "public"."enum_audit_log_action" ADD VALUE 'meeting.minutes_approved';
+  ALTER TYPE "public"."enum_audit_log_action" ADD VALUE 'meeting.resolution_added';
   ALTER TYPE "public"."enum_audit_log_module" ADD VALUE 'development-projects';
   ALTER TYPE "public"."enum_audit_log_module" ADD VALUE 'finance';
+  ALTER TYPE "public"."enum_audit_log_module" ADD VALUE 'meetings';
   ALTER TYPE "public"."enum_users_permissions_module" ADD VALUE 'development-projects';
   ALTER TYPE "public"."enum_users_permissions_module" ADD VALUE 'finance';
+  ALTER TYPE "public"."enum_users_permissions_module" ADD VALUE 'meetings';
   ALTER TYPE "public"."enum_payload_query_presets_related_collection" ADD VALUE 'development-projects' BEFORE 'users';
   ALTER TYPE "public"."enum_payload_query_presets_related_collection" ADD VALUE 'fund-transactions' BEFORE 'users';
+  ALTER TYPE "public"."enum_payload_query_presets_related_collection" ADD VALUE 'meetings' BEFORE 'users';
   CREATE TABLE "development_projects" (
   	"id" serial PRIMARY KEY NOT NULL,
   	"category" "enum_development_projects_category",
@@ -161,6 +180,7 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   	"visibility" "enum_documents_visibility" DEFAULT 'internal' NOT NULL,
   	"project_id" integer,
   	"transaction_id" integer,
+  	"meeting_id" integer,
   	"uploaded_by_id" integer,
   	"updated_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
   	"created_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
@@ -213,6 +233,121 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   	"id" serial PRIMARY KEY NOT NULL,
   	"_locale" "_locales" NOT NULL,
   	"_parent_id" integer NOT NULL
+  );
+  
+  CREATE TABLE "meetings" (
+  	"id" serial PRIMARY KEY NOT NULL,
+  	"slug" varchar,
+  	"type" "enum_meetings_type" DEFAULT 'gram_sabha',
+  	"status" "enum_meetings_meeting_status" DEFAULT 'scheduled',
+  	"starts_at" timestamp(3) with time zone,
+  	"ward" varchar,
+  	"attendees_count" numeric,
+  	"quorum_required" numeric,
+  	"members_present" numeric,
+  	"members_total" numeric,
+  	"minutes_status" "enum_meetings_minutes_status" DEFAULT 'none',
+  	"minutes_approved_at" timestamp(3) with time zone,
+  	"minutes_approved_by_id" integer,
+  	"assigned_department_id" integer,
+  	"notice_published_at" timestamp(3) with time zone,
+  	"notice_key" varchar,
+  	"internal_notes" varchar,
+  	"updated_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
+  	"created_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
+  	"_status" "enum_meetings_status" DEFAULT 'draft'
+  );
+  
+  CREATE TABLE "meetings_locales" (
+  	"title" varchar,
+  	"venue" varchar,
+  	"agenda" jsonb,
+  	"status_note" varchar,
+  	"minutes" jsonb,
+  	"id" serial PRIMARY KEY NOT NULL,
+  	"_locale" "_locales" NOT NULL,
+  	"_parent_id" integer NOT NULL
+  );
+  
+  CREATE TABLE "meetings_rels" (
+  	"id" serial PRIMARY KEY NOT NULL,
+  	"order" integer,
+  	"parent_id" integer NOT NULL,
+  	"path" varchar NOT NULL,
+  	"users_id" integer
+  );
+  
+  CREATE TABLE "_meetings_v" (
+  	"id" serial PRIMARY KEY NOT NULL,
+  	"parent_id" integer,
+  	"version_slug" varchar,
+  	"version_type" "enum__meetings_v_version_type" DEFAULT 'gram_sabha',
+  	"version_status" "enum_meetings_meeting_status" DEFAULT 'scheduled',
+  	"version_starts_at" timestamp(3) with time zone,
+  	"version_ward" varchar,
+  	"version_attendees_count" numeric,
+  	"version_quorum_required" numeric,
+  	"version_members_present" numeric,
+  	"version_members_total" numeric,
+  	"version_minutes_status" "enum__meetings_v_version_minutes_status" DEFAULT 'none',
+  	"version_minutes_approved_at" timestamp(3) with time zone,
+  	"version_minutes_approved_by_id" integer,
+  	"version_assigned_department_id" integer,
+  	"version_notice_published_at" timestamp(3) with time zone,
+  	"version_notice_key" varchar,
+  	"version_internal_notes" varchar,
+  	"version_updated_at" timestamp(3) with time zone,
+  	"version_created_at" timestamp(3) with time zone,
+  	"version__status" "enum__meetings_v_version_status" DEFAULT 'draft',
+  	"created_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
+  	"updated_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
+  	"snapshot" boolean,
+  	"published_locale" "enum__meetings_v_published_locale",
+  	"latest" boolean
+  );
+  
+  CREATE TABLE "_meetings_v_locales" (
+  	"version_title" varchar,
+  	"version_venue" varchar,
+  	"version_agenda" jsonb,
+  	"version_status_note" varchar,
+  	"version_minutes" jsonb,
+  	"id" serial PRIMARY KEY NOT NULL,
+  	"_locale" "_locales" NOT NULL,
+  	"_parent_id" integer NOT NULL
+  );
+  
+  CREATE TABLE "_meetings_v_rels" (
+  	"id" serial PRIMARY KEY NOT NULL,
+  	"order" integer,
+  	"parent_id" integer NOT NULL,
+  	"path" varchar NOT NULL,
+  	"users_id" integer
+  );
+  
+  CREATE TABLE "meeting_resolutions" (
+  	"id" serial PRIMARY KEY NOT NULL,
+  	"meeting_id" integer NOT NULL,
+  	"number" varchar,
+  	"decision" "enum_meeting_resolutions_decision" DEFAULT 'passed' NOT NULL,
+  	"updated_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
+  	"created_at" timestamp(3) with time zone DEFAULT now() NOT NULL
+  );
+  
+  CREATE TABLE "meeting_resolutions_locales" (
+  	"title" varchar NOT NULL,
+  	"text" varchar,
+  	"id" serial PRIMARY KEY NOT NULL,
+  	"_locale" "_locales" NOT NULL,
+  	"_parent_id" integer NOT NULL
+  );
+  
+  CREATE TABLE "meeting_resolutions_rels" (
+  	"id" serial PRIMARY KEY NOT NULL,
+  	"order" integer,
+  	"parent_id" integer NOT NULL,
+  	"path" varchar NOT NULL,
+  	"development_projects_id" integer
   );
   
   CREATE TABLE "funding_sources" (
@@ -348,10 +483,76 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   	"_parent_id" integer NOT NULL
   );
   
+  CREATE TABLE "meeting_texts" (
+  	"id" serial PRIMARY KEY NOT NULL,
+  	"updated_at" timestamp(3) with time zone,
+  	"created_at" timestamp(3) with time zone
+  );
+  
+  CREATE TABLE "meeting_texts_locales" (
+  	"list_heading" varchar,
+  	"list_intro" varchar,
+  	"list_upcoming_heading" varchar,
+  	"list_past_heading" varchar,
+  	"list_no_upcoming" varchar,
+  	"list_no_past" varchar,
+  	"list_filter_type" varchar,
+  	"list_filter_all" varchar,
+  	"list_show_button" varchar,
+  	"list_pages_label" varchar,
+  	"list_previous" varchar,
+  	"list_next" varchar,
+  	"list_page_of" varchar,
+  	"detail_when_label" varchar,
+  	"detail_venue_label" varchar,
+  	"detail_type_label" varchar,
+  	"detail_ward_label" varchar,
+  	"detail_status_label" varchar,
+  	"detail_status_note_label" varchar,
+  	"detail_agenda_heading" varchar,
+  	"detail_attendance_heading" varchar,
+  	"detail_attendees_label" varchar,
+  	"detail_quorum_label" varchar,
+  	"detail_quorum_met" varchar,
+  	"detail_quorum_not_met" varchar,
+  	"detail_members_label" varchar,
+  	"detail_minutes_heading" varchar,
+  	"detail_minutes_pending" varchar,
+  	"detail_resolutions_heading" varchar,
+  	"detail_no_resolutions" varchar,
+  	"detail_decision_label" varchar,
+  	"detail_related_projects_label" varchar,
+  	"detail_documents_heading" varchar,
+  	"detail_download" varchar,
+  	"detail_back_to_list" varchar,
+  	"detail_notice_published_label" varchar,
+  	"types_gram_sabha" varchar,
+  	"types_ward_sabha" varchar,
+  	"types_panchayat_general" varchar,
+  	"types_special" varchar,
+  	"statuses_scheduled" varchar,
+  	"statuses_held" varchar,
+  	"statuses_postponed" varchar,
+  	"statuses_cancelled" varchar,
+  	"decisions_passed" varchar,
+  	"decisions_rejected" varchar,
+  	"decisions_deferred" varchar,
+  	"notices_scheduled" varchar,
+  	"notices_postponed" varchar,
+  	"notices_cancelled" varchar,
+  	"notices_message" varchar,
+  	"project_page_resolutions_heading" varchar,
+  	"id" serial PRIMARY KEY NOT NULL,
+  	"_locale" "_locales" NOT NULL,
+  	"_parent_id" integer NOT NULL
+  );
+  
   ALTER TABLE "payload_locked_documents_rels" ADD COLUMN "development_projects_id" integer;
   ALTER TABLE "payload_locked_documents_rels" ADD COLUMN "project_updates_id" integer;
   ALTER TABLE "payload_locked_documents_rels" ADD COLUMN "documents_id" integer;
   ALTER TABLE "payload_locked_documents_rels" ADD COLUMN "fund_transactions_id" integer;
+  ALTER TABLE "payload_locked_documents_rels" ADD COLUMN "meetings_id" integer;
+  ALTER TABLE "payload_locked_documents_rels" ADD COLUMN "meeting_resolutions_id" integer;
   ALTER TABLE "payload_locked_documents_rels" ADD COLUMN "funding_sources_id" integer;
   ALTER TABLE "payload_locked_documents_rels" ADD COLUMN "financial_years_id" integer;
   ALTER TABLE "development_projects" ADD CONSTRAINT "development_projects_financial_year_id_financial_years_id_fk" FOREIGN KEY ("financial_year_id") REFERENCES "public"."financial_years"("id") ON DELETE set null ON UPDATE no action;
@@ -380,6 +581,7 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   ALTER TABLE "project_updates_rels" ADD CONSTRAINT "project_updates_rels_media_fk" FOREIGN KEY ("media_id") REFERENCES "public"."media"("id") ON DELETE cascade ON UPDATE no action;
   ALTER TABLE "documents" ADD CONSTRAINT "documents_project_id_development_projects_id_fk" FOREIGN KEY ("project_id") REFERENCES "public"."development_projects"("id") ON DELETE set null ON UPDATE no action;
   ALTER TABLE "documents" ADD CONSTRAINT "documents_transaction_id_fund_transactions_id_fk" FOREIGN KEY ("transaction_id") REFERENCES "public"."fund_transactions"("id") ON DELETE set null ON UPDATE no action;
+  ALTER TABLE "documents" ADD CONSTRAINT "documents_meeting_id_meetings_id_fk" FOREIGN KEY ("meeting_id") REFERENCES "public"."meetings"("id") ON DELETE set null ON UPDATE no action;
   ALTER TABLE "documents" ADD CONSTRAINT "documents_uploaded_by_id_users_id_fk" FOREIGN KEY ("uploaded_by_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
   ALTER TABLE "documents_locales" ADD CONSTRAINT "documents_locales_parent_id_fk" FOREIGN KEY ("_parent_id") REFERENCES "public"."documents"("id") ON DELETE cascade ON UPDATE no action;
   ALTER TABLE "fund_transactions" ADD CONSTRAINT "fund_transactions_funding_source_id_funding_sources_id_fk" FOREIGN KEY ("funding_source_id") REFERENCES "public"."funding_sources"("id") ON DELETE set null ON UPDATE no action;
@@ -390,8 +592,24 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   ALTER TABLE "fund_transactions" ADD CONSTRAINT "fund_transactions_submitted_by_id_users_id_fk" FOREIGN KEY ("submitted_by_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
   ALTER TABLE "fund_transactions" ADD CONSTRAINT "fund_transactions_decided_by_id_users_id_fk" FOREIGN KEY ("decided_by_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
   ALTER TABLE "fund_transactions_locales" ADD CONSTRAINT "fund_transactions_locales_parent_id_fk" FOREIGN KEY ("_parent_id") REFERENCES "public"."fund_transactions"("id") ON DELETE cascade ON UPDATE no action;
+  ALTER TABLE "meetings" ADD CONSTRAINT "meetings_minutes_approved_by_id_users_id_fk" FOREIGN KEY ("minutes_approved_by_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
+  ALTER TABLE "meetings" ADD CONSTRAINT "meetings_assigned_department_id_departments_id_fk" FOREIGN KEY ("assigned_department_id") REFERENCES "public"."departments"("id") ON DELETE set null ON UPDATE no action;
+  ALTER TABLE "meetings_locales" ADD CONSTRAINT "meetings_locales_parent_id_fk" FOREIGN KEY ("_parent_id") REFERENCES "public"."meetings"("id") ON DELETE cascade ON UPDATE no action;
+  ALTER TABLE "meetings_rels" ADD CONSTRAINT "meetings_rels_parent_fk" FOREIGN KEY ("parent_id") REFERENCES "public"."meetings"("id") ON DELETE cascade ON UPDATE no action;
+  ALTER TABLE "meetings_rels" ADD CONSTRAINT "meetings_rels_users_fk" FOREIGN KEY ("users_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
+  ALTER TABLE "_meetings_v" ADD CONSTRAINT "_meetings_v_parent_id_meetings_id_fk" FOREIGN KEY ("parent_id") REFERENCES "public"."meetings"("id") ON DELETE set null ON UPDATE no action;
+  ALTER TABLE "_meetings_v" ADD CONSTRAINT "_meetings_v_version_minutes_approved_by_id_users_id_fk" FOREIGN KEY ("version_minutes_approved_by_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
+  ALTER TABLE "_meetings_v" ADD CONSTRAINT "_meetings_v_version_assigned_department_id_departments_id_fk" FOREIGN KEY ("version_assigned_department_id") REFERENCES "public"."departments"("id") ON DELETE set null ON UPDATE no action;
+  ALTER TABLE "_meetings_v_locales" ADD CONSTRAINT "_meetings_v_locales_parent_id_fk" FOREIGN KEY ("_parent_id") REFERENCES "public"."_meetings_v"("id") ON DELETE cascade ON UPDATE no action;
+  ALTER TABLE "_meetings_v_rels" ADD CONSTRAINT "_meetings_v_rels_parent_fk" FOREIGN KEY ("parent_id") REFERENCES "public"."_meetings_v"("id") ON DELETE cascade ON UPDATE no action;
+  ALTER TABLE "_meetings_v_rels" ADD CONSTRAINT "_meetings_v_rels_users_fk" FOREIGN KEY ("users_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
+  ALTER TABLE "meeting_resolutions" ADD CONSTRAINT "meeting_resolutions_meeting_id_meetings_id_fk" FOREIGN KEY ("meeting_id") REFERENCES "public"."meetings"("id") ON DELETE set null ON UPDATE no action;
+  ALTER TABLE "meeting_resolutions_locales" ADD CONSTRAINT "meeting_resolutions_locales_parent_id_fk" FOREIGN KEY ("_parent_id") REFERENCES "public"."meeting_resolutions"("id") ON DELETE cascade ON UPDATE no action;
+  ALTER TABLE "meeting_resolutions_rels" ADD CONSTRAINT "meeting_resolutions_rels_parent_fk" FOREIGN KEY ("parent_id") REFERENCES "public"."meeting_resolutions"("id") ON DELETE cascade ON UPDATE no action;
+  ALTER TABLE "meeting_resolutions_rels" ADD CONSTRAINT "meeting_resolutions_rels_development_projects_fk" FOREIGN KEY ("development_projects_id") REFERENCES "public"."development_projects"("id") ON DELETE cascade ON UPDATE no action;
   ALTER TABLE "funding_sources_locales" ADD CONSTRAINT "funding_sources_locales_parent_id_fk" FOREIGN KEY ("_parent_id") REFERENCES "public"."funding_sources"("id") ON DELETE cascade ON UPDATE no action;
   ALTER TABLE "development_texts_locales" ADD CONSTRAINT "development_texts_locales_parent_id_fk" FOREIGN KEY ("_parent_id") REFERENCES "public"."development_texts"("id") ON DELETE cascade ON UPDATE no action;
+  ALTER TABLE "meeting_texts_locales" ADD CONSTRAINT "meeting_texts_locales_parent_id_fk" FOREIGN KEY ("_parent_id") REFERENCES "public"."meeting_texts"("id") ON DELETE cascade ON UPDATE no action;
   CREATE INDEX "development_projects_status_idx" ON "development_projects" USING btree ("status");
   CREATE INDEX "development_projects_financial_year_idx" ON "development_projects" USING btree ("financial_year_id");
   CREATE INDEX "development_projects_assigned_department_idx" ON "development_projects" USING btree ("assigned_department_id");
@@ -443,6 +661,7 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   CREATE INDEX "project_updates_rels_media_id_idx" ON "project_updates_rels" USING btree ("media_id");
   CREATE INDEX "documents_project_idx" ON "documents" USING btree ("project_id");
   CREATE INDEX "documents_transaction_idx" ON "documents" USING btree ("transaction_id");
+  CREATE INDEX "documents_meeting_idx" ON "documents" USING btree ("meeting_id");
   CREATE INDEX "documents_uploaded_by_idx" ON "documents" USING btree ("uploaded_by_id");
   CREATE INDEX "documents_updated_at_idx" ON "documents" USING btree ("updated_at");
   CREATE INDEX "documents_created_at_idx" ON "documents" USING btree ("created_at");
@@ -463,6 +682,49 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   CREATE INDEX "fund_transactions_created_at_idx" ON "fund_transactions" USING btree ("created_at");
   CREATE UNIQUE INDEX "fund_transactions_locales_locale_parent_id_unique" ON "fund_transactions_locales" USING btree ("_locale","_parent_id");
   CREATE INDEX "fund_transactions_locales_parent_id_idx" ON "fund_transactions_locales" USING btree ("_parent_id");
+  CREATE UNIQUE INDEX "meetings_slug_idx" ON "meetings" USING btree ("slug");
+  CREATE INDEX "meetings_status_idx" ON "meetings" USING btree ("status");
+  CREATE INDEX "meetings_starts_at_idx" ON "meetings" USING btree ("starts_at");
+  CREATE INDEX "meetings_minutes_approved_by_idx" ON "meetings" USING btree ("minutes_approved_by_id");
+  CREATE INDEX "meetings_assigned_department_idx" ON "meetings" USING btree ("assigned_department_id");
+  CREATE INDEX "meetings_updated_at_idx" ON "meetings" USING btree ("updated_at");
+  CREATE INDEX "meetings_created_at_idx" ON "meetings" USING btree ("created_at");
+  CREATE INDEX "meetings__status_idx" ON "meetings" USING btree ("_status");
+  CREATE UNIQUE INDEX "meetings_locales_locale_parent_id_unique" ON "meetings_locales" USING btree ("_locale","_parent_id");
+  CREATE INDEX "meetings_locales_parent_id_idx" ON "meetings_locales" USING btree ("_parent_id");
+  CREATE INDEX "meetings_rels_order_idx" ON "meetings_rels" USING btree ("order");
+  CREATE INDEX "meetings_rels_parent_idx" ON "meetings_rels" USING btree ("parent_id");
+  CREATE INDEX "meetings_rels_path_idx" ON "meetings_rels" USING btree ("path");
+  CREATE INDEX "meetings_rels_users_id_idx" ON "meetings_rels" USING btree ("users_id");
+  CREATE INDEX "_meetings_v_parent_idx" ON "_meetings_v" USING btree ("parent_id");
+  CREATE INDEX "_meetings_v_version_version_slug_idx" ON "_meetings_v" USING btree ("version_slug");
+  CREATE INDEX "_meetings_v_version_version_status_idx" ON "_meetings_v" USING btree ("version_status");
+  CREATE INDEX "_meetings_v_version_version_starts_at_idx" ON "_meetings_v" USING btree ("version_starts_at");
+  CREATE INDEX "_meetings_v_version_version_minutes_approved_by_idx" ON "_meetings_v" USING btree ("version_minutes_approved_by_id");
+  CREATE INDEX "_meetings_v_version_version_assigned_department_idx" ON "_meetings_v" USING btree ("version_assigned_department_id");
+  CREATE INDEX "_meetings_v_version_version_updated_at_idx" ON "_meetings_v" USING btree ("version_updated_at");
+  CREATE INDEX "_meetings_v_version_version_created_at_idx" ON "_meetings_v" USING btree ("version_created_at");
+  CREATE INDEX "_meetings_v_version_version__status_idx" ON "_meetings_v" USING btree ("version__status");
+  CREATE INDEX "_meetings_v_created_at_idx" ON "_meetings_v" USING btree ("created_at");
+  CREATE INDEX "_meetings_v_updated_at_idx" ON "_meetings_v" USING btree ("updated_at");
+  CREATE INDEX "_meetings_v_snapshot_idx" ON "_meetings_v" USING btree ("snapshot");
+  CREATE INDEX "_meetings_v_published_locale_idx" ON "_meetings_v" USING btree ("published_locale");
+  CREATE INDEX "_meetings_v_latest_idx" ON "_meetings_v" USING btree ("latest");
+  CREATE UNIQUE INDEX "_meetings_v_locales_locale_parent_id_unique" ON "_meetings_v_locales" USING btree ("_locale","_parent_id");
+  CREATE INDEX "_meetings_v_locales_parent_id_idx" ON "_meetings_v_locales" USING btree ("_parent_id");
+  CREATE INDEX "_meetings_v_rels_order_idx" ON "_meetings_v_rels" USING btree ("order");
+  CREATE INDEX "_meetings_v_rels_parent_idx" ON "_meetings_v_rels" USING btree ("parent_id");
+  CREATE INDEX "_meetings_v_rels_path_idx" ON "_meetings_v_rels" USING btree ("path");
+  CREATE INDEX "_meetings_v_rels_users_id_idx" ON "_meetings_v_rels" USING btree ("users_id");
+  CREATE INDEX "meeting_resolutions_meeting_idx" ON "meeting_resolutions" USING btree ("meeting_id");
+  CREATE INDEX "meeting_resolutions_updated_at_idx" ON "meeting_resolutions" USING btree ("updated_at");
+  CREATE INDEX "meeting_resolutions_created_at_idx" ON "meeting_resolutions" USING btree ("created_at");
+  CREATE UNIQUE INDEX "meeting_resolutions_locales_locale_parent_id_unique" ON "meeting_resolutions_locales" USING btree ("_locale","_parent_id");
+  CREATE INDEX "meeting_resolutions_locales_parent_id_idx" ON "meeting_resolutions_locales" USING btree ("_parent_id");
+  CREATE INDEX "meeting_resolutions_rels_order_idx" ON "meeting_resolutions_rels" USING btree ("order");
+  CREATE INDEX "meeting_resolutions_rels_parent_idx" ON "meeting_resolutions_rels" USING btree ("parent_id");
+  CREATE INDEX "meeting_resolutions_rels_path_idx" ON "meeting_resolutions_rels" USING btree ("path");
+  CREATE INDEX "meeting_resolutions_rels_development_projects_id_idx" ON "meeting_resolutions_rels" USING btree ("development_projects_id");
   CREATE INDEX "funding_sources_updated_at_idx" ON "funding_sources" USING btree ("updated_at");
   CREATE INDEX "funding_sources_created_at_idx" ON "funding_sources" USING btree ("created_at");
   CREATE UNIQUE INDEX "funding_sources_locales_locale_parent_id_unique" ON "funding_sources_locales" USING btree ("_locale","_parent_id");
@@ -472,23 +734,29 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   CREATE INDEX "financial_years_created_at_idx" ON "financial_years" USING btree ("created_at");
   CREATE UNIQUE INDEX "development_texts_locales_locale_parent_id_unique" ON "development_texts_locales" USING btree ("_locale","_parent_id");
   CREATE INDEX "development_texts_locales_parent_id_idx" ON "development_texts_locales" USING btree ("_parent_id");
+  CREATE UNIQUE INDEX "meeting_texts_locales_locale_parent_id_unique" ON "meeting_texts_locales" USING btree ("_locale","_parent_id");
+  CREATE INDEX "meeting_texts_locales_parent_id_idx" ON "meeting_texts_locales" USING btree ("_parent_id");
   ALTER TABLE "payload_locked_documents_rels" ADD CONSTRAINT "payload_locked_documents_rels_development_projects_fk" FOREIGN KEY ("development_projects_id") REFERENCES "public"."development_projects"("id") ON DELETE cascade ON UPDATE no action;
   ALTER TABLE "payload_locked_documents_rels" ADD CONSTRAINT "payload_locked_documents_rels_project_updates_fk" FOREIGN KEY ("project_updates_id") REFERENCES "public"."project_updates"("id") ON DELETE cascade ON UPDATE no action;
   ALTER TABLE "payload_locked_documents_rels" ADD CONSTRAINT "payload_locked_documents_rels_documents_fk" FOREIGN KEY ("documents_id") REFERENCES "public"."documents"("id") ON DELETE cascade ON UPDATE no action;
   ALTER TABLE "payload_locked_documents_rels" ADD CONSTRAINT "payload_locked_documents_rels_fund_transactions_fk" FOREIGN KEY ("fund_transactions_id") REFERENCES "public"."fund_transactions"("id") ON DELETE cascade ON UPDATE no action;
+  ALTER TABLE "payload_locked_documents_rels" ADD CONSTRAINT "payload_locked_documents_rels_meetings_fk" FOREIGN KEY ("meetings_id") REFERENCES "public"."meetings"("id") ON DELETE cascade ON UPDATE no action;
+  ALTER TABLE "payload_locked_documents_rels" ADD CONSTRAINT "payload_locked_documents_rels_meeting_resolutions_fk" FOREIGN KEY ("meeting_resolutions_id") REFERENCES "public"."meeting_resolutions"("id") ON DELETE cascade ON UPDATE no action;
   ALTER TABLE "payload_locked_documents_rels" ADD CONSTRAINT "payload_locked_documents_rels_funding_sources_fk" FOREIGN KEY ("funding_sources_id") REFERENCES "public"."funding_sources"("id") ON DELETE cascade ON UPDATE no action;
   ALTER TABLE "payload_locked_documents_rels" ADD CONSTRAINT "payload_locked_documents_rels_financial_years_fk" FOREIGN KEY ("financial_years_id") REFERENCES "public"."financial_years"("id") ON DELETE cascade ON UPDATE no action;
   CREATE INDEX "payload_locked_documents_rels_development_projects_id_idx" ON "payload_locked_documents_rels" USING btree ("development_projects_id");
   CREATE INDEX "payload_locked_documents_rels_project_updates_id_idx" ON "payload_locked_documents_rels" USING btree ("project_updates_id");
   CREATE INDEX "payload_locked_documents_rels_documents_id_idx" ON "payload_locked_documents_rels" USING btree ("documents_id");
   CREATE INDEX "payload_locked_documents_rels_fund_transactions_id_idx" ON "payload_locked_documents_rels" USING btree ("fund_transactions_id");
+  CREATE INDEX "payload_locked_documents_rels_meetings_id_idx" ON "payload_locked_documents_rels" USING btree ("meetings_id");
+  CREATE INDEX "payload_locked_documents_rels_meeting_resolutions_id_idx" ON "payload_locked_documents_rels" USING btree ("meeting_resolutions_id");
   CREATE INDEX "payload_locked_documents_rels_funding_sources_id_idx" ON "payload_locked_documents_rels" USING btree ("funding_sources_id");
   CREATE INDEX "payload_locked_documents_rels_financial_years_id_idx" ON "payload_locked_documents_rels" USING btree ("financial_years_id");`)
 }
 
 /**
  * Rollback: only for a database with no Phase 3 data yet (it drops the Phase 3 tables). Once
- * projects, financial entries or documents exist, recover from the Neon backup branch instead.
+ * projects, financial entries, meetings or documents exist, recover from the Neon backup branch instead.
  */
 export async function down({ db, payload, req }: MigrateDownArgs): Promise<void> {
   await db.execute(sql`
@@ -505,11 +773,22 @@ export async function down({ db, payload, req }: MigrateDownArgs): Promise<void>
   ALTER TABLE "documents_locales" DISABLE ROW LEVEL SECURITY;
   ALTER TABLE "fund_transactions" DISABLE ROW LEVEL SECURITY;
   ALTER TABLE "fund_transactions_locales" DISABLE ROW LEVEL SECURITY;
+  ALTER TABLE "meetings" DISABLE ROW LEVEL SECURITY;
+  ALTER TABLE "meetings_locales" DISABLE ROW LEVEL SECURITY;
+  ALTER TABLE "meetings_rels" DISABLE ROW LEVEL SECURITY;
+  ALTER TABLE "_meetings_v" DISABLE ROW LEVEL SECURITY;
+  ALTER TABLE "_meetings_v_locales" DISABLE ROW LEVEL SECURITY;
+  ALTER TABLE "_meetings_v_rels" DISABLE ROW LEVEL SECURITY;
+  ALTER TABLE "meeting_resolutions" DISABLE ROW LEVEL SECURITY;
+  ALTER TABLE "meeting_resolutions_locales" DISABLE ROW LEVEL SECURITY;
+  ALTER TABLE "meeting_resolutions_rels" DISABLE ROW LEVEL SECURITY;
   ALTER TABLE "funding_sources" DISABLE ROW LEVEL SECURITY;
   ALTER TABLE "funding_sources_locales" DISABLE ROW LEVEL SECURITY;
   ALTER TABLE "financial_years" DISABLE ROW LEVEL SECURITY;
   ALTER TABLE "development_texts" DISABLE ROW LEVEL SECURITY;
   ALTER TABLE "development_texts_locales" DISABLE ROW LEVEL SECURITY;
+  ALTER TABLE "meeting_texts" DISABLE ROW LEVEL SECURITY;
+  ALTER TABLE "meeting_texts_locales" DISABLE ROW LEVEL SECURITY;
   DROP TABLE "development_projects" CASCADE;
   DROP TABLE "development_projects_locales" CASCADE;
   DROP TABLE "development_projects_rels" CASCADE;
@@ -523,11 +802,22 @@ export async function down({ db, payload, req }: MigrateDownArgs): Promise<void>
   DROP TABLE "documents_locales" CASCADE;
   DROP TABLE "fund_transactions" CASCADE;
   DROP TABLE "fund_transactions_locales" CASCADE;
+  DROP TABLE "meetings" CASCADE;
+  DROP TABLE "meetings_locales" CASCADE;
+  DROP TABLE "meetings_rels" CASCADE;
+  DROP TABLE "_meetings_v" CASCADE;
+  DROP TABLE "_meetings_v_locales" CASCADE;
+  DROP TABLE "_meetings_v_rels" CASCADE;
+  DROP TABLE "meeting_resolutions" CASCADE;
+  DROP TABLE "meeting_resolutions_locales" CASCADE;
+  DROP TABLE "meeting_resolutions_rels" CASCADE;
   DROP TABLE "funding_sources" CASCADE;
   DROP TABLE "funding_sources_locales" CASCADE;
   DROP TABLE "financial_years" CASCADE;
   DROP TABLE "development_texts" CASCADE;
   DROP TABLE "development_texts_locales" CASCADE;
+  DROP TABLE "meeting_texts" CASCADE;
+  DROP TABLE "meeting_texts_locales" CASCADE;
   ALTER TABLE "payload_locked_documents_rels" DROP CONSTRAINT IF EXISTS "payload_locked_documents_rels_development_projects_fk";
   
   ALTER TABLE "payload_locked_documents_rels" DROP CONSTRAINT IF EXISTS "payload_locked_documents_rels_project_updates_fk";
@@ -535,6 +825,10 @@ export async function down({ db, payload, req }: MigrateDownArgs): Promise<void>
   ALTER TABLE "payload_locked_documents_rels" DROP CONSTRAINT IF EXISTS "payload_locked_documents_rels_documents_fk";
   
   ALTER TABLE "payload_locked_documents_rels" DROP CONSTRAINT IF EXISTS "payload_locked_documents_rels_fund_transactions_fk";
+  
+  ALTER TABLE "payload_locked_documents_rels" DROP CONSTRAINT IF EXISTS "payload_locked_documents_rels_meetings_fk";
+  
+  ALTER TABLE "payload_locked_documents_rels" DROP CONSTRAINT IF EXISTS "payload_locked_documents_rels_meeting_resolutions_fk";
   
   ALTER TABLE "payload_locked_documents_rels" DROP CONSTRAINT IF EXISTS "payload_locked_documents_rels_funding_sources_fk";
   
@@ -568,12 +862,16 @@ export async function down({ db, payload, req }: MigrateDownArgs): Promise<void>
   DROP INDEX "payload_locked_documents_rels_project_updates_id_idx";
   DROP INDEX "payload_locked_documents_rels_documents_id_idx";
   DROP INDEX "payload_locked_documents_rels_fund_transactions_id_idx";
+  DROP INDEX "payload_locked_documents_rels_meetings_id_idx";
+  DROP INDEX "payload_locked_documents_rels_meeting_resolutions_id_idx";
   DROP INDEX "payload_locked_documents_rels_funding_sources_id_idx";
   DROP INDEX "payload_locked_documents_rels_financial_years_id_idx";
   ALTER TABLE "payload_locked_documents_rels" DROP COLUMN "development_projects_id";
   ALTER TABLE "payload_locked_documents_rels" DROP COLUMN "project_updates_id";
   ALTER TABLE "payload_locked_documents_rels" DROP COLUMN "documents_id";
   ALTER TABLE "payload_locked_documents_rels" DROP COLUMN "fund_transactions_id";
+  ALTER TABLE "payload_locked_documents_rels" DROP COLUMN "meetings_id";
+  ALTER TABLE "payload_locked_documents_rels" DROP COLUMN "meeting_resolutions_id";
   ALTER TABLE "payload_locked_documents_rels" DROP COLUMN "funding_sources_id";
   ALTER TABLE "payload_locked_documents_rels" DROP COLUMN "financial_years_id";
   DROP TYPE "public"."enum_development_projects_category";
@@ -588,6 +886,15 @@ export async function down({ db, payload, req }: MigrateDownArgs): Promise<void>
   DROP TYPE "public"."enum_fund_transactions_type";
   DROP TYPE "public"."enum_fund_transactions_approval_status";
   DROP TYPE "public"."enum_fund_transactions_reversed_type";
+  DROP TYPE "public"."enum_meetings_type";
+  DROP TYPE "public"."enum_meetings_meeting_status";
+  DROP TYPE "public"."enum_meetings_minutes_status";
+  DROP TYPE "public"."enum_meetings_status";
+  DROP TYPE "public"."enum__meetings_v_version_type";
+  DROP TYPE "public"."enum__meetings_v_version_minutes_status";
+  DROP TYPE "public"."enum__meetings_v_version_status";
+  DROP TYPE "public"."enum__meetings_v_published_locale";
+  DROP TYPE "public"."enum_meeting_resolutions_decision";
   DROP TYPE "public"."enum_funding_sources_type";
   DROP TYPE "public"."enum_financial_years_status";`)
 }

@@ -9,7 +9,7 @@ import * as migration_20261114_163328_places_and_news from './20261114_163328_pl
 import * as migration_20261117_162041_roles_and_permissions from './20261117_162041_roles_and_permissions';
 import * as migration_20261122_053719_resident_services from './20261122_053719_resident_services';
 import * as migration_20261122_091737_religious_places_and_password_labels from './20261122_091737_religious_places_and_password_labels';
-import * as migration_20261127_150718_phase3_panchayat_development from './20261127_150718_phase3_panchayat_development';
+import * as migration_20261128_025038_phase3_panchayat_development from './20261128_025038_phase3_panchayat_development';
 
 export const migrations = [
   {
@@ -68,8 +68,8 @@ export const migrations = [
     name: '20261122_091737_religious_places_and_password_labels',
   },
   {
-    up: migration_20261127_150718_phase3_panchayat_development.up,
-    down: migration_20261127_150718_phase3_panchayat_development.down,
-    name: '20261127_150718_phase3_panchayat_development'
+    up: migration_20261128_025038_phase3_panchayat_development.up,
+    down: migration_20261128_025038_phase3_panchayat_development.down,
+    name: '20261128_025038_phase3_panchayat_development'
   },
 ];

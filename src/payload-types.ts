@@ -83,6 +83,8 @@ export interface Config {
     'project-updates': ProjectUpdate;
     documents: Document;
     'fund-transactions': FundTransaction;
+    meetings: Meeting;
+    'meeting-resolutions': MeetingResolution;
     'funding-sources': FundingSource;
     'financial-years': FinancialYear;
     'news-sources': NewsSource;
@@ -115,6 +117,10 @@ export interface Config {
     'fund-transactions': {
       documents: 'documents';
     };
+    meetings: {
+      resolutions: 'meeting-resolutions';
+      documents: 'documents';
+    };
     users: {
       activity: 'audit-log';
       articles: 'news';
@@ -139,6 +145,8 @@ export interface Config {
     'project-updates': ProjectUpdatesSelect<false> | ProjectUpdatesSelect<true>;
     documents: DocumentsSelect<false> | DocumentsSelect<true>;
     'fund-transactions': FundTransactionsSelect<false> | FundTransactionsSelect<true>;
+    meetings: MeetingsSelect<false> | MeetingsSelect<true>;
+    'meeting-resolutions': MeetingResolutionsSelect<false> | MeetingResolutionsSelect<true>;
     'funding-sources': FundingSourcesSelect<false> | FundingSourcesSelect<true>;
     'financial-years': FinancialYearsSelect<false> | FinancialYearsSelect<true>;
     'news-sources': NewsSourcesSelect<false> | NewsSourcesSelect<true>;
@@ -173,6 +181,7 @@ export interface Config {
     'resident-complaints-texts': ResidentComplaintsText;
     'resident-history-texts': ResidentHistoryText;
     'development-texts': DevelopmentText;
+    'meeting-texts': MeetingText;
   };
   globalsSelect: {
     'site-settings': SiteSettingsSelect<false> | SiteSettingsSelect<true>;
@@ -186,6 +195,7 @@ export interface Config {
     'resident-complaints-texts': ResidentComplaintsTextsSelect<false> | ResidentComplaintsTextsSelect<true>;
     'resident-history-texts': ResidentHistoryTextsSelect<false> | ResidentHistoryTextsSelect<true>;
     'development-texts': DevelopmentTextsSelect<false> | DevelopmentTextsSelect<true>;
+    'meeting-texts': MeetingTextsSelect<false> | MeetingTextsSelect<true>;
   };
   locale: 'kn' | 'en';
   widgets: {
@@ -579,7 +589,8 @@ export interface User {
           | 'project-suggestions'
           | 'complaints'
           | 'development-projects'
-          | 'finance';
+          | 'finance'
+          | 'meetings';
         scope: 'all' | 'assigned' | 'department';
         view?: boolean | null;
         create?: boolean | null;
@@ -865,7 +876,14 @@ export interface AuditLog {
     | 'finance.submitted'
     | 'finance.approved'
     | 'finance.rejected'
-    | 'finance.withdrawn';
+    | 'finance.withdrawn'
+    | 'meeting.scheduled'
+    | 'meeting.notice_published'
+    | 'meeting.postponed'
+    | 'meeting.cancelled'
+    | 'meeting.held'
+    | 'meeting.minutes_approved'
+    | 'meeting.resolution_added';
   module?:
     | (
         | 'news'
@@ -884,6 +902,7 @@ export interface AuditLog {
         | 'suggestions'
         | 'development-projects'
         | 'finance'
+        | 'meetings'
       )
     | null;
   actorType: 'user' | 'resident' | 'system';
@@ -2804,7 +2823,7 @@ export interface ProjectUpdate {
   createdAt: string;
 }
 /**
- * Private files for development projects and financial entries. Public ones are shown only once their project is published or their entry approved.
+ * Private files for development projects, financial entries and meetings. Public ones are shown only once their project / meeting is published or their entry approved.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "documents".
@@ -2812,7 +2831,16 @@ export interface ProjectUpdate {
 export interface Document {
   id: number;
   title: string;
-  kind: 'sanction' | 'estimate' | 'work_order' | 'bill' | 'progress_report' | 'completion_report' | 'other';
+  kind:
+    | 'sanction'
+    | 'estimate'
+    | 'work_order'
+    | 'bill'
+    | 'progress_report'
+    | 'completion_report'
+    | 'meeting_notice'
+    | 'minutes'
+    | 'other';
   visibility: 'internal' | 'public';
   /**
    * A project this document belongs to (public only once the project is published)…
@@ -2822,6 +2850,10 @@ export interface Document {
    * …or a financial entry (public only once it is approved).
    */
   transaction?: (number | null) | FundTransaction;
+  /**
+   * …or a meeting (public once the meeting is published; minutes only once approved).
+   */
+  meeting?: (number | null) | Meeting;
   uploadedBy?: (number | null) | User;
   updatedAt: string;
   createdAt: string;
@@ -2898,6 +2930,132 @@ export interface FundTransaction {
   decidedAt?: string | null;
   reversedType?: ('allocation' | 'receipt' | 'expenditure') | null;
   voucherKey?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Gram Sabha, Ward Sabha and Panchayat meetings. Publishing the notice tells residents; minutes are public only once approved.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "meetings".
+ */
+export interface Meeting {
+  id: number;
+  /**
+   * e.g. "Gram Sabha — December 2026"
+   */
+  title: string;
+  /**
+   * Used in the page address. Leave empty to generate it from the title (English, or the Kannada spelled in Latin letters).
+   */
+  slug: string;
+  type: 'gram_sabha' | 'ward_sabha' | 'panchayat_general' | 'special';
+  /**
+   * Scheduled → Held, Postponed (then rescheduled) or Cancelled.
+   */
+  status: 'scheduled' | 'held' | 'postponed' | 'cancelled';
+  startsAt: string;
+  /**
+   * For a Ward Sabha.
+   */
+  ward?: string | null;
+  venue: string;
+  /**
+   * Needed before the notice is published.
+   */
+  agenda?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  /**
+   * Shown publicly and sent to residents. Required when postponing or cancelling.
+   */
+  statusNote?: string | null;
+  attendeesCount?: number | null;
+  quorumRequired?: number | null;
+  membersPresent?: number | null;
+  membersTotal?: number | null;
+  /**
+   * Worked out from the numbers above.
+   */
+  quorumMet?: boolean | null;
+  minutes?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  /**
+   * Approving needs Meetings → Publish. Only approved minutes (and the resolutions) are public.
+   */
+  minutesStatus: 'none' | 'draft' | 'approved';
+  minutesApprovedAt?: string | null;
+  minutesApprovedBy?: (number | null) | User;
+  resolutions?: {
+    docs?: (number | MeetingResolution)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  documents?: {
+    docs?: (number | Document)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  /**
+   * Staff with "My department's records" see the meetings of their department.
+   */
+  assignedDepartment?: (number | null) | Department;
+  noticePublishedAt?: string | null;
+  noticeKey?: string | null;
+  internalNotes?: string | null;
+  /**
+   * Staff with “Assigned records only” can work on this record. Does not grant any permission by itself.
+   */
+  assignedTo?: (number | User)[] | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * Decisions taken at a held meeting. Public once the meeting’s minutes are approved; shown on the projects they name.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "meeting-resolutions".
+ */
+export interface MeetingResolution {
+  id: number;
+  meeting: number | Meeting;
+  /**
+   * As in the minutes, e.g. 3/2026-27.
+   */
+  number?: string | null;
+  decision: 'passed' | 'rejected' | 'deferred';
+  title: string;
+  text?: string | null;
+  /**
+   * Shown on those project pages (published projects only).
+   */
+  relatedProjects?: (number | DevelopmentProject)[] | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -3257,6 +3415,14 @@ export interface PayloadLockedDocument {
         value: number | FundTransaction;
       } | null)
     | ({
+        relationTo: 'meetings';
+        value: number | Meeting;
+      } | null)
+    | ({
+        relationTo: 'meeting-resolutions';
+        value: number | MeetingResolution;
+      } | null)
+    | ({
         relationTo: 'funding-sources';
         value: number | FundingSource;
       } | null)
@@ -3386,7 +3552,7 @@ export interface PayloadQueryPreset {
     | null;
   groupBy?: string | null;
   relatedCollection:
-    'news' | 'resident-submissions' | 'development-projects' | 'fund-transactions' | 'users' | 'residents';
+    'news' | 'resident-submissions' | 'development-projects' | 'fund-transactions' | 'meetings' | 'users' | 'residents';
   /**
    * This is a temporary field used to determine if updating the preset would remove the user's access to it. When `true`, this record will be deleted after running the preset's `validate` function.
    */
@@ -4445,6 +4611,7 @@ export interface DocumentsSelect<T extends boolean = true> {
   visibility?: T;
   project?: T;
   transaction?: T;
+  meeting?: T;
   uploadedBy?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -4487,6 +4654,54 @@ export interface FundTransactionsSelect<T extends boolean = true> {
   decidedAt?: T;
   reversedType?: T;
   voucherKey?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "meetings_select".
+ */
+export interface MeetingsSelect<T extends boolean = true> {
+  title?: T;
+  slug?: T;
+  type?: T;
+  status?: T;
+  startsAt?: T;
+  ward?: T;
+  venue?: T;
+  agenda?: T;
+  statusNote?: T;
+  attendeesCount?: T;
+  quorumRequired?: T;
+  membersPresent?: T;
+  membersTotal?: T;
+  quorumMet?: T;
+  minutes?: T;
+  minutesStatus?: T;
+  minutesApprovedAt?: T;
+  minutesApprovedBy?: T;
+  resolutions?: T;
+  documents?: T;
+  assignedDepartment?: T;
+  noticePublishedAt?: T;
+  noticeKey?: T;
+  internalNotes?: T;
+  assignedTo?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "meeting-resolutions_select".
+ */
+export interface MeetingResolutionsSelect<T extends boolean = true> {
+  meeting?: T;
+  number?: T;
+  decision?: T;
+  title?: T;
+  text?: T;
+  relatedProjects?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -5855,6 +6070,98 @@ export interface DevelopmentText {
   createdAt?: string | null;
 }
 /**
+ * Wording of the public Gram Sabha and meeting pages, and of the meeting notices to residents.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "meeting-texts".
+ */
+export interface MeetingText {
+  id: number;
+  list?: {
+    heading?: string | null;
+    intro?: string | null;
+    upcomingHeading?: string | null;
+    pastHeading?: string | null;
+    noUpcoming?: string | null;
+    noPast?: string | null;
+    filterType?: string | null;
+    filterAll?: string | null;
+    showButton?: string | null;
+    pagesLabel?: string | null;
+    previous?: string | null;
+    next?: string | null;
+    /**
+     * {page}, {pages}
+     */
+    pageOf?: string | null;
+  };
+  detail?: {
+    whenLabel?: string | null;
+    venueLabel?: string | null;
+    typeLabel?: string | null;
+    wardLabel?: string | null;
+    statusLabel?: string | null;
+    statusNoteLabel?: string | null;
+    agendaHeading?: string | null;
+    attendanceHeading?: string | null;
+    attendeesLabel?: string | null;
+    quorumLabel?: string | null;
+    quorumMet?: string | null;
+    quorumNotMet?: string | null;
+    /**
+     * {present}, {total}
+     */
+    membersLabel?: string | null;
+    minutesHeading?: string | null;
+    minutesPending?: string | null;
+    resolutionsHeading?: string | null;
+    noResolutions?: string | null;
+    decisionLabel?: string | null;
+    relatedProjectsLabel?: string | null;
+    documentsHeading?: string | null;
+    download?: string | null;
+    backToList?: string | null;
+    noticePublishedLabel?: string | null;
+  };
+  types?: {
+    gramSabha?: string | null;
+    wardSabha?: string | null;
+    panchayatGeneral?: string | null;
+    special?: string | null;
+  };
+  statuses?: {
+    scheduled?: string | null;
+    held?: string | null;
+    postponed?: string | null;
+    cancelled?: string | null;
+  };
+  decisions?: {
+    passed?: string | null;
+    rejected?: string | null;
+    deferred?: string | null;
+  };
+  notices?: {
+    /**
+     * {meeting}, {date}, {venue}
+     */
+    scheduled?: string | null;
+    /**
+     * {meeting}, {date}, {venue}
+     */
+    postponed?: string | null;
+    /**
+     * {meeting}, {date}, {venue}
+     */
+    cancelled?: string | null;
+    message?: string | null;
+  };
+  projectPage?: {
+    resolutionsHeading?: string | null;
+  };
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "site-settings_select".
  */
@@ -6619,6 +6926,95 @@ export interface DevelopmentTextsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "meeting-texts_select".
+ */
+export interface MeetingTextsSelect<T extends boolean = true> {
+  list?:
+    | T
+    | {
+        heading?: T;
+        intro?: T;
+        upcomingHeading?: T;
+        pastHeading?: T;
+        noUpcoming?: T;
+        noPast?: T;
+        filterType?: T;
+        filterAll?: T;
+        showButton?: T;
+        pagesLabel?: T;
+        previous?: T;
+        next?: T;
+        pageOf?: T;
+      };
+  detail?:
+    | T
+    | {
+        whenLabel?: T;
+        venueLabel?: T;
+        typeLabel?: T;
+        wardLabel?: T;
+        statusLabel?: T;
+        statusNoteLabel?: T;
+        agendaHeading?: T;
+        attendanceHeading?: T;
+        attendeesLabel?: T;
+        quorumLabel?: T;
+        quorumMet?: T;
+        quorumNotMet?: T;
+        membersLabel?: T;
+        minutesHeading?: T;
+        minutesPending?: T;
+        resolutionsHeading?: T;
+        noResolutions?: T;
+        decisionLabel?: T;
+        relatedProjectsLabel?: T;
+        documentsHeading?: T;
+        download?: T;
+        backToList?: T;
+        noticePublishedLabel?: T;
+      };
+  types?:
+    | T
+    | {
+        gramSabha?: T;
+        wardSabha?: T;
+        panchayatGeneral?: T;
+        special?: T;
+      };
+  statuses?:
+    | T
+    | {
+        scheduled?: T;
+        held?: T;
+        postponed?: T;
+        cancelled?: T;
+      };
+  decisions?:
+    | T
+    | {
+        passed?: T;
+        rejected?: T;
+        deferred?: T;
+      };
+  notices?:
+    | T
+    | {
+        scheduled?: T;
+        postponed?: T;
+        cancelled?: T;
+        message?: T;
+      };
+  projectPage?:
+    | T
+    | {
+        resolutionsHeading?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "accounts_widget".
  */
 export interface AccountsWidget {
@@ -6682,6 +7078,8 @@ export interface TaskCreateCollectionExport {
       | 'project-updates'
       | 'documents'
       | 'fund-transactions'
+      | 'meetings'
+      | 'meeting-resolutions'
       | 'funding-sources'
       | 'financial-years'
       | 'news-sources'

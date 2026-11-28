@@ -40,6 +40,9 @@ export const MODULES = [
   // Finance: staff draft and submit; ONLY the Super Admin approves (decision D4), whatever the
   // switches say. "All records" scope only (financial records have no assignee or department).
   { value: 'finance', label: 'Finance (draft and submit only)', collection: 'fund-transactions' },
+  // Gram Sabha and Panchayat meetings, with their resolutions. Publish = publish the public notice
+  // and approve the minutes (decision D9).
+  { value: 'meetings', label: 'Gram Sabha and meetings', collection: 'meetings' },
 ] as const satisfies readonly { value: string; label: string; collection: CollectionSlug }[]
 
 export type ModuleKey = (typeof MODULES)[number]['value']
@@ -54,7 +57,7 @@ export const SCOPES = [
 ] as const
 
 /** Modules whose records carry an assigned department (the only ones the department scope fits). */
-export const DEPARTMENT_SCOPE_MODULES: readonly ModuleKey[] = ['feedback', 'project-suggestions', 'complaints', 'development-projects']
+export const DEPARTMENT_SCOPE_MODULES: readonly ModuleKey[] = ['feedback', 'project-suggestions', 'complaints', 'development-projects', 'meetings']
 
 type Grant = { module?: string | null; scope?: string | null } & Partial<Record<Action, boolean | null>>
 type MaybeAccount =
@@ -154,7 +157,8 @@ export function moduleAccess(module: ModuleKey) {
 }
 
 /** Fields of a save that are not content (ignored when deciding whether content changed). */
-const NON_CONTENT = new Set(['_status', 'status', 'updatedAt', 'createdAt', 'id', 'publishedAt'])
+// `minutesStatus`: approving minutes is a Publish step (Meetings, decision D9), not an edit.
+const NON_CONTENT = new Set(['_status', 'status', 'updatedAt', 'createdAt', 'id', 'publishedAt', 'minutesStatus'])
 
 /** True when the save changes anything besides the publication status. */
 export function changesContent(data: Record<string, unknown>, original: Record<string, unknown> | undefined) {

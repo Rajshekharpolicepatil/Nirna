@@ -82,6 +82,13 @@ export const auditActions = [
   { label: 'Financial record approved (published)', value: 'finance.approved' },
   { label: 'Financial record rejected', value: 'finance.rejected' },
   { label: 'Financial record withdrawn to draft', value: 'finance.withdrawn' },
+  { label: 'Meeting scheduled', value: 'meeting.scheduled' },
+  { label: 'Meeting notice published', value: 'meeting.notice_published' },
+  { label: 'Meeting postponed', value: 'meeting.postponed' },
+  { label: 'Meeting cancelled', value: 'meeting.cancelled' },
+  { label: 'Meeting held', value: 'meeting.held' },
+  { label: 'Meeting minutes approved', value: 'meeting.minutes_approved' },
+  { label: 'Meeting resolution added', value: 'meeting.resolution_added' },
 ] as const
 export type AuditAction = (typeof auditActions)[number]['value']
 
@@ -102,6 +109,7 @@ export const auditModules = [
   { label: 'Place suggestions', value: 'suggestions' },
   { label: 'Development projects', value: 'development-projects' },
   { label: 'Finance', value: 'finance' },
+  { label: 'Gram Sabha and meetings', value: 'meetings' },
 ] as const
 export type AuditModule = (typeof auditModules)[number]['value']
 

@@ -14,8 +14,11 @@ import { Documents } from './collections/development/Documents'
 import { FinancialYears } from './collections/development/FinancialYears'
 import { FundingSources } from './collections/development/FundingSources'
 import { FundTransactions } from './collections/development/FundTransactions'
+import { MeetingResolutions } from './collections/development/MeetingResolutions'
+import { Meetings } from './collections/development/Meetings'
 import { ProjectUpdates } from './collections/development/ProjectUpdates'
 import { DevelopmentTexts } from './globals/DevelopmentTexts'
+import { MeetingTexts } from './globals/MeetingTexts'
 import { privateDocumentsStorage } from './storage/privateDocuments'
 import { ResidentSubmissions } from './collections/ResidentSubmissions'
 import { SubmissionUpdates } from './collections/SubmissionUpdates'
@@ -185,6 +188,8 @@ export default buildConfig({
     ProjectUpdates,
     Documents,
     FundTransactions,
+    Meetings,
+    MeetingResolutions,
     FundingSources,
     FinancialYears,
     // News Management (one News collection + private configuration / history)
@@ -224,7 +229,7 @@ export default buildConfig({
         ? options
         : options.filter((o) => (typeof o === 'string' ? o : o.value) === 'onlyMe'),
   },
-  globals: [SiteSettings, Header, Footer, VillageProfile, AccountTexts, ResidentDashboardTexts, ResidentServicesTexts, ResidentServicesNotices, ResidentComplaintsTexts, ResidentHistoryTexts, DevelopmentTexts],
+  globals: [SiteSettings, Header, Footer, VillageProfile, AccountTexts, ResidentDashboardTexts, ResidentServicesTexts, ResidentServicesNotices, ResidentComplaintsTexts, ResidentHistoryTexts, DevelopmentTexts, MeetingTexts],
   editor: defaultLexical,
   // Content localization (Kannada + English) — see requirements §7.
   // fallback: false so missing Kannada text is visible as missing, not silently replaced (§7.4).
