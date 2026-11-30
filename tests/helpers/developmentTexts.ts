@@ -1,6 +1,7 @@
 import type { Payload } from 'payload'
 
 import { developmentTextsEn, developmentTextsKn } from '../../src/seed/developmentTexts'
+import { announcementTextsEn, announcementTextsKn } from '../../src/seed/announcementTexts'
 import { meetingTextsEn, meetingTextsKn } from '../../src/seed/meetingTexts'
 
 /**
@@ -13,6 +14,8 @@ export async function fillDevelopmentTexts(payload: Payload) {
     ['development-texts', 'kn', developmentTextsKn],
     ['meeting-texts', 'en', meetingTextsEn],
     ['meeting-texts', 'kn', meetingTextsKn],
+    ['announcement-texts', 'en', announcementTextsEn],
+    ['announcement-texts', 'kn', announcementTextsKn],
   ] as const) {
     const current = (await payload.findGlobal({ slug, locale, fallbackLocale: false, depth: 0 })) as unknown as Record<string, Record<string, unknown> | undefined>
     const update: Record<string, Record<string, string>> = {}

@@ -85,6 +85,7 @@ export interface Config {
     'fund-transactions': FundTransaction;
     meetings: Meeting;
     'meeting-resolutions': MeetingResolution;
+    announcements: Announcement;
     'funding-sources': FundingSource;
     'financial-years': FinancialYear;
     'news-sources': NewsSource;
@@ -147,6 +148,7 @@ export interface Config {
     'fund-transactions': FundTransactionsSelect<false> | FundTransactionsSelect<true>;
     meetings: MeetingsSelect<false> | MeetingsSelect<true>;
     'meeting-resolutions': MeetingResolutionsSelect<false> | MeetingResolutionsSelect<true>;
+    announcements: AnnouncementsSelect<false> | AnnouncementsSelect<true>;
     'funding-sources': FundingSourcesSelect<false> | FundingSourcesSelect<true>;
     'financial-years': FinancialYearsSelect<false> | FinancialYearsSelect<true>;
     'news-sources': NewsSourcesSelect<false> | NewsSourcesSelect<true>;
@@ -182,6 +184,7 @@ export interface Config {
     'resident-history-texts': ResidentHistoryText;
     'development-texts': DevelopmentText;
     'meeting-texts': MeetingText;
+    'announcement-texts': AnnouncementText;
   };
   globalsSelect: {
     'site-settings': SiteSettingsSelect<false> | SiteSettingsSelect<true>;
@@ -196,6 +199,7 @@ export interface Config {
     'resident-history-texts': ResidentHistoryTextsSelect<false> | ResidentHistoryTextsSelect<true>;
     'development-texts': DevelopmentTextsSelect<false> | DevelopmentTextsSelect<true>;
     'meeting-texts': MeetingTextsSelect<false> | MeetingTextsSelect<true>;
+    'announcement-texts': AnnouncementTextsSelect<false> | AnnouncementTextsSelect<true>;
   };
   locale: 'kn' | 'en';
   widgets: {
@@ -590,7 +594,8 @@ export interface User {
           | 'complaints'
           | 'development-projects'
           | 'finance'
-          | 'meetings';
+          | 'meetings'
+          | 'announcements';
         scope: 'all' | 'assigned' | 'department';
         view?: boolean | null;
         create?: boolean | null;
@@ -883,7 +888,9 @@ export interface AuditLog {
     | 'meeting.cancelled'
     | 'meeting.held'
     | 'meeting.minutes_approved'
-    | 'meeting.resolution_added';
+    | 'meeting.resolution_added'
+    | 'announcement.emergency_issued'
+    | 'announcement.notices_sent';
   module?:
     | (
         | 'news'
@@ -903,6 +910,7 @@ export interface AuditLog {
         | 'development-projects'
         | 'finance'
         | 'meetings'
+        | 'announcements'
       )
     | null;
   actorType: 'user' | 'resident' | 'system';
@@ -3060,6 +3068,65 @@ export interface MeetingResolution {
   createdAt: string;
 }
 /**
+ * Notices to the village. Published ones appear from their "publish from" time; residents are told once. Emergency alerts show as a banner on every page.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "announcements".
+ */
+export interface Announcement {
+  id: number;
+  title: string;
+  /**
+   * Used in the page address. Leave empty to generate it from the title (English, or the Kannada spelled in Latin letters).
+   */
+  slug: string;
+  /**
+   * Emergency alerts need Publish permission, must expire within 7 days, and are shown on every page while live.
+   */
+  category: 'general' | 'water' | 'electricity' | 'road' | 'health_safety' | 'emergency';
+  /**
+   * One or two sentences: shown in lists, the banner and the residents’ notice.
+   */
+  summary?: string | null;
+  body?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  /**
+   * Empty = as soon as it is published.
+   */
+  publishFrom?: string | null;
+  /**
+   * Then it leaves the live list (it stays in the history).
+   */
+  expiresAt?: string | null;
+  liveFrom?: string | null;
+  noticesSentAt?: string | null;
+  /**
+   * The role (never the person) shown on emergency alerts.
+   */
+  issuedByRole?: ('super-admin' | 'staff') | null;
+  internalNotes?: string | null;
+  /**
+   * Staff with “Assigned records only” can work on this record. Does not grant any permission by itself.
+   */
+  assignedTo?: (number | User)[] | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "news-sync-logs".
  */
@@ -3423,6 +3490,10 @@ export interface PayloadLockedDocument {
         value: number | MeetingResolution;
       } | null)
     | ({
+        relationTo: 'announcements';
+        value: number | Announcement;
+      } | null)
+    | ({
         relationTo: 'funding-sources';
         value: number | FundingSource;
       } | null)
@@ -3552,7 +3623,14 @@ export interface PayloadQueryPreset {
     | null;
   groupBy?: string | null;
   relatedCollection:
-    'news' | 'resident-submissions' | 'development-projects' | 'fund-transactions' | 'meetings' | 'users' | 'residents';
+    | 'news'
+    | 'resident-submissions'
+    | 'development-projects'
+    | 'fund-transactions'
+    | 'meetings'
+    | 'announcements'
+    | 'users'
+    | 'residents';
   /**
    * This is a temporary field used to determine if updating the preset would remove the user's access to it. When `true`, this record will be deleted after running the preset's `validate` function.
    */
@@ -4704,6 +4782,27 @@ export interface MeetingResolutionsSelect<T extends boolean = true> {
   relatedProjects?: T;
   updatedAt?: T;
   createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "announcements_select".
+ */
+export interface AnnouncementsSelect<T extends boolean = true> {
+  title?: T;
+  slug?: T;
+  category?: T;
+  summary?: T;
+  body?: T;
+  publishFrom?: T;
+  expiresAt?: T;
+  liveFrom?: T;
+  noticesSentAt?: T;
+  issuedByRole?: T;
+  internalNotes?: T;
+  assignedTo?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -6162,6 +6261,60 @@ export interface MeetingText {
   createdAt?: string | null;
 }
 /**
+ * Wording of the public announcement pages, the emergency banner and the homepage strip.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "announcement-texts".
+ */
+export interface AnnouncementText {
+  id: number;
+  list?: {
+    heading?: string | null;
+    intro?: string | null;
+    liveHeading?: string | null;
+    archiveHeading?: string | null;
+    noLive?: string | null;
+    noArchive?: string | null;
+    filterCategory?: string | null;
+    filterAll?: string | null;
+    showButton?: string | null;
+    pagesLabel?: string | null;
+    previous?: string | null;
+    next?: string | null;
+    /**
+     * {page}, {pages}
+     */
+    pageOf?: string | null;
+  };
+  detail?: {
+    categoryLabel?: string | null;
+    publishedLabel?: string | null;
+    expiresLabel?: string | null;
+    expiredNotice?: string | null;
+    backToList?: string | null;
+  };
+  categories?: {
+    general?: string | null;
+    water?: string | null;
+    electricity?: string | null;
+    road?: string | null;
+    healthSafety?: string | null;
+    emergency?: string | null;
+  };
+  banner?: {
+    emergencyLabel?: string | null;
+    issuedBySuperAdmin?: string | null;
+    issuedByStaff?: string | null;
+    readMore?: string | null;
+  };
+  home?: {
+    stripHeading?: string | null;
+    viewAll?: string | null;
+  };
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "site-settings_select".
  */
@@ -7015,6 +7168,65 @@ export interface MeetingTextsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "announcement-texts_select".
+ */
+export interface AnnouncementTextsSelect<T extends boolean = true> {
+  list?:
+    | T
+    | {
+        heading?: T;
+        intro?: T;
+        liveHeading?: T;
+        archiveHeading?: T;
+        noLive?: T;
+        noArchive?: T;
+        filterCategory?: T;
+        filterAll?: T;
+        showButton?: T;
+        pagesLabel?: T;
+        previous?: T;
+        next?: T;
+        pageOf?: T;
+      };
+  detail?:
+    | T
+    | {
+        categoryLabel?: T;
+        publishedLabel?: T;
+        expiresLabel?: T;
+        expiredNotice?: T;
+        backToList?: T;
+      };
+  categories?:
+    | T
+    | {
+        general?: T;
+        water?: T;
+        electricity?: T;
+        road?: T;
+        healthSafety?: T;
+        emergency?: T;
+      };
+  banner?:
+    | T
+    | {
+        emergencyLabel?: T;
+        issuedBySuperAdmin?: T;
+        issuedByStaff?: T;
+        readMore?: T;
+      };
+  home?:
+    | T
+    | {
+        stripHeading?: T;
+        viewAll?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "accounts_widget".
  */
 export interface AccountsWidget {
@@ -7080,6 +7292,7 @@ export interface TaskCreateCollectionExport {
       | 'fund-transactions'
       | 'meetings'
       | 'meeting-resolutions'
+      | 'announcements'
       | 'funding-sources'
       | 'financial-years'
       | 'news-sources'

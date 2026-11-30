@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { Inter, Noto_Sans_Kannada, Noto_Serif, Noto_Serif_Kannada } from 'next/font/google'
 import { notFound } from 'next/navigation'
 
+import { EmergencyBanner } from '@/components/announcements/LiveAnnouncements'
 import { JsonLd } from '@/components/JsonLd'
 import { LivePreviewListener } from '@/components/LivePreviewListener'
 import { SiteFooter } from '@/components/layout/SiteFooter'
@@ -98,6 +99,8 @@ export default async function LocaleLayout({ children, params }: LayoutProps<'/[
         )}
 
         <SiteHeader locale={locale} t={t} logo={chrome.logo} items={chrome.navItems} account={chrome.account} />
+        {/* Stage 3.5: live emergency alerts on every page (asked for on each view; pages are cached). */}
+        <EmergencyBanner locale={locale} />
 
         <main id="main">{children}</main>
 

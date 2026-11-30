@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 
 import { RenderBlocks } from '@/blocks/RenderBlocks'
+import { AnnouncementStrip } from '@/components/announcements/LiveAnnouncements'
 import { isLocale } from '@/i18n/config'
 import { getDictionary } from '@/i18n/getDictionary'
 import { generateMeta } from '@/seo/metadata'
@@ -23,5 +24,11 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
   const page = await getPageBySlug(HOME_SLUG, locale)
   if (!page) notFound()
 
-  return <RenderBlocks blocks={page.layout} locale={locale} t={getDictionary(locale)} />
+  return (
+    <>
+      {/* Stage 3.5: the latest live announcements (hidden when there are none). */}
+      <AnnouncementStrip locale={locale} />
+      <RenderBlocks blocks={page.layout} locale={locale} t={getDictionary(locale)} />
+    </>
+  )
 }

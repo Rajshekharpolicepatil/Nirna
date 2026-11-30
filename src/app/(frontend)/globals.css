@@ -28,6 +28,8 @@
   /* Status */
   --color-warning-bg: #fff4d6;
   --color-warning-ink: #6b4a00;
+  /* Emergency alerts (white text on it: contrast about 7.8:1) */
+  --color-danger: #a4161a;
 
   /* Typography — set by next/font CSS variables in the locale layout */
   --font-sans: var(--font-inter), var(--font-noto-kannada), ui-sans-serif, system-ui, sans-serif;

@@ -43,6 +43,8 @@ export const MODULES = [
   // Gram Sabha and Panchayat meetings, with their resolutions. Publish = publish the public notice
   // and approve the minutes (decision D9).
   { value: 'meetings', label: 'Gram Sabha and meetings', collection: 'meetings' },
+  // Announcements and emergency alerts. Emergency alerts need Publish even to draft.
+  { value: 'announcements', label: 'Announcements and emergency alerts', collection: 'announcements' },
 ] as const satisfies readonly { value: string; label: string; collection: CollectionSlug }[]
 
 export type ModuleKey = (typeof MODULES)[number]['value']
