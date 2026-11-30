@@ -671,6 +671,44 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   	"_parent_id" integer NOT NULL
   );
   
+  CREATE TABLE "dashboard_texts" (
+  	"id" serial PRIMARY KEY NOT NULL,
+  	"updated_at" timestamp(3) with time zone,
+  	"created_at" timestamp(3) with time zone
+  );
+  
+  CREATE TABLE "dashboard_texts_locales" (
+  	"dashboard_heading" varchar,
+  	"dashboard_intro" varchar,
+  	"dashboard_projects_heading" varchar,
+  	"dashboard_total_projects" varchar,
+  	"dashboard_proposed" varchar,
+  	"dashboard_approved" varchar,
+  	"dashboard_in_progress" varchar,
+  	"dashboard_on_hold" varchar,
+  	"dashboard_completed" varchar,
+  	"dashboard_cancelled" varchar,
+  	"dashboard_view_projects" varchar,
+  	"dashboard_finance_heading" varchar,
+  	"dashboard_verified_received" varchar,
+  	"dashboard_spent" varchar,
+  	"dashboard_balance" varchar,
+  	"dashboard_received_note" varchar,
+  	"dashboard_view_finance" varchar,
+  	"dashboard_updates_heading" varchar,
+  	"dashboard_no_updates" varchar,
+  	"dashboard_decisions_heading" varchar,
+  	"dashboard_no_decisions" varchar,
+  	"dashboard_view_meetings" varchar,
+  	"dashboard_announcements_heading" varchar,
+  	"dashboard_no_announcements" varchar,
+  	"dashboard_view_announcements" varchar,
+  	"dashboard_figures_note" varchar,
+  	"id" serial PRIMARY KEY NOT NULL,
+  	"_locale" "_locales" NOT NULL,
+  	"_parent_id" integer NOT NULL
+  );
+  
   ALTER TABLE "payload_locked_documents_rels" ADD COLUMN "development_projects_id" integer;
   ALTER TABLE "payload_locked_documents_rels" ADD COLUMN "project_updates_id" integer;
   ALTER TABLE "payload_locked_documents_rels" ADD COLUMN "documents_id" integer;
@@ -743,6 +781,7 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   ALTER TABLE "development_texts_locales" ADD CONSTRAINT "development_texts_locales_parent_id_fk" FOREIGN KEY ("_parent_id") REFERENCES "public"."development_texts"("id") ON DELETE cascade ON UPDATE no action;
   ALTER TABLE "meeting_texts_locales" ADD CONSTRAINT "meeting_texts_locales_parent_id_fk" FOREIGN KEY ("_parent_id") REFERENCES "public"."meeting_texts"("id") ON DELETE cascade ON UPDATE no action;
   ALTER TABLE "announcement_texts_locales" ADD CONSTRAINT "announcement_texts_locales_parent_id_fk" FOREIGN KEY ("_parent_id") REFERENCES "public"."announcement_texts"("id") ON DELETE cascade ON UPDATE no action;
+  ALTER TABLE "dashboard_texts_locales" ADD CONSTRAINT "dashboard_texts_locales_parent_id_fk" FOREIGN KEY ("_parent_id") REFERENCES "public"."dashboard_texts"("id") ON DELETE cascade ON UPDATE no action;
   CREATE INDEX "development_projects_status_idx" ON "development_projects" USING btree ("status");
   CREATE INDEX "development_projects_financial_year_idx" ON "development_projects" USING btree ("financial_year_id");
   CREATE INDEX "development_projects_assigned_department_idx" ON "development_projects" USING btree ("assigned_department_id");
@@ -903,6 +942,8 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   CREATE INDEX "meeting_texts_locales_parent_id_idx" ON "meeting_texts_locales" USING btree ("_parent_id");
   CREATE UNIQUE INDEX "announcement_texts_locales_locale_parent_id_unique" ON "announcement_texts_locales" USING btree ("_locale","_parent_id");
   CREATE INDEX "announcement_texts_locales_parent_id_idx" ON "announcement_texts_locales" USING btree ("_parent_id");
+  CREATE UNIQUE INDEX "dashboard_texts_locales_locale_parent_id_unique" ON "dashboard_texts_locales" USING btree ("_locale","_parent_id");
+  CREATE INDEX "dashboard_texts_locales_parent_id_idx" ON "dashboard_texts_locales" USING btree ("_parent_id");
   ALTER TABLE "payload_locked_documents_rels" ADD CONSTRAINT "payload_locked_documents_rels_development_projects_fk" FOREIGN KEY ("development_projects_id") REFERENCES "public"."development_projects"("id") ON DELETE cascade ON UPDATE no action;
   ALTER TABLE "payload_locked_documents_rels" ADD CONSTRAINT "payload_locked_documents_rels_project_updates_fk" FOREIGN KEY ("project_updates_id") REFERENCES "public"."project_updates"("id") ON DELETE cascade ON UPDATE no action;
   ALTER TABLE "payload_locked_documents_rels" ADD CONSTRAINT "payload_locked_documents_rels_documents_fk" FOREIGN KEY ("documents_id") REFERENCES "public"."documents"("id") ON DELETE cascade ON UPDATE no action;
@@ -967,6 +1008,8 @@ export async function down({ db, payload, req }: MigrateDownArgs): Promise<void>
   ALTER TABLE "meeting_texts_locales" DISABLE ROW LEVEL SECURITY;
   ALTER TABLE "announcement_texts" DISABLE ROW LEVEL SECURITY;
   ALTER TABLE "announcement_texts_locales" DISABLE ROW LEVEL SECURITY;
+  ALTER TABLE "dashboard_texts" DISABLE ROW LEVEL SECURITY;
+  ALTER TABLE "dashboard_texts_locales" DISABLE ROW LEVEL SECURITY;
   DROP TABLE "development_projects" CASCADE;
   DROP TABLE "development_projects_locales" CASCADE;
   DROP TABLE "development_projects_rels" CASCADE;
@@ -1004,6 +1047,8 @@ export async function down({ db, payload, req }: MigrateDownArgs): Promise<void>
   DROP TABLE "meeting_texts_locales" CASCADE;
   DROP TABLE "announcement_texts" CASCADE;
   DROP TABLE "announcement_texts_locales" CASCADE;
+  DROP TABLE "dashboard_texts" CASCADE;
+  DROP TABLE "dashboard_texts_locales" CASCADE;
   ALTER TABLE "payload_locked_documents_rels" DROP CONSTRAINT IF EXISTS "payload_locked_documents_rels_development_projects_fk";
   
   ALTER TABLE "payload_locked_documents_rels" DROP CONSTRAINT IF EXISTS "payload_locked_documents_rels_project_updates_fk";

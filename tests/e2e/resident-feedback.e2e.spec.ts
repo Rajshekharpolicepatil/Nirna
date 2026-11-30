@@ -80,7 +80,8 @@ test.describe('Panchayat feedback for residents', () => {
     const card = page.locator('#village-services').locator('..').getByRole('link', { name: /Panchayat feedback/i })
     await expect(card).toBeVisible()
     await card.click()
-    await expect(page).toHaveURL(/\/en\/resident\/feedback$/)
+    // The development server compiles the page on its first visit (can take longer than 5 s).
+    await expect(page).toHaveURL(/\/en\/resident\/feedback$/, { timeout: 60_000 })
     await expect(page.getByRole('heading', { level: 1, name: 'Panchayat feedback' })).toBeVisible()
 
     // Empty form: each field says what is missing, nothing is sent.

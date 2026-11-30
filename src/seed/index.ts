@@ -23,6 +23,8 @@ import { MEETING_TEXT_GROUP_KEYS } from '@/globals/MeetingTexts'
 import { meetingTextsEn, meetingTextsKn } from './meetingTexts'
 import { ANNOUNCEMENT_TEXT_GROUP_KEYS } from '@/globals/AnnouncementTexts'
 import { announcementTextsEn, announcementTextsKn } from './announcementTexts'
+import { DASHBOARD_TEXT_GROUP_KEYS } from '@/globals/DashboardTexts'
+import { dashboardTextsEn, dashboardTextsKn } from './dashboardTexts'
 import * as content from './content'
 
 type Link = { url: string; label: content.L }
@@ -229,6 +231,8 @@ export async function seedInitialContent(
     ['meeting-texts', 'kn', meetingTextsKn, MEETING_TEXT_GROUP_KEYS],
     ['announcement-texts', 'en', announcementTextsEn, ANNOUNCEMENT_TEXT_GROUP_KEYS],
     ['announcement-texts', 'kn', announcementTextsKn, ANNOUNCEMENT_TEXT_GROUP_KEYS],
+    ['dashboard-texts', 'en', dashboardTextsEn, DASHBOARD_TEXT_GROUP_KEYS],
+    ['dashboard-texts', 'kn', dashboardTextsKn, DASHBOARD_TEXT_GROUP_KEYS],
   ] as const) {
     const current = (await payload.findGlobal({ slug, locale, fallbackLocale: false })) as unknown as Record<
       string,

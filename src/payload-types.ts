@@ -185,6 +185,7 @@ export interface Config {
     'development-texts': DevelopmentText;
     'meeting-texts': MeetingText;
     'announcement-texts': AnnouncementText;
+    'dashboard-texts': DashboardText;
   };
   globalsSelect: {
     'site-settings': SiteSettingsSelect<false> | SiteSettingsSelect<true>;
@@ -200,6 +201,7 @@ export interface Config {
     'development-texts': DevelopmentTextsSelect<false> | DevelopmentTextsSelect<true>;
     'meeting-texts': MeetingTextsSelect<false> | MeetingTextsSelect<true>;
     'announcement-texts': AnnouncementTextsSelect<false> | AnnouncementTextsSelect<true>;
+    'dashboard-texts': DashboardTextsSelect<false> | DashboardTextsSelect<true>;
   };
   locale: 'kn' | 'en';
   widgets: {
@@ -6315,6 +6317,48 @@ export interface AnnouncementText {
   createdAt?: string | null;
 }
 /**
+ * Wording of the public development dashboard (/development).
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "dashboard-texts".
+ */
+export interface DashboardText {
+  id: number;
+  dashboard?: {
+    heading?: string | null;
+    intro?: string | null;
+    projectsHeading?: string | null;
+    totalProjects?: string | null;
+    proposed?: string | null;
+    approved?: string | null;
+    inProgress?: string | null;
+    onHold?: string | null;
+    completed?: string | null;
+    cancelled?: string | null;
+    viewProjects?: string | null;
+    financeHeading?: string | null;
+    verifiedReceived?: string | null;
+    spent?: string | null;
+    balance?: string | null;
+    /**
+     * {received}, {verified}
+     */
+    receivedNote?: string | null;
+    viewFinance?: string | null;
+    updatesHeading?: string | null;
+    noUpdates?: string | null;
+    decisionsHeading?: string | null;
+    noDecisions?: string | null;
+    viewMeetings?: string | null;
+    announcementsHeading?: string | null;
+    noAnnouncements?: string | null;
+    viewAnnouncements?: string | null;
+    figuresNote?: string | null;
+  };
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "site-settings_select".
  */
@@ -7220,6 +7264,45 @@ export interface AnnouncementTextsSelect<T extends boolean = true> {
     | {
         stripHeading?: T;
         viewAll?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "dashboard-texts_select".
+ */
+export interface DashboardTextsSelect<T extends boolean = true> {
+  dashboard?:
+    | T
+    | {
+        heading?: T;
+        intro?: T;
+        projectsHeading?: T;
+        totalProjects?: T;
+        proposed?: T;
+        approved?: T;
+        inProgress?: T;
+        onHold?: T;
+        completed?: T;
+        cancelled?: T;
+        viewProjects?: T;
+        financeHeading?: T;
+        verifiedReceived?: T;
+        spent?: T;
+        balance?: T;
+        receivedNote?: T;
+        viewFinance?: T;
+        updatesHeading?: T;
+        noUpdates?: T;
+        decisionsHeading?: T;
+        noDecisions?: T;
+        viewMeetings?: T;
+        announcementsHeading?: T;
+        noAnnouncements?: T;
+        viewAnnouncements?: T;
+        figuresNote?: T;
       };
   updatedAt?: T;
   createdAt?: T;
