@@ -351,7 +351,7 @@ export async function seedInitialContent(
   } else log('• Complaint categories already exist — skipped')
 
   // --- Pages (homepage, About, Village Map, Places) ------------------------------------------------
-  for (const page of [content.homePage, content.aboutPage, content.mapPage, content.placesPage, content.templesPage, content.educationPage, content.healthcarePage, content.facilitiesPage, content.newsPage, content.developmentPage]) {
+  for (const page of [content.homePage, content.aboutPage, content.mapPage, content.placesPage, content.templesPage, content.educationPage, content.healthcarePage, content.facilitiesPage, content.newsPage, content.developmentPage, content.servicesPage]) {
     await seedPage(payload, page, { force: force && page.slug === 'home', context, log })
   }
   await addResidentServicesToHome(payload, context, log)

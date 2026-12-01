@@ -37,6 +37,10 @@ export const NewsPortalBlock: Block = {
         row(text('featuredHeading'), text('latestHeading')),
         row(text('announcementsHeading'), text('announcementsEmptyText')),
         row(text('emptyText', '50%', 'Shown while there is no news.'), text('noResultsText')),
+        row(
+          text('otherLanguageText', '50%', 'Shown with the empty message when news exists only in the other language, e.g. "News is available in English:".'),
+          text('otherLanguageLink', '50%', 'Link to the other language\'s news, e.g. "Read news in English".'),
+        ),
         row(text('readMoreLabel', '33%'), text('nirnaBadge', '33%', 'e.g. "NIRNA Reporter"'), text('externalBadge', '34%', 'e.g. "External source"')),
         row(text('previousLabel', '33%'), text('nextLabel', '33%'), text('pageLabel', '34%', 'e.g. "Page {page} of {total}"')),
         {

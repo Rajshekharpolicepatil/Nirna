@@ -20,6 +20,19 @@ export const RESIDENT_SERVICE_ICONS = [
 ] as const
 
 /**
+ * Existing resident pages a service card can open (under /<language>). Signed-out visitors who
+ * open one are taken to sign in first by the page itself.
+ */
+export const RESIDENT_SERVICE_LINKS = {
+  complaints: '/resident/complaints',
+  feedback: '/resident/feedback',
+  projectSuggestions: '/resident/project-suggestions',
+  notifications: '/resident/notifications',
+  submissions: '/resident/submissions',
+} as const
+export type ResidentServiceLink = keyof typeof RESIDENT_SERVICE_LINKS
+
+/**
  * "Resident services": tells visitors what a free resident account gives and links to Create
  * account / Sign in. Signed-in residents see one button to their account instead.
  */
@@ -34,7 +47,7 @@ export const ResidentServicesBlock: Block = {
       name: 'items',
       type: 'array',
       label: 'What an account gives',
-      maxRows: 4,
+      maxRows: 6,
       admin: { initCollapsed: true },
       fields: [
         {
@@ -52,6 +65,19 @@ export const ResidentServicesBlock: Block = {
           ],
         },
         { name: 'description', type: 'text', localized: true, maxLength: 160 },
+        {
+          name: 'service',
+          label: 'Opens',
+          type: 'select',
+          options: [
+            { label: 'Complaints', value: 'complaints' },
+            { label: 'Panchayat feedback', value: 'feedback' },
+            { label: 'Project suggestions', value: 'projectSuggestions' },
+            { label: 'Notifications', value: 'notifications' },
+            { label: 'My submissions', value: 'submissions' },
+          ],
+          admin: { description: 'Optional: the card becomes a link to this resident page (sign-in is asked for first).' },
+        },
         {
           name: 'comingSoon',
           type: 'checkbox',

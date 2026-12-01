@@ -30,11 +30,13 @@ test.describe('Stage 3.0 fixes', () => {
   }
 
   test('old menu addresses lead to the right pages', async ({ page }) => {
-    await page.goto(`${base}/en/services`)
-    await expect(page).toHaveURL(/\/en\/places$/, { timeout: 60_000 })
+    // December 2026: Services is the resident-services page (no longer a redirect to Places), and
+    // "Complaints" leads there.
+    const services = await page.goto(`${base}/en/services`)
+    expect(services?.status()).toBe(200)
+    await expect(page).toHaveURL(/\/en\/services$/, { timeout: 60_000 })
     await page.goto(`${base}/kn/complaints`)
-    // Residents' complaints page (signed-out visitors are then asked to sign in).
-    await expect(page).toHaveURL(/\/kn\/(resident\/complaints|login)/, { timeout: 60_000 })
+    await expect(page).toHaveURL(/\/kn\/services$/, { timeout: 60_000 })
     const dev = await page.goto(`${base}/en/development`)
     expect(dev?.status()).toBe(200)
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Village Development')

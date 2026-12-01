@@ -1614,6 +1614,10 @@ export interface ResidentServicesBlock {
         icon: 'bell' | 'alert' | 'chat' | 'idea' | 'calendar' | 'megaphone';
         title?: string | null;
         description?: string | null;
+        /**
+         * Optional: the card becomes a link to this resident page (sign-in is asked for first).
+         */
+        service?: ('complaints' | 'feedback' | 'projectSuggestions' | 'notifications' | 'submissions') | null;
         comingSoon?: boolean | null;
         id?: string | null;
       }[]
@@ -2372,6 +2376,14 @@ export interface NewsPortalBlock {
    */
   emptyText?: string | null;
   noResultsText?: string | null;
+  /**
+   * Shown with the empty message when news exists only in the other language, e.g. "News is available in English:".
+   */
+  otherLanguageText?: string | null;
+  /**
+   * Link to the other language's news, e.g. "Read news in English".
+   */
+  otherLanguageLink?: string | null;
   readMoreLabel?: string | null;
   /**
    * e.g. "NIRNA Reporter"
@@ -3863,6 +3875,7 @@ export interface ResidentServicesBlockSelect<T extends boolean = true> {
         icon?: T;
         title?: T;
         description?: T;
+        service?: T;
         comingSoon?: T;
         id?: T;
       };
@@ -4239,6 +4252,8 @@ export interface NewsPortalBlockSelect<T extends boolean = true> {
   announcementsEmptyText?: T;
   emptyText?: T;
   noResultsText?: T;
+  otherLanguageText?: T;
+  otherLanguageLink?: T;
   readMoreLabel?: T;
   nirnaBadge?: T;
   externalBadge?: T;
@@ -6336,6 +6351,7 @@ export interface DashboardText {
     completed?: string | null;
     cancelled?: string | null;
     viewProjects?: string | null;
+    noProjectsYet?: string | null;
     financeHeading?: string | null;
     verifiedReceived?: string | null;
     spent?: string | null;
@@ -6345,6 +6361,7 @@ export interface DashboardText {
      */
     receivedNote?: string | null;
     viewFinance?: string | null;
+    noFinanceYet?: string | null;
     updatesHeading?: string | null;
     noUpdates?: string | null;
     decisionsHeading?: string | null;
@@ -7288,12 +7305,14 @@ export interface DashboardTextsSelect<T extends boolean = true> {
         completed?: T;
         cancelled?: T;
         viewProjects?: T;
+        noProjectsYet?: T;
         financeHeading?: T;
         verifiedReceived?: T;
         spent?: T;
         balance?: T;
         receivedNote?: T;
         viewFinance?: T;
+        noFinanceYet?: T;
         updatesHeading?: T;
         noUpdates?: T;
         decisionsHeading?: T;

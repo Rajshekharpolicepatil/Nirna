@@ -25,7 +25,7 @@ test.describe('Places section', () => {
     // Four pages in one test; each may compile on first visit in the dev server.
     test.setTimeout(120_000)
     for (const [path, title] of [
-      ['/en/places/temples', 'Temples of Nirna'],
+      ['/en/places/temples', 'Temples and Religious Places'],
       ['/en/education', 'Education in Nirna'],
       ['/en/healthcare', 'Healthcare in Nirna'],
       ['/en/facilities', 'Other Facilities in Nirna'],
@@ -41,7 +41,7 @@ test.describe('Places section', () => {
 
   test('temple search filters the list and says when nothing matches', async ({ page }) => {
     await page.goto('/en/places/temples')
-    const search = page.getByRole('searchbox', { name: 'Search temples…' })
+    const search = page.getByRole('searchbox', { name: 'Search temples, churches, masjids…' })
     // Typing can happen before the page is interactive (hydration) under load: retry until the
     // filter has reacted.
     await expect(async () => {
@@ -51,14 +51,14 @@ test.describe('Places section', () => {
     }).toPass({ timeout: 30_000 })
     await expect(page.getByRole('link', { name: 'Hanuman Temple' })).toBeVisible()
     await search.fill('zzzz')
-    await expect(page.getByRole('status')).toHaveText('No temples match your search.')
+    await expect(page.getByRole('status')).toHaveText('No religious places match your search.')
   })
 
   test('temple detail page, in both languages, without unverified sections', async ({ page }) => {
     await page.goto('/en/places/temples/hanuman-temple')
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hanuman Temple')
     await expect(
-      page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'Temples' }),
+      page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'Religious Places' }),
     ).toHaveAttribute('href', '/en/places/temples')
     // Nothing verified is entered for the seeded temples, so these must not appear.
     for (const heading of ['History', 'Significance', 'Festivals']) {
@@ -78,7 +78,7 @@ test.describe('Places section', () => {
     // A click before the page's JavaScript has started does nothing: retry until it responds.
     await expect(async () => {
       if (!(await page.getByLabel('Name of the place').isVisible())) {
-        await page.getByRole('button', { name: 'Suggest a Temple' }).click()
+        await page.getByRole('button', { name: 'Suggest a Religious Place' }).click()
       }
       await expect(page.getByLabel('Name of the place')).toBeVisible({ timeout: 1000 })
     }).toPass({ timeout: 20_000 })
@@ -92,7 +92,7 @@ test.describe('Places section', () => {
     await page.goto('/en')
     await page.getByRole('button', { name: 'Show Places submenu' }).click()
     const nav = page.getByRole('navigation', { name: 'Main navigation' })
-    for (const name of ['Temples', 'Education', 'Healthcare', 'Other Facilities']) {
+    for (const name of ['Temples & Religious Places', 'Education', 'Healthcare', 'Other Facilities']) {
       await expect(nav.getByRole('link', { name, exact: true })).toBeVisible()
     }
   })

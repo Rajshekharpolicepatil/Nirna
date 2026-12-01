@@ -35,7 +35,7 @@ async function signIn(context: BrowserContext, email: string) {
 async function suggestPlace(page: Page, placeName: string) {
   await page.goto(`${base}/en/places/temples`)
   await expect(async () => {
-    if (!(await page.getByLabel('Name of the place').isVisible())) await page.getByRole('button', { name: 'Suggest a Temple' }).click()
+    if (!(await page.getByLabel('Name of the place').isVisible())) await page.getByRole('button', { name: 'Suggest a Religious Place' }).click()
     await expect(page.getByLabel('Name of the place')).toBeVisible({ timeout: 1000 })
   }).toPass({ timeout: 60_000 })
   await page.getByLabel('Name of the place').fill(placeName)

@@ -145,8 +145,8 @@ export const residentServicesBlock = {
   localized: {
     heading: { kn: 'ಗ್ರಾಮ ಪೋರ್ಟಲ್‌ಗೆ ಸೇರಿ', en: 'Join the village portal' },
     text: {
-      kn: 'ಪಂಚಾಯಿತಿ ಸೂಚನೆಗಳು ಮತ್ತು ತುರ್ತು ಎಚ್ಚರಿಕೆಗಳನ್ನು ಕನ್ನಡ ಅಥವಾ ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿ ಪಡೆಯಲು ಉಚಿತ ನಿವಾಸಿ ಖಾತೆ ತೆರೆಯಿರಿ. ದೂರುಗಳು, ಅಭಿಪ್ರಾಯಗಳು ಮತ್ತು ಯೋಜನಾ ಸಲಹೆಗಳು ಶೀಘ್ರದಲ್ಲೇ ಇಲ್ಲಿ ಆರಂಭವಾಗುತ್ತವೆ.',
-      en: 'Create a free resident account to receive Panchayat notices and emergency alerts in Kannada or English. Complaints, feedback and project suggestions will open here soon.',
+      kn: 'ನಿಮ್ಮ ಉಚಿತ ನಿವಾಸಿ ಖಾತೆಯ ಮೂಲಕ ದೂರು ಸಲ್ಲಿಸಿ, ಪಂಚಾಯಿತಿಗೆ ಅಭಿಪ್ರಾಯ ತಿಳಿಸಿ, ಯೋಜನೆಗಳನ್ನು ಸೂಚಿಸಿ, ಸೂಚನೆಗಳು ಮತ್ತು ತುರ್ತು ಎಚ್ಚರಿಕೆಗಳನ್ನು ಪಡೆಯಿರಿ ಹಾಗೂ ನಿಮ್ಮ ಸಲ್ಲಿಕೆಗಳ ಸ್ಥಿತಿಯನ್ನು ನೋಡಿ.',
+      en: 'Use your free resident account to submit complaints, share feedback with the Panchayat, suggest projects, receive notices and emergency alerts, and track your submissions.',
     },
     registerLabel: { kn: 'ಉಚಿತ ಖಾತೆ ತೆರೆಯಿರಿ', en: 'Create free account' },
     signInLabel: { kn: 'ಲಾಗಿನ್', en: 'Sign in' },
@@ -156,7 +156,7 @@ export const residentServicesBlock = {
   rows: {
     items: [
       {
-        shared: { icon: 'bell', comingSoon: false },
+        shared: { icon: 'bell', comingSoon: false, service: 'notifications' },
         localized: {
           title: { kn: 'ಸೂಚನೆಗಳು ಮತ್ತು ಎಚ್ಚರಿಕೆಗಳು', en: 'Notices and alerts' },
           description: {
@@ -166,14 +166,14 @@ export const residentServicesBlock = {
         },
       },
       {
-        shared: { icon: 'alert', comingSoon: true },
+        shared: { icon: 'alert', comingSoon: false, service: 'complaints' },
         localized: {
           title: { kn: 'ದೂರುಗಳು', en: 'Complaints' },
           description: { kn: 'ಸಮಸ್ಯೆಗಳನ್ನು ತಿಳಿಸಿ ಮತ್ತು ಅವುಗಳ ಪ್ರಗತಿಯನ್ನು ನೋಡಿ.', en: 'Report problems and follow their progress.' },
         },
       },
       {
-        shared: { icon: 'idea', comingSoon: true },
+        shared: { icon: 'idea', comingSoon: false, service: 'feedback' },
         localized: {
           title: { kn: 'ಅಭಿಪ್ರಾಯ ಮತ್ತು ಸಲಹೆಗಳು', en: 'Feedback and ideas' },
           description: { kn: 'ಪಂಚಾಯಿತಿಗೆ ಅಭಿಪ್ರಾಯ ತಿಳಿಸಿ, ಯೋಜನೆಗಳನ್ನು ಸೂಚಿಸಿ.', en: 'Share feedback with the Panchayat and suggest projects.' },
@@ -241,7 +241,7 @@ export const homePage = {
           kn: 'ಪರಿಶೀಲನೆಯ ನಂತರ ಸ್ಥಳಗಳನ್ನು ಸೇರಿಸಲಾಗುವುದು',
           en: 'Locations will be added after verification',
         },
-        availableText: { kn: '{count} ಪರಿಶೀಲಿಸಿದ ಸ್ಥಳಗಳು', en: '{count} verified locations' },
+        availableText: { kn: 'ನಕ್ಷೆಯಲ್ಲಿ {count} ಸ್ಥಳಗಳು', en: '{count} locations on the map' },
       },
       cta: customLink('/map', { kn: 'ನಕ್ಷೆ ನೋಡಿ', en: 'View Map' }),
     },
@@ -293,6 +293,83 @@ export const homePage = {
  * "View Details" pointed at a page that did not exist. Until the Phase 3 dashboard (Stage 3.6)
  * replaces it, this CMS page says honestly that nothing is published yet — no figures, no claims.
  */
+/**
+ * Services (December 2026): the entry point to the resident services, at /services (the "Services"
+ * menu item). Signed-out visitors see Create account / Sign in; each card opens its resident page,
+ * which asks for sign-in first. New Kannada wording is a first draft for editorial review.
+ */
+export const servicesPage = {
+  slug: 'services',
+  title: { kn: 'ನಿವಾಸಿ ಸೇವೆಗಳು', en: 'Resident services' },
+  blocks: [
+    {
+      blockType: 'pageHero' as const,
+      shared: { showBreadcrumb: true, accentLine: false },
+      localized: {
+        title: { kn: 'ನಿವಾಸಿ ಸೇವೆಗಳು', en: 'Resident services' },
+        subtitle: {
+          kn: 'ದೂರುಗಳು, ಪಂಚಾಯಿತಿಗೆ ಅಭಿಪ್ರಾಯ, ಯೋಜನಾ ಸಲಹೆಗಳು, ಸೂಚನೆಗಳು ಮತ್ತು ನಿಮ್ಮ ಸಲ್ಲಿಕೆಗಳು — ಉಚಿತ ನಿವಾಸಿ ಖಾತೆಯೊಂದಿಗೆ.',
+          en: 'Complaints, feedback to the Panchayat, project suggestions, notices and your submissions — with a free resident account.',
+        },
+        breadcrumbLabel: { kn: 'ಸೇವೆಗಳು', en: 'Services' },
+      },
+    },
+    {
+      blockType: 'residentServices' as const,
+      localized: {
+        heading: { kn: 'ನಿಮ್ಮ ಖಾತೆಯಿಂದ ಏನು ಮಾಡಬಹುದು', en: 'What you can do with your account' },
+        text: {
+          kn: 'ಒಂದು ಸೇವೆಯನ್ನು ತೆರೆಯಲು ಅದನ್ನು ಆಯ್ಕೆಮಾಡಿ. ಲಾಗಿನ್ ಆಗಿಲ್ಲದಿದ್ದರೆ ಮೊದಲು ಲಾಗಿನ್ ಆಗಲು ಕೇಳಲಾಗುತ್ತದೆ; ಖಾತೆ ಇಲ್ಲದಿದ್ದರೆ ಉಚಿತವಾಗಿ ತೆರೆಯಿರಿ.',
+          en: 'Choose a service to open it. If you are not signed in, you will be asked to sign in first; if you have no account yet, create one for free.',
+        },
+        registerLabel: { kn: 'ಉಚಿತ ಖಾತೆ ತೆರೆಯಿರಿ', en: 'Create free account' },
+        signInLabel: { kn: 'ಲಾಗಿನ್', en: 'Sign in' },
+        accountLabel: { kn: 'ನನ್ನ ಖಾತೆ ತೆರೆಯಿರಿ', en: 'Open my account' },
+        comingSoonLabel: { kn: 'ಶೀಘ್ರದಲ್ಲೇ', en: 'Coming soon' },
+      },
+      rows: {
+        items: [
+          {
+            shared: { icon: 'alert', comingSoon: false, service: 'complaints' },
+            localized: {
+              title: { kn: 'ದೂರುಗಳು', en: 'Complaints' },
+              description: { kn: 'ಸಮಸ್ಯೆಯನ್ನು ತಿಳಿಸಿ; ಸಂಬಂಧಿತ ವಿಭಾಗಕ್ಕೆ ಕಳುಹಿಸಲಾಗುತ್ತದೆ ಮತ್ತು ಪ್ರಗತಿಯನ್ನು ನೋಡಬಹುದು.', en: 'Report a problem; it goes to the right department and you can follow its progress.' },
+            },
+          },
+          {
+            shared: { icon: 'chat', comingSoon: false, service: 'feedback' },
+            localized: {
+              title: { kn: 'ಪಂಚಾಯಿತಿಗೆ ಅಭಿಪ್ರಾಯ', en: 'Panchayat feedback' },
+              description: { kn: 'ಪಂಚಾಯಿತಿಯ ಕೆಲಸದ ಬಗ್ಗೆ ನಿಮ್ಮ ಅಭಿಪ್ರಾಯ ತಿಳಿಸಿ.', en: "Tell the Panchayat what is working well and what needs attention." },
+            },
+          },
+          {
+            shared: { icon: 'idea', comingSoon: false, service: 'projectSuggestions' },
+            localized: {
+              title: { kn: 'ಯೋಜನಾ ಸಲಹೆಗಳು', en: 'Project suggestions' },
+              description: { kn: 'ಗ್ರಾಮಕ್ಕೆ ಬೇಕಾದ ಕಾಮಗಾರಿಗಳನ್ನು ಸೂಚಿಸಿ.', en: 'Suggest works the village needs.' },
+            },
+          },
+          {
+            shared: { icon: 'bell', comingSoon: false, service: 'notifications' },
+            localized: {
+              title: { kn: 'ಸೂಚನೆಗಳು', en: 'Notices' },
+              description: { kn: 'ಗ್ರಾಮ ಸಭೆ, ಪ್ರಕಟಣೆಗಳು ಮತ್ತು ತುರ್ತು ಎಚ್ಚರಿಕೆಗಳು ನಿಮ್ಮ ಖಾತೆಯಲ್ಲಿ.', en: 'Gram Sabha meetings, announcements and emergency alerts, in your account.' },
+            },
+          },
+          {
+            shared: { icon: 'megaphone', comingSoon: false, service: 'submissions' },
+            localized: {
+              title: { kn: 'ನನ್ನ ಸಲ್ಲಿಕೆಗಳು', en: 'My submissions' },
+              description: { kn: 'ನೀವು ಕಳುಹಿಸಿದ ದೂರು, ಅಭಿಪ್ರಾಯ ಮತ್ತು ಸಲಹೆಗಳ ಸ್ಥಿತಿ.', en: 'The status of the complaints, feedback and suggestions you have sent.' },
+            },
+          },
+        ],
+      },
+    },
+  ],
+}
+
 export const developmentPage = {
   slug: 'development',
   title: { kn: 'ಗ್ರಾಮಾಭಿವೃದ್ಧಿ', en: 'Village Development' },
@@ -303,8 +380,8 @@ export const developmentPage = {
       localized: {
         title: { kn: 'ಗ್ರಾಮಾಭಿವೃದ್ಧಿ', en: 'Village Development' },
         subtitle: {
-          kn: 'ಅಭಿವೃದ್ಧಿ ಕಾಮಗಾರಿಗಳು, ಪಂಚಾಯಿತಿ ಹಣಕಾಸು ಮತ್ತು ಗ್ರಾಮ ಸಭೆಯ ಮಾಹಿತಿಯನ್ನು ಪಂಚಾಯಿತಿ ಪರಿಶೀಲಿಸಿ ಪ್ರಕಟಿಸಿದ ನಂತರ ಇಲ್ಲಿ ತೋರಿಸಲಾಗುವುದು.',
-          en: 'Development works, Panchayat finances and Gram Sabha information will be shown here once the Panchayat has checked and published them.',
+          kn: 'ಅಭಿವೃದ್ಧಿ ಕಾಮಗಾರಿಗಳು, ಪಂಚಾಯಿತಿ ಹಣಕಾಸು, ಗ್ರಾಮ ಸಭೆಗಳು ಮತ್ತು ಪ್ರಕಟಣೆಗಳು. ಪಂಚಾಯಿತಿ ಪ್ರಕಟಿಸಿದ ನಂತರ ದಾಖಲೆಗಳು ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತವೆ; ಆಡಳಿತಾಧಿಕಾರಿ ಅನುಮೋದಿಸಿದ ಹಣಕಾಸು ದಾಖಲೆಗಳನ್ನು ಮಾತ್ರ ಅಂಕಿ-ಅಂಶಗಳಲ್ಲಿ ಎಣಿಸಲಾಗುತ್ತದೆ.',
+          en: 'Development projects, Panchayat finances, Gram Sabha meetings and announcements. Records appear here once the Panchayat publishes them; financial figures count only entries approved by the administrator.',
         },
         breadcrumbLabel: { kn: 'ಅಭಿವೃದ್ಧಿ', en: 'Development' },
       },
@@ -456,7 +533,7 @@ export const mapPage = {
 /** Header submenu rows, added under the matching top-level item when it has none yet. */
 export const navChildren: Record<string, ReturnType<typeof customLink>[]> = {
   '/places': [
-    customLink('/places/temples', { kn: 'ದೇವಾಲಯಗಳು', en: 'Temples' }),
+    customLink('/places/temples', { kn: 'ದೇವಾಲಯಗಳು ಮತ್ತು ಧಾರ್ಮಿಕ ಸ್ಥಳಗಳು', en: 'Temples & Religious Places' }),
     customLink('/education', { kn: 'ಶಿಕ್ಷಣ', en: 'Education' }),
     customLink('/healthcare', { kn: 'ಆರೋಗ್ಯ', en: 'Healthcare' }),
     customLink('/facilities', { kn: 'ಇತರ ಸೌಲಭ್ಯಗಳು', en: 'Other Facilities' }),
@@ -677,7 +754,7 @@ export const placesPage = {
           historyHeading: { kn: 'ಇತಿಹಾಸ', en: 'History' },
           significanceHeading: { kn: 'ಮಹತ್ವ', en: 'Significance' },
           festivalsHeading: { kn: 'ಉತ್ಸವಗಳು', en: 'Festivals' },
-          relatedHeading: { kn: 'ಇತರ ಸ್ಥಳಗಳು', en: 'Other Places' },
+          relatedHeading: { kn: 'ಇತರ ದೇವಾಲಯಗಳು', en: 'Other Temples' },
           backLabel: { kn: 'ಎಲ್ಲಾ ಸ್ಥಳಗಳು', en: 'All Places' },
         },
       },
@@ -712,22 +789,22 @@ export const templesPage = {
       blockType: 'pageHero' as const,
       shared: { showBreadcrumb: true, accentLine: true },
       localized: {
-        title: { kn: 'ನಿರ್ಣದ ದೇವಾಲಯಗಳು', en: 'Temples of Nirna' },
+        title: { kn: 'ದೇವಾಲಯಗಳು ಮತ್ತು ಧಾರ್ಮಿಕ ಸ್ಥಳಗಳು', en: 'Temples and Religious Places' },
         subtitle: {
-          kn: 'ನಮ್ಮ ಗ್ರಾಮದ ಆಧ್ಯಾತ್ಮಿಕ ಪರಂಪರೆ ಮತ್ತು ಸಂಪ್ರದಾಯದ ಮೂಲಕ ಒಂದು ಪಯಣ.',
-          en: "A journey through our village's spiritual heritage and tradition.",
+          kn: 'ದೇವಾಲಯಗಳು, ಚರ್ಚ್‌ಗಳು ಮತ್ತು ಮಸೀದಿಗಳು: ನಮ್ಮ ಗ್ರಾಮದ ಪೂಜಾ ಸ್ಥಳಗಳು ಮತ್ತು ಅವುಗಳ ಸಂಪ್ರದಾಯಗಳು.',
+          en: "Temples, churches and masjids: our village's places of worship and their traditions.",
         },
-        breadcrumbLabel: { kn: 'ದೇವಾಲಯಗಳು', en: 'Temples' },
+        breadcrumbLabel: { kn: 'ಧಾರ್ಮಿಕ ಸ್ಥಳಗಳು', en: 'Religious Places' },
       },
       links: { breadcrumbParent: customLink('/places', { kn: 'ಸ್ಥಳಗಳು', en: 'Places' }) },
     },
     {
       blockType: 'categoryIntro' as const,
       localized: {
-        heading: { kn: 'ನಮ್ಮ ದೇವಾಲಯಗಳು', en: 'Our Temples' },
+        heading: { kn: 'ನಮ್ಮ ಪೂಜಾ ಸ್ಥಳಗಳು', en: 'Our Places of Worship' },
         text: {
-          kn: 'ದೇವಾಲಯಗಳು ನಿರ್ಣದ ಜೀವನದ ಕೇಂದ್ರವಾಗಿವೆ. ಪೂಜೆ, ಹಬ್ಬಗಳು ಮತ್ತು ಆಚರಣೆಗಳಿಗಾಗಿ ಅವು ಸಮುದಾಯವನ್ನು ಒಂದುಗೂಡಿಸುತ್ತವೆ.',
-          en: 'Temples are at the heart of life in Nirna, bringing the community together for worship, festivals and celebrations.',
+          kn: 'ದೇವಾಲಯಗಳು, ಚರ್ಚ್‌ಗಳು ಮತ್ತು ಮಸೀದಿಗಳು ನಿರ್ಣದ ಜೀವನದ ಕೇಂದ್ರವಾಗಿವೆ. ಪೂಜೆ, ಹಬ್ಬಗಳು ಮತ್ತು ಆಚರಣೆಗಳಿಗಾಗಿ ಅವು ಜನರನ್ನು ಒಂದುಗೂಡಿಸುತ್ತವೆ.',
+          en: 'Temples, churches and masjids are at the heart of life in Nirna, bringing people together for worship, festivals and celebrations.',
         },
       },
       rows: {
@@ -749,21 +826,21 @@ export const templesPage = {
     },
     {
       blockType: 'placeDirectory' as const,
-      shared: { source: 'places', categories: ['temple'] },
+      shared: { source: 'places', categories: ['temple', 'church', 'masjid'] },
       localized: {
-        heading: { kn: 'ದೇವಾಲಯಗಳನ್ನು ಅನ್ವೇಷಿಸಿ', en: 'Explore Temples' },
-        allLabel: { kn: 'ಎಲ್ಲಾ ದೇವಾಲಯಗಳು', en: 'All Temples' },
-        majorLabel: { kn: 'ಪ್ರಮುಖ ದೇವಾಲಯಗಳು', en: 'Major Temples' },
-        otherLabel: { kn: 'ಇತರ ದೇವಾಲಯಗಳು', en: 'Other Temples' },
+        heading: { kn: 'ಧಾರ್ಮಿಕ ಸ್ಥಳಗಳನ್ನು ಅನ್ವೇಷಿಸಿ', en: 'Explore Religious Places' },
+        allLabel: { kn: 'ಎಲ್ಲಾ ಧಾರ್ಮಿಕ ಸ್ಥಳಗಳು', en: 'All Religious Places' },
+        majorLabel: { kn: 'ಪ್ರಮುಖ ಸ್ಥಳಗಳು', en: 'Major Places' },
+        otherLabel: { kn: 'ಇತರ ಸ್ಥಳಗಳು', en: 'Other Places' },
         locationLabel: { kn: 'ಸ್ಥಳದ ಪ್ರಕಾರ', en: 'By Location' },
-        searchPlaceholder: { kn: 'ದೇವಾಲಯಗಳನ್ನು ಹುಡುಕಿ…', en: 'Search temples…' },
+        searchPlaceholder: { kn: 'ದೇವಾಲಯ, ಚರ್ಚ್, ಮಸೀದಿ ಹುಡುಕಿ…', en: 'Search temples, churches, masjids…' },
         emptyText: {
-          kn: 'ದೇವಾಲಯಗಳನ್ನು ಸೇರಿಸಿದ ನಂತರ ಇಲ್ಲಿ ಪಟ್ಟಿ ಮಾಡಲಾಗುವುದು.',
-          en: 'Temples will be listed here once they are added.',
+          kn: 'ಧಾರ್ಮಿಕ ಸ್ಥಳಗಳನ್ನು ಸೇರಿಸಿದ ನಂತರ ಇಲ್ಲಿ ಪಟ್ಟಿ ಮಾಡಲಾಗುವುದು.',
+          en: 'Religious places will be listed here once they are added.',
         },
         noResultsText: {
-          kn: 'ನಿಮ್ಮ ಹುಡುಕಾಟಕ್ಕೆ ಹೊಂದುವ ದೇವಾಲಯಗಳಿಲ್ಲ.',
-          en: 'No temples match your search.',
+          kn: 'ನಿಮ್ಮ ಹುಡುಕಾಟಕ್ಕೆ ಹೊಂದುವ ಧಾರ್ಮಿಕ ಸ್ಥಳಗಳಿಲ್ಲ.',
+          en: 'No religious places match your search.',
         },
         viewDetailsLabel: { kn: 'ವಿವರಗಳನ್ನು ನೋಡಿ', en: 'View Details' },
       },
@@ -796,10 +873,10 @@ export const templesPage = {
       shared: { groups: ['temples'], listLimit: 6 },
       localized: {
         ...nearMeLabels,
-        heading: { kn: 'ಗ್ರಾಮ ನಕ್ಷೆಯಲ್ಲಿ ದೇವಾಲಯಗಳು', en: 'Temples on the Village Map' },
+        heading: { kn: 'ಗ್ರಾಮ ನಕ್ಷೆಯಲ್ಲಿ ಧಾರ್ಮಿಕ ಸ್ಥಳಗಳು', en: 'Religious Places on the Village Map' },
         emptyText: {
-          kn: 'ಪರಿಶೀಲನೆಯ ನಂತರ ದೇವಾಲಯಗಳ ಸ್ಥಳಗಳು ನಕ್ಷೆಯಲ್ಲಿ ಕಾಣಿಸುತ್ತವೆ.',
-          en: 'Temple locations will appear on the map once verified.',
+          kn: 'ಪರಿಶೀಲನೆಯ ನಂತರ ಧಾರ್ಮಿಕ ಸ್ಥಳಗಳ ಸ್ಥಳಗಳು ನಕ್ಷೆಯಲ್ಲಿ ಕಾಣಿಸುತ್ತವೆ.',
+          en: 'Locations of religious places will appear on the map once verified.',
         },
         viewDetailsLabel: { kn: 'ವಿವರಗಳನ್ನು ನೋಡಿ', en: 'View Details' },
         directionsLabel: { kn: 'ದಾರಿ ತೋರಿಸಿ', en: 'Get Directions' },
@@ -809,9 +886,9 @@ export const templesPage = {
     },
     suggestBox(
       'temples',
-      { kn: 'ದೇವಾಲಯವನ್ನು ಸೂಚಿಸಿ', en: 'Suggest a Temple' },
-      { kn: 'ಪಟ್ಟಿಯಲ್ಲಿ ಯಾವುದಾದರೂ ದೇವಾಲಯ ಇಲ್ಲವೇ ಅಥವಾ ಮಾಹಿತಿ ತಪ್ಪಾಗಿದೆಯೇ? ನಮಗೆ ತಿಳಿಸಿ.', en: 'Is a temple missing, or is some information wrong? Let us know.' },
-      { kn: 'ದೇವಾಲಯವನ್ನು ಸೂಚಿಸಿ', en: 'Suggest a Temple' },
+      { kn: 'ಧಾರ್ಮಿಕ ಸ್ಥಳವನ್ನು ಸೂಚಿಸಿ', en: 'Suggest a Religious Place' },
+      { kn: 'ಪಟ್ಟಿಯಲ್ಲಿ ಯಾವುದಾದರೂ ದೇವಾಲಯ, ಚರ್ಚ್ ಅಥವಾ ಮಸೀದಿ ಇಲ್ಲವೇ ಅಥವಾ ಮಾಹಿತಿ ತಪ್ಪಾಗಿದೆಯೇ? ನಮಗೆ ತಿಳಿಸಿ.', en: 'Is a temple, church or masjid missing, or is some information wrong? Let us know.' },
+      { kn: 'ಧಾರ್ಮಿಕ ಸ್ಥಳವನ್ನು ಸೂಚಿಸಿ', en: 'Suggest a Religious Place' },
     ),
   ],
 }
@@ -876,8 +953,8 @@ export const educationPage = {
         locationLabel: { kn: 'ಸ್ಥಳದ ಪ್ರಕಾರ', en: 'By Location' },
         searchPlaceholder: { kn: 'ಸಂಸ್ಥೆಗಳನ್ನು ಹುಡುಕಿ…', en: 'Search institutions…' },
         emptyText: {
-          kn: 'ಶಾಲೆಗಳು ಮತ್ತು ಕಾಲೇಜಿನ ವಿವರಗಳನ್ನು ಪರಿಶೀಲಿಸಿ ಸೇರಿಸಿದ ನಂತರ ಇಲ್ಲಿ ಪಟ್ಟಿ ಮಾಡಲಾಗುವುದು.',
-          en: 'Schools and the college will be listed here once their details are verified and added.',
+          kn: 'ಶಾಲೆಗಳು ಮತ್ತು ಕಾಲೇಜಿನ ಪೂರ್ಣ ವಿವರಗಳನ್ನು ಪರಿಶೀಲಿಸಿ ಸೇರಿಸಿದ ನಂತರ ಇಲ್ಲಿ ಪಟ್ಟಿ ಮಾಡಲಾಗುವುದು. ಈಗಾಗಲೇ ಗ್ರಾಮ ನಕ್ಷೆಯಲ್ಲಿರುವ ಶಾಲೆಗಳು ಕೆಳಗಿನ ನಕ್ಷೆಯಲ್ಲಿ ಮತ್ತು ಸ್ಥಳಗಳು ವಿಭಾಗದಲ್ಲಿ ಕಾಣಿಸುತ್ತವೆ.',
+          en: 'Full profiles of schools and the college will be listed here once their details are verified and added. The schools already on the village map are shown in the map below and under Places.',
         },
         noResultsText: {
           kn: 'ನಿಮ್ಮ ಹುಡುಕಾಟಕ್ಕೆ ಹೊಂದುವ ಸಂಸ್ಥೆಗಳಿಲ್ಲ.',
@@ -1121,8 +1198,8 @@ export const facilitiesPage = {
         locationLabel: { kn: 'ಸ್ಥಳದ ಪ್ರಕಾರ', en: 'By Location' },
         searchPlaceholder: { kn: 'ಸೌಲಭ್ಯಗಳನ್ನು ಹುಡುಕಿ…', en: 'Search facilities…' },
         emptyText: {
-          kn: 'ಸೌಲಭ್ಯಗಳ ವಿವರಗಳನ್ನು ಪರಿಶೀಲಿಸಿ ಸೇರಿಸಿದ ನಂತರ ಇಲ್ಲಿ ಪಟ್ಟಿ ಮಾಡಲಾಗುವುದು.',
-          en: 'Facilities will be listed here once their details are verified and added.',
+          kn: 'ಸೌಲಭ್ಯಗಳ ಪೂರ್ಣ ವಿವರಗಳನ್ನು ಪರಿಶೀಲಿಸಿ ಸೇರಿಸಿದ ನಂತರ ಇಲ್ಲಿ ಪಟ್ಟಿ ಮಾಡಲಾಗುವುದು. ಬಸ್ ನಿಲ್ದಾಣದಂತಹ ಈಗಾಗಲೇ ಗ್ರಾಮ ನಕ್ಷೆಯಲ್ಲಿರುವ ಸ್ಥಳಗಳು ಕೆಳಗಿನ ನಕ್ಷೆಯಲ್ಲಿ ಮತ್ತು ಸ್ಥಳಗಳು ವಿಭಾಗದಲ್ಲಿ ಕಾಣಿಸುತ್ತವೆ.',
+          en: 'Full profiles of facilities will be listed here once their details are verified and added. Places already on the village map, such as the bus stop, are shown in the map below and under Places.',
         },
         noResultsText: {
           kn: 'ನಿಮ್ಮ ಹುಡುಕಾಟಕ್ಕೆ ಹೊಂದುವ ಸೌಲಭ್ಯಗಳಿಲ್ಲ.',

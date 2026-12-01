@@ -60,7 +60,9 @@ test.describe('Resident sign-in button and account area', () => {
     const section = page.locator('section', { has: page.getByRole('heading', { name: 'Join the village portal' }) })
     await expect(section.getByRole('link', { name: 'Create free account' })).toHaveAttribute('href', '/en/register')
     await expect(section.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/en/login')
-    await expect(section).toContainText('Coming soon')
+    // December 2026: the services are open — no "Coming soon", and the cards link to them.
+    await expect(section).not.toContainText('Coming soon')
+    await expect(section.locator('a[href="/en/resident/complaints"]')).toBeVisible()
 
     if (isMobile) {
       // The phone menu ends with both buttons.

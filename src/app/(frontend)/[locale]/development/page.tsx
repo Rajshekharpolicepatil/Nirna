@@ -76,6 +76,8 @@ export default async function DevelopmentPage({ params }: PageProps<'/[locale]/d
       [d.cancelled, counts.byStatus.cancelled, `${projects}?status=cancelled`],
     ] as [string | null | undefined, number, string][]
   ).filter(([, count]) => count > 0)
+  // Any approved entry at all (allocations count too, even when nothing is received or spent yet).
+  const hasFinance = money.allocated !== 0 || money.received !== 0 || money.spent !== 0
   const moneyTiles: [string | null | undefined, number][] = [
     [d.verifiedReceived, money.verifiedReceived],
     [d.spent, money.spent],
@@ -95,6 +97,10 @@ export default async function DevelopmentPage({ params }: PageProps<'/[locale]/d
               {d.viewProjects} →
             </Link>
           </div>
+          {/* Nothing published yet: say so, rather than a row of zeros that could read as "no work". */}
+          {counts.total === 0 && d.noProjectsYet ? (
+            <p className="mt-4 rounded-2xl border border-dashed border-border bg-surface px-5 py-6 text-sm text-ink-muted">{d.noProjectsYet}</p>
+          ) : (
           <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
             {statusTiles.map(([label, count, href]) => (
               <li key={href}>
@@ -105,6 +111,7 @@ export default async function DevelopmentPage({ params }: PageProps<'/[locale]/d
               </li>
             ))}
           </ul>
+          )}
           {smaller.length > 0 && (
             <p className="mt-3 flex flex-wrap gap-4 text-sm text-ink-muted">
               {smaller.map(([label, count, href]) => (
@@ -125,6 +132,11 @@ export default async function DevelopmentPage({ params }: PageProps<'/[locale]/d
               {d.viewFinance} →
             </Link>
           </div>
+          {/* No approved entries yet: ₹0 here would wrongly suggest the village has no funds. */}
+          {!hasFinance && d.noFinanceYet ? (
+            <p className="mt-4 rounded-2xl border border-dashed border-border bg-surface px-5 py-6 text-sm text-ink-muted">{d.noFinanceYet}</p>
+          ) : (
+          <>
           <ul className="mt-4 grid gap-3 sm:grid-cols-3">
             {moneyTiles.map(([label, paise]) => (
               <li key={label ?? ''}>
@@ -136,6 +148,8 @@ export default async function DevelopmentPage({ params }: PageProps<'/[locale]/d
             ))}
           </ul>
           <p className="mt-3 text-sm text-ink-muted">{fill(d.receivedNote ?? '', { received: rupees(money.received), verified: rupees(money.verifiedReceived) })}</p>
+          </>
+          )}
         </section>
 
         <div className="grid gap-8 lg:grid-cols-3">

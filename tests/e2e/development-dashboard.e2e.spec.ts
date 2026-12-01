@@ -58,7 +58,12 @@ test.describe('Development dashboard', () => {
     await expect(projects.locator('li a[href="/en/development/projects"]')).toContainText(String(published))
     await expect(projects.locator('li a[href="/en/development/projects?status=approved"]')).toContainText(String(approved))
     await expect(projects.locator('li a[href="/en/development/projects?status=approved"]')).toContainText('Approved')
-    await expect(page.locator('section[aria-labelledby="dash-finance"]').locator('li a[href="/en/development/finance"]').first()).toBeVisible()
+    // With approved entries the figures link to the finance page; without any, the section says so
+    // (never "₹0", which would read as "no funds").
+    const approvedEntries = (await payload.count({ collection: 'fund-transactions', ...PUBLIC })).totalDocs
+    const finance = page.locator('section[aria-labelledby="dash-finance"]')
+    if (approvedEntries) await expect(finance.locator('li a[href="/en/development/finance"]').first()).toBeVisible()
+    else await expect(finance).toContainText('does not mean the Panchayat has no funds')
     await expect(page.locator('section[aria-labelledby="dash-updates"]')).toContainText(`Pipes laid ${run}`)
     await expect(page.locator('section[aria-labelledby="dash-announcements"]')).toContainText(`Dash notice ${run}`)
     await expect(page.getByText(`Dash proposed ${run}`)).toHaveCount(0)

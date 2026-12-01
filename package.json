@@ -28,7 +28,8 @@
     "migrate": "cross-env NIRNA_DB_DIRECT=1 NODE_OPTIONS=--no-deprecation payload migrate",
     "migrate:status": "cross-env NIRNA_DB_DIRECT=1 NODE_OPTIONS=--no-deprecation payload migrate:status",
     "seed": "cross-env NODE_OPTIONS=--no-deprecation payload run src/seed/run.ts",
-    "seed:local": "cross-env NIRNA_DB_TARGET=local NODE_OPTIONS=--no-deprecation payload run src/seed/run.ts"
+    "seed:local": "cross-env NIRNA_DB_TARGET=local NODE_OPTIONS=--no-deprecation payload run src/seed/run.ts",
+    "content:public-fixes": "cross-env NODE_OPTIONS=--no-deprecation payload run src/seed/updates/runPublicFixes.ts"
   },
   "dependencies": {
     "@maplibre/maplibre-gl-leaflet": "0.1.4",

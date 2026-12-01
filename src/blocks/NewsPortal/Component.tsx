@@ -9,7 +9,7 @@ import { resolveImage } from '@/utilities/media'
 import { getAnnouncements, getFeaturedNews, getNewsList } from '@/utilities/newsQueries'
 import { docPath } from '@/utilities/routes'
 
-import { type BlockContext, formatDate } from '../shared'
+import { type BlockContext, formatDate, otherLocale } from '../shared'
 import { portalLabels } from './labels'
 
 const EXTERNAL = new Set(['external_api', 'official_rss'])
@@ -48,6 +48,13 @@ export async function NewsPortalBlockComponent({
     exclude: featured.map((d) => d.id),
   })
   const showFeatured = page === 1 && featured.length > 0
+  // No news at all in this language: say so, and offer the other language's news openly (never
+  // shown here as if it were in this language, and never machine-translated).
+  const other = otherLocale(locale)
+  const otherHasNews =
+    list.totalDocs === 0 && !showFeatured && !filtered && !location && block.otherLanguageLink
+      ? (await getNewsList(other, { limit: 1 })).totalDocs > 0
+      : false
 
   const toCard = (doc: News): NewsCardData => {
     const external = EXTERNAL.has(doc.newsOrigin)
@@ -170,9 +177,17 @@ export async function NewsPortalBlockComponent({
                 {location ? `${block.latestHeading} · ${labels.location[location]}` : block.latestHeading}
               </h2>
               {latest.length === 0 && !showFeatured ? (
-                <p className="mt-4 rounded-2xl border border-dashed border-border bg-surface px-5 py-10 text-center text-ink-muted">
-                  {filtered || location ? block.noResultsText : block.emptyText}
-                </p>
+                <div className="mt-4 rounded-2xl border border-dashed border-border bg-surface px-5 py-10 text-center text-ink-muted">
+                  <p>{filtered || location ? block.noResultsText : block.emptyText}</p>
+                  {otherHasNews && (
+                    <p className="mt-3">
+                      {block.otherLanguageText}{' '}
+                      <Link href={`/${other}/news`} hrefLang={other} className="font-semibold text-primary underline-offset-4 hover:underline">
+                        {block.otherLanguageLink}
+                      </Link>
+                    </p>
+                  )}
+                </div>
               ) : (
                 <ul className="mt-4 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
                   {latest.map((doc) => (
