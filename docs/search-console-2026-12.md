@@ -150,3 +150,18 @@ script, environment or GitHub change.
   language switch, `/` → `/kn`, News, development pages, resident and admin sign-in.
 
 Google Search Console: **not verified** — waiting for the owner's verification file (§4, §7).
+
+## 9. Verification file release — 1 December 2026
+
+The owner's original file `public/google4920bf8f18218b83.html` (unchanged, byte-identical to the
+download) was committed as `d2af87f53e42a3bc56850530625dbea232ba50bf` and, with the owner's approval,
+deployed from a clean `git archive` with `vercel deploy --prod`: deployment
+`dpl_9TqNVBAPkwLiAuGZdbiB3MEndZwp` (`nirna-fbcnz65vw-policepatilsai123-3980.vercel.app`), Ready,
+aliased to `nirna.vercel.app`. Previous (rollback): `dpl_27cVQBENsgz1x7Jt6FadKg2vSMKb`.
+
+Checked: `https://nirna.vercel.app/google4920bf8f18218b83.html` returns 200, `text/html`, no redirect,
+identical bytes (also to a Google user agent); robots.txt, sitemap (43 URLs, en 24, kn 19), `/kn` and
+`/en` canonicals and `index, follow`, `/` → `/kn`, phone widths unchanged.
+
+Next (owner): click **Verify** in Search Console, then submit `sitemap.xml` (§7). Ownership counts as
+verified only once Search Console says so. Keep the file in place permanently.
