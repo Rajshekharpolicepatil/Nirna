@@ -26,7 +26,7 @@ export function SiteHeader({
 }) {
   return (
     <header className="sticky top-0 z-30 border-b border-border/70 bg-surface/95 backdrop-blur supports-[backdrop-filter]:bg-surface/85">
-      <div className="relative mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:h-[4.5rem] sm:px-6 lg:px-8">
+      <div className="relative mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 sm:h-[4.5rem] sm:gap-3 sm:px-6 lg:px-8">
         <Logo href={`/${locale}`} data={logo} />
 
         {items.length > 0 && <MainNav

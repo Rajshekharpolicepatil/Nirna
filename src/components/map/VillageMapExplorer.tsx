@@ -215,9 +215,11 @@ export function VillageMapExplorer({ points, view, labels }: Props) {
         </label>
       </div>
 
-      <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
+      {/* grid-cols-1: one column of at most the available width on phones (a long place name must
+          not widen the map and list); two columns from lg as before. */}
+      <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
         {/* Location list: also the accessible, text alternative to the map (§17.2) */}
-        <div className="order-2 lg:order-1">
+        <div className="order-2 min-w-0 lg:order-1">
           {visible.length === 0 ? (
             <p className="rounded-2xl border border-border bg-surface px-5 py-8 text-center text-sm text-ink-muted shadow-sm">
               {points.length === 0 ? labels.emptyText : labels.noResultsText}

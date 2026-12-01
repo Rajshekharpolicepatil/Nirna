@@ -81,7 +81,9 @@ export function CategoryMapPanel({ points, view, groups, listLimit, localeTag, l
   const canNearMe = Boolean(labels.nearMe) && points.length > 0
 
   return (
-    <div className={`grid gap-5 ${showList ? 'lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]' : ''}`}>
+    // grid-cols-1 = one column of at most the available width: without it the single (implicit,
+    // content-sized) column grew to the full length of a long place name on phones.
+    <div className={`grid grid-cols-1 gap-5 ${showList ? 'lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]' : ''}`}>
       <div className="relative isolate h-[22rem] overflow-hidden rounded-2xl border border-border shadow-(--shadow-card) sm:h-[26rem]">
         <LeafletMap
           points={points}
@@ -112,7 +114,7 @@ export function CategoryMapPanel({ points, view, groups, listLimit, localeTag, l
       </div>
 
       {(showList || canNearMe) && (
-        <div className="space-y-3">
+        <div className="min-w-0 space-y-3">
           {canNearMe && (
             <div>
               <button
