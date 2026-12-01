@@ -21,7 +21,7 @@ the release below is approved and run. No database migration, seed or content ch
 | Structured data (JSON-LD) | Correct | Valid; WebSite, Organization (site name only), Place (village; geo only when verified), Breadcrumbs, NewsArticle only for NIRNA's own reporting, place types with address/phone only when verified. No government or Panchayat claims. |
 | One H1, server-rendered content | Correct | Checked on the main public pages. |
 | Google verification | Missing — awaiting owner | No verification file and no meta token on production. The Site Settings field "Google site verification" (meta-tag method) already exists. |
-| External news in the index | **Owner decision** | 189 of 232 sitemap URLs (Preview copy) are summaries of other publishers' articles, some not in the page's language (e.g. a Hindi headline under `/en`). See §5. |
+| Imported news in the index | Corrected (owner decision 1 Dec 2026) | All 189 published news items (Preview copy) were imported summaries of other publishers' articles (news API 178, official RSS 11), some not in the page's language. Now `noindex, follow` and out of the sitemap; still readable. See §5. |
 
 ## 2. Changes
 
@@ -38,6 +38,9 @@ the release below is approved and run. No database migration, seed or content ch
   A record without a title in the page's language, and an expired announcement, are `noindex`
   (still readable). Project search (`?q=`) is `noindex`.
 - `news/page.tsx` — news search (`?q=`) is `noindex, follow`.
+- `news/[slug]/page.tsx` — imported news (`newsOrigin` news API or official RSS) is `noindex, follow`;
+  news location pages (`/news/bidar`…) use the shared language links (`kn`/`en`/`x-default`, were
+  `kn-IN`/`en-IN` without `x-default`). The sitemap lists NIRNA's own reporting only.
 - Tests: `tests/unit/searchConsole.test.ts`, `tests/e2e/seo-search.e2e.spec.ts`; hreflang codes
   updated in `tests/e2e/frontend.e2e.spec.ts`.
 
@@ -49,12 +52,14 @@ the release below is approved and run. No database migration, seed or content ch
 | Section and CMS pages (incl. 4 new development pages) | 14 | 14 |
 | Religious places | 6 | 4 |
 | Other place / facility details | 3 | 0 |
-| News articles | 189 | 0 |
+| News articles (NIRNA's own reporting; none published yet) | 0 | 0 |
 | Development projects, meetings, announcements | 0 | 0 (none published yet) |
-| **Total** | **213** | **19** |
+| **Total** | **24** | **19** |
+
+Before this branch the same data gave 232 URLs, 189 of them imported news (now excluded).
 
 Left out on purpose: drafts and unpublished records; `noindex` or re-pointed CMS pages; a language
-without a name/title; expired or not-yet-live announcements; unapproved finance entries; admin,
+without a name/title; expired or not-yet-live announcements; unapproved finance entries; imported news; admin,
 API, preview routes; sign-in, registration, password and resident pages; filtered, paginated and
 search addresses; private documents; Events (no public pages yet).
 
@@ -73,16 +78,13 @@ Method agreed: Google's HTML file for the URL-prefix property `https://nirna.ver
 Alternative (only if chosen instead): the meta-tag method needs no deploy — paste the token into
 Admin › Site Settings › "Google site verification". Use one method, not both.
 
-## 5. Owner decision: external news
+## 5. Decision: imported news (owner, 1 December 2026)
 
 The daily news import stores short summaries of other publishers' articles with a link to the
-original. They are indexable and in the sitemap today. Options:
-
-- **A (recommended):** keep them on the site, but `noindex` them and leave them out of the sitemap;
-  index NIRNA's own reporting only. Avoids duplicate/thin-content signals and wrong-language pages.
-- **B:** keep as now.
-
-No change is made until decided.
+original. Decision: keep them on the site, but `noindex, follow` and out of the sitemap; NIRNA's
+own reporting (reporters, Super Admin) is what search engines are offered. Until NIRNA publishes
+its own articles, the sitemap has no news article URLs; the News portal pages themselves stay
+indexed. Search Console will list the imported articles under "Excluded by 'noindex' tag": expected.
 
 ## 6. Release (each step needs the owner's approval)
 

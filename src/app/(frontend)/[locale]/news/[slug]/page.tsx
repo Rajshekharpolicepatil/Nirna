@@ -2,13 +2,13 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 
 import { otherLocale } from '@/blocks/shared'
-import { newsLocations, type NewsLocation } from '@/collections/news/options'
+import { EXTERNAL_ORIGINS, newsLocations, type NewsLocation } from '@/collections/news/options'
 import { CmsPageView, cmsPageMetadata } from '@/components/layout/CmsPageView'
 import { NewsArticleView, NewsUnavailable } from '@/components/news/NewsArticleView'
 import { isLocale, locales, type Locale } from '@/i18n/config'
 import { getDictionary } from '@/i18n/getDictionary'
 import type { NewsPortalBlock } from '@/payload-types'
-import { generateMeta } from '@/seo/metadata'
+import { generateMeta, languageAlternates } from '@/seo/metadata'
 import { getNewsBySlug, getRelatedNews } from '@/utilities/newsQueries'
 import { getPageBySlug, getSiteSettings } from '@/utilities/queries'
 import { absoluteUrl } from '@/utilities/siteUrl'
@@ -44,19 +44,26 @@ export async function generateMetadata({ params }: PageProps<'/[locale]/news/[sl
       title: { absolute: `${area} · ${title}` },
       alternates: {
         canonical: absoluteUrl(`/${locale}/news/${slug}`),
-        languages: Object.fromEntries(locales.map((l) => [l === 'kn' ? 'kn-IN' : 'en-IN', absoluteUrl(`/${l}/news/${slug}`)])),
+        languages: languageAlternates((l) => `/${l}/news/${slug}`),
       },
     }
   }
   const doc = await getNewsBySlug(slug, locale)
-  if (!doc?.title) return { robots: { index: false, follow: true } }
+  // Missing: the page renders notFound() and Next.js adds the one "noindex" tag.
+  if (!doc) return {}
+  if (!doc.title) return { robots: { index: false, follow: true } }
   const other = await getNewsBySlug(slug, otherLocale(locale))
-  return generateMeta({
+  const meta = await generateMeta({
     collection: 'news',
     doc,
     locale,
     availableLocales: other?.title ? locales : [locale],
   })
+  // Imported news (other publishers' articles, summarised with a link to the original): readable
+  // here, but not offered to search engines — NIRNA's own reporting is what gets indexed.
+  const imported = doc.newsOrigin && EXTERNAL_ORIGINS.includes(doc.newsOrigin)
+  const indexed = typeof meta.robots === 'object' && meta.robots?.index
+  return imported && indexed ? { ...meta, robots: { index: false, follow: true } } : meta
 }
 
 export default async function NewsSlugPage({ params, searchParams }: PageProps<'/[locale]/news/[slug]'>) {

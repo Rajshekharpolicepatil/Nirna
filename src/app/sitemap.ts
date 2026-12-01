@@ -3,6 +3,7 @@ import type { MetadataRoute } from 'next'
 import { getPayload, type Where } from 'payload'
 
 import { defaultLocale, locales, type Locale } from '@/i18n/config'
+import { EXTERNAL_ORIGINS } from '@/collections/news/options'
 import { SECTIONS } from '@/components/places/sections'
 import { announcementPath, announcementsPath } from '@/lib/development/announcements'
 import { meetingPath, meetingsPath } from '@/lib/development/meetings'
@@ -26,7 +27,8 @@ export const dynamic = 'force-dynamic'
  */
 const SITEMAP_COLLECTIONS: { collection: LinkableCollection; where?: Where }[] = [
   { collection: 'pages' },
-  { collection: 'news' },
+  // NIRNA's own reporting only: imported news (other publishers' articles) is not indexed.
+  { collection: 'news', where: { newsOrigin: { not_in: [...EXTERNAL_ORIGINS] } } },
   ...Object.values(SECTIONS).map((s) => ({
     collection: s.collection,
     where: { category: { in: [...s.categories] } } as Where,

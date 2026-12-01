@@ -21,8 +21,8 @@ const rich = (text: string) => ({
 })
 const hours = (n: number) => new Date(Date.now() + n * 3600_000).toISOString()
 let payload: Payload
-const made = { users: [] as number[], projects: [] as number[], meetings: [] as number[], announcements: [] as number[] }
-const ref = { enOnly: '', draft: '', meeting: '', live: '', expired: '' }
+const made = { users: [] as number[], projects: [] as number[], meetings: [] as number[], announcements: [] as number[], news: [] as number[] }
+const ref = { enOnly: '', draft: '', meeting: '', live: '', expired: '', ownNews: `own-${run}`, importedNews: `imported-${run}` }
 
 type Head = { canonical: string[]; robots: string[]; alternates: Record<string, string>; urls: string[] }
 const head = async (page: Page, url: string) => {
@@ -81,12 +81,28 @@ test.describe('Search engines', () => {
     }
     ref.live = await notice(`Water cut ${run}`, { expiresAt: hours(48) })
     ref.expired = await notice(`Road closed ${run}`, { publishFrom: hours(-48), expiresAt: hours(-24) })
+
+    // NIRNA's own article, and an imported one (another publisher's, summarised with a link).
+    const news = async (data: Record<string, unknown>) => {
+      const n = await payload.create({ collection: 'news', locale: 'en', data: { category: 'village', coverageLocation: 'nirna', status: 'published', ...data } as never })
+      made.news.push(n.id)
+    }
+    await news({ title: `Own village story ${run}`, slug: ref.ownNews, newsOrigin: 'admin', summary: 'Reported by NIRNA.' })
+    await news({
+      title: `Imported story ${run}`,
+      slug: ref.importedNews,
+      newsOrigin: 'external_api',
+      sourceName: 'Example Publisher',
+      originalArticleUrl: `https://example.com/${run}`,
+      sourcePermissionStatus: 'headline-link',
+    })
   })
 
   test.afterAll(async () => {
     for (const id of made.announcements) await payload.delete({ collection: 'announcements', id, overrideAccess: true }).catch(() => undefined)
     for (const id of made.meetings) await payload.delete({ collection: 'meetings', id, overrideAccess: true }).catch(() => undefined)
     for (const id of made.projects) await payload.delete({ collection: 'development-projects', id, overrideAccess: true }).catch(() => undefined)
+    for (const id of made.news) await payload.delete({ collection: 'news', id, overrideAccess: true }).catch(() => undefined)
     for (const id of made.users) await payload.delete({ collection: 'users', id, overrideAccess: true }).catch(() => undefined)
   })
 
@@ -140,12 +156,15 @@ test.describe('Search engines', () => {
     expect(locs.has(`${base}/kn/gram-sabha/${ref.meeting}`) && locs.has(`${base}/en/gram-sabha/${ref.meeting}`), 'meeting in both languages').toBe(true)
     expect(locs.has(`${base}/en/announcements/${ref.live}`), 'live announcement').toBe(true)
     expect([...locs].some((l) => l.endsWith(`/${ref.expired}`)), 'expired announcement').toBe(false)
+    // News: NIRNA's own reporting only; imported articles are not listed.
+    expect(locs.has(`${base}/en/news/${ref.ownNews}`), 'own article').toBe(true)
+    expect([...locs].some((l) => l.endsWith(`/${ref.importedNews}`)), 'imported article').toBe(false)
     const enOnly = sm.entries.find((e) => e.loc === `${base}/en/development/projects/${ref.enOnly}`)!
     expect(Object.fromEntries(enOnly.alternates)).toEqual({ en: enOnly.loc, 'x-default': enOnly.loc })
   })
 
   test('pages in both languages: self-canonical and reciprocal hreflang', async ({ page }) => {
-    for (const p of ['', '/news', '/development/projects', '/gram-sabha', '/announcements', '/development/finance', `/gram-sabha/${ref.meeting}`]) {
+    for (const p of ['', '/news', '/news/bidar', '/development/projects', '/gram-sabha', '/announcements', '/development/finance', `/gram-sabha/${ref.meeting}`]) {
       const kn = await head(page, `/kn${p}`)
       const en = await head(page, `/en${p}`)
       for (const [h, l] of [[kn, 'kn'], [en, 'en']] as const) {
@@ -174,6 +193,11 @@ test.describe('Search engines', () => {
     const filtered = await head(page, '/en/announcements?category=water')
     expect(filtered.canonical).toEqual([`${base}/en/announcements`])
     expect((await head(page, `/en/announcements/${ref.expired}`)).robots).toEqual(['noindex, follow'])
+    // Imported news stays readable but is not offered to search engines; own reporting is.
+    const imported = await head(page, `/en/news/${ref.importedNews}`)
+    expect(imported.status).toBe(200)
+    expect(imported.robots).toEqual(['noindex, follow'])
+    expect((await head(page, `/en/news/${ref.ownNews}`)).robots).toEqual([expect.stringMatching(/^index, follow/)])
     expect((await head(page, `/en/announcements/${ref.live}`)).robots).toEqual([expect.stringMatching(/^index, follow/)])
     for (const p of ['/en/login', '/kn/register', '/en/forgot-password', '/en/resident/dashboard']) {
       const h = await head(page, p)
