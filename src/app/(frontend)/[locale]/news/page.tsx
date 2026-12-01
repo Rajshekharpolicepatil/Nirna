@@ -5,9 +5,14 @@ import { CmsPageView, cmsPageMetadata } from '@/components/layout/CmsPageView'
 import { isLocale } from '@/i18n/config'
 
 /** /news — the News portal (CMS page "news"); search and category come from the address. */
-export async function generateMetadata({ params }: PageProps<'/[locale]/news'>): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: PageProps<'/[locale]/news'>): Promise<Metadata> {
   const { locale } = await params
-  return isLocale(locale) ? cmsPageMetadata('news', locale) : {}
+  if (!isLocale(locale)) return {}
+  const meta = await cmsPageMetadata('news', locale)
+  // Category and page share the portal's address (canonical); a text search is not indexed.
+  const q = (await searchParams).q
+  const indexed = typeof meta.robots === 'object' && meta.robots?.index
+  return q && indexed ? { ...meta, robots: { index: false, follow: true } } : meta
 }
 
 export default async function NewsPage({ params, searchParams }: PageProps<'/[locale]/news'>) {

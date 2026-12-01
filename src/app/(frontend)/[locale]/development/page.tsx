@@ -15,6 +15,7 @@ import { getDictionary } from '@/i18n/getDictionary'
 import { announcementPath, announcementsPath } from '@/lib/development/announcements'
 import { formatMeetingTime, meetingPath, meetingsPath } from '@/lib/development/meetings'
 import { projectPath, projectsPath } from '@/lib/development/paths'
+import { routeMeta } from '@/seo/metadata'
 import { getPageBySlug } from '@/utilities/queries'
 
 /**
@@ -38,7 +39,7 @@ export async function generateMetadata({ params }: PageProps<'/[locale]/developm
   if (!isLocale(locale)) return {}
   if (await getPageBySlug(SLUG, locale)) return cmsPageMetadata(SLUG, locale)
   const d = (await dashboardTexts(locale)).dashboard
-  return { title: d?.heading ?? undefined, description: d?.intro ?? undefined }
+  return routeMeta({ locale, pathFor: (l) => `/${l}/development`, title: d?.heading, description: d?.intro })
 }
 
 const tile = 'flex flex-col gap-1 rounded-2xl border border-border bg-surface p-4 shadow-(--shadow-card) transition-colors hover:border-primary/50'

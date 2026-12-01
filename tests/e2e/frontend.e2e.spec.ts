@@ -12,8 +12,8 @@ test.describe('Locale routing', () => {
 
   test('hreflang alternates are present', async ({ page }) => {
     await page.goto('/en')
-    await expect(page.locator('link[rel="alternate"][hreflang="kn-IN"]')).toHaveCount(1)
-    await expect(page.locator('link[rel="alternate"][hreflang="en-IN"]')).toHaveCount(1)
+    await expect(page.locator('link[rel="alternate"][hreflang="kn"]')).toHaveCount(1)
+    await expect(page.locator('link[rel="alternate"][hreflang="en"]')).toHaveCount(1)
   })
 
   test('unknown pages return 404', async ({ page }) => {

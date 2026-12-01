@@ -1,0 +1,119 @@
+# Google Search Console and technical SEO — December 2026
+
+Branch `seo/search-console`, started from `0dacf5e` (live on production since 1 December 2026: the
+public-page fixes `c97d980` plus the separately approved map-panel fix). Nothing here is live until
+the release below is approved and run. No database migration, seed or content change.
+
+## 1. Audit (before this branch)
+
+| Requirement | Status | Notes |
+|---|---|---|
+| `robots.txt` (Next.js `app/robots.ts`) | Correct | Allows the site, keeps `/admin`, `/api/`, `/next/` out, names the sitemap; whole site `Disallow: /` on Preview or when Site Settings › "Hide the whole site" is on. Kept. |
+| XML sitemap (`app/sitemap.ts`) | Needed correction | Correct for Pages, News, Places, Facilities: published only, `noindex` and re-pointed pages left out, a language only where the record has a name/title, truthful `lastModified` (`updatedAt`). **Missing:** development projects, finance, Gram Sabha meetings, announcements. |
+| Canonical + hreflang, CMS documents (`generateMeta`) | Correct, codes changed | Self-canonical per language, links only to languages that exist, `x-default` = Kannada (where `/` leads) or the only language. hreflang codes were `kn-IN` / `en-IN`; now `kn` / `en`. |
+| Canonical + hreflang, development pages | Missing | Projects, finance, Gram Sabha and announcements (lists and records) had a title and description only. |
+| Robots on 404 pages | Needed correction | The layout's default `index, follow` appeared next to Next.js's `noindex` (two robots tags). |
+| Search results (`?q=`) | Needed correction | Indexable; now `noindex, follow`. Filters and pagination keep the list's canonical. |
+| Account and sign-in pages | Correct | `noindex, nofollow`; resident pages also require sign-in (authorization, not robots). |
+| Private documents | Correct | Served only through Payload's access-checked file route (private Blob store); not linked publicly, not in the sitemap. |
+| Preview deployments | Correct | Behind Vercel sign-in; `noindex` and `robots.txt` `Disallow: /` (`VERCEL_ENV` ≠ production); empty sitemap; canonicals name the production host. |
+| `/`, `/kn`, `/en` | Correct | `/` → 307 → `/kn` (default language); `/kn` and `/en` are self-canonical with reciprocal hreflang; `x-default` → `/kn`. |
+| Structured data (JSON-LD) | Correct | Valid; WebSite, Organization (site name only), Place (village; geo only when verified), Breadcrumbs, NewsArticle only for NIRNA's own reporting, place types with address/phone only when verified. No government or Panchayat claims. |
+| One H1, server-rendered content | Correct | Checked on the main public pages. |
+| Google verification | Missing — awaiting owner | No verification file and no meta token on production. The Site Settings field "Google site verification" (meta-tag method) already exists. |
+| External news in the index | **Owner decision** | 189 of 232 sitemap URLs (Preview copy) are summaries of other publishers' articles, some not in the page's language (e.g. a Hindi headline under `/en`). See §5. |
+
+## 2. Changes
+
+- `src/i18n/config.ts` — `hreflangCodes` (`kn`, `en`); `<html lang>` keeps `kn-IN` / `en-IN`.
+- `src/seo/metadata.ts` — `languageAlternates` shared with the sitemap; `routeMeta` for code-built
+  public pages (canonical, hreflang, robots, Open Graph); the layout sends a robots tag only for
+  `noindex` (hidden site, Preview), so 404 pages carry Next.js's `noindex` alone.
+- `src/seo/availability.ts` — languages a project, meeting or announcement has a title in.
+- `src/app/sitemap.ts` — adds `/development/projects`, `/development/finance`, `/gram-sabha`,
+  `/announcements` and each published project, published meeting and live (not expired)
+  announcement, per language with a title; list dates = newest record's `updatedAt`, none if empty.
+- Development pages (`development`, `development/projects`, `projects/[reference]`, `finance`,
+  `gram-sabha`, `gram-sabha/[slug]`, `announcements`, `announcements/[slug]`) — `routeMeta`.
+  A record without a title in the page's language, and an expired announcement, are `noindex`
+  (still readable). Project search (`?q=`) is `noindex`.
+- `news/page.tsx` — news search (`?q=`) is `noindex, follow`.
+- Tests: `tests/unit/searchConsole.test.ts`, `tests/e2e/seo-search.e2e.spec.ts`; hreflang codes
+  updated in `tests/e2e/frontend.e2e.spec.ts`.
+
+## 3. Sitemap (Preview copy of production, 30 Nov 2026, built with this branch)
+
+| Category | en | kn |
+|---|---|---|
+| Home | 1 | 1 |
+| Section and CMS pages (incl. 4 new development pages) | 14 | 14 |
+| Religious places | 6 | 4 |
+| Other place / facility details | 3 | 0 |
+| News articles | 189 | 0 |
+| Development projects, meetings, announcements | 0 | 0 (none published yet) |
+| **Total** | **213** | **19** |
+
+Left out on purpose: drafts and unpublished records; `noindex` or re-pointed CMS pages; a language
+without a name/title; expired or not-yet-live announcements; unapproved finance entries; admin,
+API, preview routes; sign-in, registration, password and resident pages; filtered, paginated and
+search addresses; private documents; Events (no public pages yet).
+
+## 4. Google verification
+
+Method agreed: Google's HTML file for the URL-prefix property `https://nirna.vercel.app/`.
+**Status: awaiting the owner's file.** Nothing is invented.
+
+1. In Search Console add the property `https://nirna.vercel.app/` (URL prefix), choose **HTML
+   file**, and download the file Google offers (named `google` + letters/digits + `.html`).
+2. Send that file unchanged. It goes into `public/` with its exact name and content; the proxy
+   already leaves such addresses alone (no language redirect) and the tests check the file is
+   served byte-for-byte with status 200.
+3. That is a one-file change; it is deployed like this release (§6) and then verified in Search Console.
+
+Alternative (only if chosen instead): the meta-tag method needs no deploy — paste the token into
+Admin › Site Settings › "Google site verification". Use one method, not both.
+
+## 5. Owner decision: external news
+
+The daily news import stores short summaries of other publishers' articles with a link to the
+original. They are indexable and in the sitemap today. Options:
+
+- **A (recommended):** keep them on the site, but `noindex` them and leave them out of the sitemap;
+  index NIRNA's own reporting only. Avoids duplicate/thin-content signals and wrong-language pages.
+- **B:** keep as now.
+
+No change is made until decided.
+
+## 6. Release (each step needs the owner's approval)
+
+1. Confirm production is still `dpl_ABPjMBMv1s4LmfdpdzAZomxLpeTm` (code `0dacf5e`).
+2. Deploy a clean `git archive` of this branch's commit with `vercel deploy --prod` (the Vercel
+   project's GitHub link points at `SAINATHPOLICEPATIL/Nirna`, whose `main` holds old code: do not
+   push there).
+3. Check on `https://nirna.vercel.app`: `/robots.txt`, `/sitemap.xml` (valid, 200, `kn`/`en`
+   hreflang), head tags of `/kn`, `/en`, `/en/news`, a news article, a place, `/kn/gram-sabha`,
+   `/en/development/projects`; a 404 has one `noindex`; `/en/login` is `noindex`; phone widths.
+4. Rollback: switch production back to `dpl_ABPjMBMv1s4LmfdpdzAZomxLpeTm`. No data involved.
+
+## 7. Search Console handover (after the release and the verification file)
+
+1. Open <https://search.google.com/search-console> with the owner's Google account.
+2. Add property → **URL prefix** → `https://nirna.vercel.app/`.
+3. Choose **HTML file** (or the meta tag, if chosen instead).
+4. Open `https://nirna.vercel.app/<the file name>` in a private window: it must show the one line.
+5. Click **Verify**. Keep the file in place permanently (removing it unverifies the property).
+6. **Sitemaps** → submit `sitemap.xml`. Expect "Success" and the discovered URL count.
+7. **URL inspection** for `/kn`, `/en`, `/kn/places/temples`, `/en/places/temples`, `/en/news`,
+   `/kn/development`, `/en/map`: "URL is on Google" or "can be indexed"; the Google-selected
+   canonical should equal the URL itself.
+8. **Pages** report: look only at genuine errors (404 for a listed URL, server errors, "Duplicate,
+   Google chose different canonical"). "Excluded by noindex" for account, search and expired pages
+   is expected.
+9. **Request indexing** only for the priority pages above (it has a daily quota); news articles
+   are picked up from the sitemap.
+10. Monthly: Pages report errors, sitemap last read date, Core Web Vitals and Mobile usability,
+    Manual actions and Security issues (should be none), top queries in Performance; after each
+    release, re-inspect `/kn` and `/en`.
+
+Verification and sitemap submission are done in the owner's Google account; they are not complete
+until Search Console shows them.

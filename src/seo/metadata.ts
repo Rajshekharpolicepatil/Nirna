@@ -3,7 +3,7 @@ import 'server-only'
 import type { Metadata } from 'next'
 import { draftMode } from 'next/headers'
 
-import { defaultLocale, locales, localeTags, type Locale } from '@/i18n/config'
+import { defaultLocale, hreflangCodes, locales, type Locale } from '@/i18n/config'
 import type { Media, SiteSetting } from '@/payload-types'
 import { getSiteSettings } from '@/utilities/queries'
 import { docPath, HOME_SLUG } from '@/utilities/routes'
@@ -59,16 +59,20 @@ export const shareImage = (media: Media | number | string | null | undefined) =>
   }
 }
 
-/** canonical + one hreflang link per language, plus x-default (the default language). */
-const languageAlternates = (
+/**
+ * One hreflang link per language the page exists in, plus x-default: the default language's
+ * version (where `/` redirects), or the only language there is. Shared with the sitemap.
+ */
+export const languageAlternates = (
   pathFor: (locale: Locale) => string,
   available: readonly Locale[] = locales,
-) => ({
-  ...Object.fromEntries(available.map((l) => [localeTags[l], absoluteUrl(pathFor(l))])),
-  'x-default': absoluteUrl(
-    pathFor(available.includes(defaultLocale) ? defaultLocale : (available[0] ?? defaultLocale)),
-  ),
-})
+): Record<string, string> =>
+  available.length === 0
+    ? {}
+    : {
+        ...Object.fromEntries(available.map((l) => [hreflangCodes[l], absoluteUrl(pathFor(l))])),
+        'x-default': absoluteUrl(pathFor(available.includes(defaultLocale) ? defaultLocale : available[0]!)),
+      }
 
 /**
  * Metadata for a CMS document page: title, description, canonical + hreflang, robots, Open Graph
@@ -87,9 +91,8 @@ export const generateMeta = async ({
   /** Languages the document exists in (default: all). Language links list only these. */
   availableLocales?: readonly Locale[]
 }): Promise<Metadata> => {
-  // Missing document (the page then renders notFound()): override the site-wide "index"
-  // default. Next.js also adds its own "noindex" tag to 404s; both say noindex.
-  if (!doc?.slug) return { robots: robots(false, true) }
+  // Missing document: the page renders notFound(), and Next.js adds the one "noindex" tag.
+  if (!doc?.slug) return {}
 
   const [{ isEnabled: draft }, settings] = await Promise.all([draftMode(), getSiteSettings(locale)])
   const seo = doc.seo ?? {}
@@ -160,7 +163,9 @@ export const generateSiteMeta = async (locale: Locale): Promise<Metadata> => {
     metadataBase: new URL(getSiteUrl()),
     title: { default: siteName, template: `%s | ${siteName}` },
     description,
-    robots: robots(index),
+    // Only "noindex" is site-wide (hidden site, Preview). Each indexable page states its own
+    // robots; a default "index" here would also land on 404 pages next to Next.js's "noindex".
+    ...(!index && { robots: robots(false) }),
     openGraph: {
       type: 'website',
       siteName,
@@ -174,6 +179,51 @@ export const generateSiteMeta = async (locale: Locale): Promise<Metadata> => {
       other: settings.bingSiteVerification
         ? { 'msvalidate.01': settings.bingSiteVerification }
         : undefined,
+    },
+  }
+}
+
+/**
+ * Metadata for a public page built in code (not a CMS document): canonical + hreflang for the
+ * languages it exists in, robots, Open Graph. `noindex` keeps a page reachable but out of search
+ * (search results, expired notices). Title and description come from the page's own texts.
+ */
+export const routeMeta = async ({
+  locale,
+  pathFor,
+  title,
+  description,
+  availableLocales = locales,
+  noindex = false,
+  type = 'website',
+}: {
+  locale: Locale
+  pathFor: (locale: Locale) => string
+  title?: string | null
+  description?: string | null
+  availableLocales?: readonly Locale[]
+  noindex?: boolean
+  type?: 'website' | 'article'
+}): Promise<Metadata> => {
+  const settings = await getSiteSettings(locale)
+  const hidden = isHiddenFromSearch(settings)
+  const url = absoluteUrl(pathFor(locale))
+  const text = tidy(description ?? '') || undefined
+  const image = shareImage(settings.ogImageDefault)
+  return {
+    ...(title && { title }),
+    ...(text && { description: text }),
+    alternates: { canonical: url, languages: languageAlternates(pathFor, availableLocales) },
+    robots: robots(!hidden && !noindex, !hidden),
+    openGraph: {
+      type,
+      siteName: settings.siteName ?? undefined,
+      locale: OG_LOCALE[locale],
+      alternateLocale: availableLocales.filter((l) => l !== locale).map((l) => OG_LOCALE[l]),
+      url,
+      ...(title && { title }),
+      ...(text && { description: text }),
+      ...(image && { images: [image] }),
     },
   }
 }

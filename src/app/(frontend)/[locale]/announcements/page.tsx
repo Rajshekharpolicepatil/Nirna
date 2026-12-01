@@ -11,12 +11,14 @@ import { isLocale, type Locale } from '@/i18n/config'
 import { getDictionary } from '@/i18n/getDictionary'
 import { ANNOUNCEMENT_CATEGORIES, announcementPath, announcementsPath } from '@/lib/development/announcements'
 import type { Announcement } from '@/payload-types'
+import { routeMeta } from '@/seo/metadata'
 
 export async function generateMetadata({ params }: PageProps<'/[locale]/announcements'>): Promise<Metadata> {
   const { locale } = await params
   if (!isLocale(locale)) return {}
   const l = (await announcementTexts(locale)).list
-  return { title: l?.heading ?? undefined, description: l?.intro ?? undefined }
+  // Category and page filters share the list's address (canonical).
+  return routeMeta({ locale, pathFor: announcementsPath, title: l?.heading, description: l?.intro })
 }
 
 type Row = Pick<Announcement, 'id' | 'title' | 'slug' | 'category' | 'summary' | 'liveFrom'>

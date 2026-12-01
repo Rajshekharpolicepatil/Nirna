@@ -13,12 +13,14 @@ import { getDictionary } from '@/i18n/getDictionary'
 import { projectPath } from '@/lib/development/paths'
 import { transactionReference } from '@/lib/development/finance'
 import { projectReference } from '@/lib/development/projects'
+import { routeMeta } from '@/seo/metadata'
 
 export async function generateMetadata({ params }: PageProps<'/[locale]/development/finance'>): Promise<Metadata> {
   const { locale } = await params
   if (!isLocale(locale)) return {}
   const f = (await developmentTexts(locale)).finance
-  return { title: f?.heading ?? undefined, description: f?.intro ?? undefined }
+  // Year and page filters share the page's address (canonical).
+  return routeMeta({ locale, pathFor: (l) => `/${l}/development/finance`, title: f?.heading, description: f?.intro })
 }
 
 const one = (v: string | string[] | undefined) => (typeof v === 'string' ? v : undefined)

@@ -12,12 +12,14 @@ import { isLocale, type Locale } from '@/i18n/config'
 import { getDictionary } from '@/i18n/getDictionary'
 import { formatMeetingTime, MEETING_TYPES, meetingPath, meetingsPath } from '@/lib/development/meetings'
 import type { Meeting, MeetingText } from '@/payload-types'
+import { routeMeta } from '@/seo/metadata'
 
 export async function generateMetadata({ params }: PageProps<'/[locale]/gram-sabha'>): Promise<Metadata> {
   const { locale } = await params
   if (!isLocale(locale)) return {}
   const l = (await meetingTexts(locale)).list
-  return { title: l?.heading ?? undefined, description: l?.intro ?? undefined }
+  // Type and page filters share the list's address (canonical).
+  return routeMeta({ locale, pathFor: meetingsPath, title: l?.heading, description: l?.intro })
 }
 
 type Row = Pick<Meeting, 'id' | 'title' | 'slug' | 'type' | 'status' | 'startsAt' | 'venue' | 'ward'>

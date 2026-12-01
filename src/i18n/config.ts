@@ -19,6 +19,15 @@ export const localeTags: Record<Locale, string> = {
   en: 'en-IN',
 }
 
+/**
+ * hreflang codes for search engines: the plain language (`kn`, `en`), so Kannada and English
+ * readers anywhere are matched, not only those in India. `<html lang>` keeps `localeTags`.
+ */
+export const hreflangCodes: Record<Locale, string> = {
+  kn: 'kn',
+  en: 'en',
+}
+
 export function isLocale(value: unknown): value is Locale {
   return typeof value === 'string' && (locales as readonly string[]).includes(value)
 }

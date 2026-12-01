@@ -2,10 +2,15 @@ import config from '@payload-config'
 import type { MetadataRoute } from 'next'
 import { getPayload, type Where } from 'payload'
 
-import { defaultLocale, locales, localeTags, type Locale } from '@/i18n/config'
+import { defaultLocale, locales, type Locale } from '@/i18n/config'
 import { SECTIONS } from '@/components/places/sections'
+import { announcementPath, announcementsPath } from '@/lib/development/announcements'
+import { meetingPath, meetingsPath } from '@/lib/development/meetings'
+import { projectPath, projectsPath } from '@/lib/development/paths'
+import { projectReference } from '@/lib/development/projects'
+import { titledLocales, type TitledCollection } from '@/seo/availability'
 import { pageImage } from '@/seo/documents'
-import { isHiddenFromSearch, shareImage } from '@/seo/metadata'
+import { isHiddenFromSearch, languageAlternates, shareImage } from '@/seo/metadata'
 import { getNamedLocales, getSiteSettings } from '@/utilities/queries'
 import { docPath, type LinkableCollection } from '@/utilities/routes'
 import { absoluteUrl } from '@/utilities/siteUrl'
@@ -69,11 +74,9 @@ const toUrls = (
 ): MetadataRoute.Sitemap => {
   const slug = doc.slug
   if (!slug || available.length === 0) return []
-  const url = (locale: Locale) => absoluteUrl(docPath(collection, slug, locale, doc.category))
-  const languages = {
-    ...Object.fromEntries(available.map((l) => [localeTags[l], url(l)])),
-    'x-default': url(available.includes(defaultLocale) ? defaultLocale : available[0]!),
-  }
+  const path = (locale: Locale) => docPath(collection, slug, locale, doc.category)
+  const url = (locale: Locale) => absoluteUrl(path(locale))
+  const languages = languageAlternates(path, available)
   const images = imagesOf(collection, doc)
   return available.map((locale) => ({
     url: url(locale),
@@ -130,5 +133,74 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       return rows.flatMap((doc) => toUrls(collection, doc, named ? (named.get(doc.id) ?? []) : locales))
     }),
   )
-  return lists.flat()
+  return [...lists.flat(), ...(await developmentUrls(payload))]
+}
+
+/** One entry per language, each listing the languages the page exists in (hreflang). */
+const pathUrls = (
+  pathFor: (locale: Locale) => string,
+  available: readonly Locale[],
+  lastModified?: null | string,
+): MetadataRoute.Sitemap => {
+  const languages = languageAlternates(pathFor, available)
+  return available.map((locale) => ({
+    url: absoluteUrl(pathFor(locale)),
+    ...(lastModified && { lastModified }),
+    alternates: { languages },
+  }))
+}
+
+type Payload = Awaited<ReturnType<typeof getPayload>>
+type Row = { id: number; slug?: null | string; createdAt: string; updatedAt: string }
+
+/**
+ * Village development (Phase 3): the projects, finance, Gram Sabha and announcement pages and each
+ * published record, in the languages it has a title in. Read with public access: unpublished
+ * projects and meetings, notices not yet live and unapproved finance entries are never listed.
+ * Expired announcements stay readable on the site for the record but are not listed (or indexed).
+ */
+const developmentUrls = async (payload: Payload): Promise<MetadataRoute.Sitemap> => {
+  const now = new Date().toISOString()
+  const find = async (collection: TitledCollection | 'fund-transactions', where: Where) =>
+    (
+      await payload.find({
+        collection,
+        where,
+        overrideAccess: false,
+        user: null,
+        depth: 0,
+        pagination: false,
+        sort: '-updatedAt',
+        select: { slug: true, createdAt: true, updatedAt: true } as never,
+      })
+    ).docs as unknown as Row[]
+  const published: Where = { _status: { equals: 'published' } }
+  const [projects, meetings, announcements, finance] = await Promise.all([
+    find('development-projects', published),
+    find('meetings', published),
+    find('announcements', {
+      and: [published, { liveFrom: { less_than_equal: now } }, { or: [{ expiresAt: { exists: false } }, { expiresAt: { greater_than: now } }] }],
+    }),
+    find('fund-transactions', {}),
+  ])
+  const [projectLangs, meetingLangs, announcementLangs] = await Promise.all([
+    titledLocales('development-projects', projects.map((d) => d.id)),
+    titledLocales('meetings', meetings.map((d) => d.id)),
+    titledLocales('announcements', announcements.map((d) => d.id)),
+  ])
+  // A list changes when one of its records does: its newest record's date (none: no date).
+  const newest = (rows: Row[]) => rows[0]?.updatedAt
+  return [
+    ...pathUrls(projectsPath, locales, newest(projects)),
+    ...pathUrls((l) => `/${l}/development/finance`, locales, newest(finance)),
+    ...pathUrls(meetingsPath, locales, newest(meetings)),
+    ...pathUrls(announcementsPath, locales, newest(announcements)),
+    ...projects.flatMap((d) =>
+      pathUrls((l) => projectPath(l, projectReference(d.id, d.createdAt)), projectLangs.get(d.id) ?? [], d.updatedAt),
+    ),
+    ...meetings.flatMap((d) => (d.slug ? pathUrls((l) => meetingPath(l, d.slug!), meetingLangs.get(d.id) ?? [], d.updatedAt) : [])),
+    ...announcements.flatMap((d) =>
+      d.slug ? pathUrls((l) => announcementPath(l, d.slug!), announcementLangs.get(d.id) ?? [], d.updatedAt) : [],
+    ),
+  ]
 }

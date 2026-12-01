@@ -14,12 +14,15 @@ import { getDictionary } from '@/i18n/getDictionary'
 import { projectPath, projectsPath } from '@/lib/development/paths'
 import { PROJECT_CATEGORIES, PROJECT_STATUSES, projectReference } from '@/lib/development/projects'
 import { resolveImage } from '@/utilities/media'
+import { routeMeta } from '@/seo/metadata'
 
-export async function generateMetadata({ params }: PageProps<'/[locale]/development/projects'>): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: PageProps<'/[locale]/development/projects'>): Promise<Metadata> {
   const { locale } = await params
   if (!isLocale(locale)) return {}
   const p = (await developmentTexts(locale)).projects
-  return { title: p?.heading ?? undefined, description: p?.intro ?? undefined }
+  // Filters and pages share the list's address (canonical); a text search is not indexed.
+  const { q } = cleanFilters(await searchParams)
+  return routeMeta({ locale, pathFor: projectsPath, title: p?.heading, description: p?.intro, noindex: Boolean(q) })
 }
 
 /**

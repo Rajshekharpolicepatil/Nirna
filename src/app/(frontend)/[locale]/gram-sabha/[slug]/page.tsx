@@ -14,7 +14,9 @@ import { textKey } from '@/globals/MeetingTexts'
 import { isLocale } from '@/i18n/config'
 import { getDictionary } from '@/i18n/getDictionary'
 import { projectPath } from '@/lib/development/paths'
-import { formatMeetingTime, meetingsPath, quorumMet } from '@/lib/development/meetings'
+import { formatMeetingTime, meetingPath, meetingsPath, quorumMet } from '@/lib/development/meetings'
+import { titledLocalesOf } from '@/seo/availability'
+import { routeMeta } from '@/seo/metadata'
 
 type RichValue = Parameters<typeof RichText>[0]['data']
 
@@ -22,7 +24,15 @@ export async function generateMetadata({ params }: PageProps<'/[locale]/gram-sab
   const { locale, slug } = await params
   if (!isLocale(locale)) return {}
   const found = await getMeeting(slug, locale)
-  return found ? { title: found.meeting.title } : {}
+  if (!found) return {}
+  const available = await titledLocalesOf('meetings', found.meeting.id)
+  return routeMeta({
+    locale,
+    pathFor: (l) => meetingPath(l, slug),
+    title: found.meeting.title,
+    availableLocales: available,
+    noindex: !available.includes(locale),
+  })
 }
 
 /**

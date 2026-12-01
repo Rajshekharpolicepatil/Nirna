@@ -16,8 +16,10 @@ import { statusKey } from '@/globals/DevelopmentTexts'
 import { isLocale } from '@/i18n/config'
 import { getDictionary } from '@/i18n/getDictionary'
 import { formatMeetingTime, meetingPath } from '@/lib/development/meetings'
-import { projectsPath } from '@/lib/development/paths'
+import { projectPath, projectsPath } from '@/lib/development/paths'
 import { projectReference } from '@/lib/development/projects'
+import { titledLocalesOf } from '@/seo/availability'
+import { routeMeta } from '@/seo/metadata'
 import { resolveImage } from '@/utilities/media'
 
 type RichValue = Parameters<typeof RichText>[0]['data']
@@ -26,7 +28,18 @@ export async function generateMetadata({ params }: PageProps<'/[locale]/developm
   const { locale, reference } = await params
   if (!isLocale(locale)) return {}
   const found = await getProject(reference, locale)
-  return found ? { title: found.project.title, description: found.project.summary ?? undefined } : {}
+  if (!found) return {}
+  const { project } = found
+  // Language links only to the languages the project has a title in; untitled here: not indexed.
+  const available = await titledLocalesOf('development-projects', project.id)
+  return routeMeta({
+    locale,
+    pathFor: (l) => projectPath(l, reference),
+    title: project.title,
+    description: project.summary,
+    availableLocales: available,
+    noindex: !available.includes(locale),
+  })
 }
 
 /**

@@ -8,7 +8,9 @@ import { Container } from '@/components/shared/Container'
 import { PageBanner } from '@/components/shared/PageBanner'
 import { isLocale } from '@/i18n/config'
 import { getDictionary } from '@/i18n/getDictionary'
-import { announcementsPath, formatAnnouncementTime, hasExpired } from '@/lib/development/announcements'
+import { announcementPath, announcementsPath, formatAnnouncementTime, hasExpired } from '@/lib/development/announcements'
+import { titledLocalesOf } from '@/seo/availability'
+import { routeMeta } from '@/seo/metadata'
 
 type RichValue = Parameters<typeof RichText>[0]['data']
 
@@ -16,7 +18,17 @@ export async function generateMetadata({ params }: PageProps<'/[locale]/announce
   const { locale, slug } = await params
   if (!isLocale(locale)) return {}
   const a = await getAnnouncement(slug, locale)
-  return a ? { title: a.title, description: a.summary ?? undefined } : {}
+  if (!a) return {}
+  const available = await titledLocalesOf('announcements', a.id)
+  return routeMeta({
+    locale,
+    pathFor: (l) => announcementPath(l, slug),
+    title: a.title,
+    description: a.summary,
+    availableLocales: available,
+    // An expired notice stays readable for the record, but should not be found as current news.
+    noindex: !available.includes(locale) || hasExpired(a),
+  })
 }
 
 /**
