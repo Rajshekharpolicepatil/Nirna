@@ -119,3 +119,34 @@ indexed. Search Console will list the imported articles under "Excluded by 'noin
 
 Verification and sitemap submission are done in the owner's Google account; they are not complete
 until Search Console shows them.
+
+## 8. Production release — 1 December 2026
+
+Approved by the owner and deployed from a clean `git archive` of `c73b8b3136faab4bbb7b5dd85ca25d2616edf7c3`
+(contains the map-panel fix `0dacf5e`) with `vercel deploy --prod`. No migration, seed, content
+script, environment or GitHub change.
+
+- Deployment `dpl_27cVQBENsgz1x7Jt6FadKg2vSMKb` (`nirna-56ayg0yay-policepatilsai123-3980.vercel.app`),
+  Ready, aliased to `nirna.vercel.app`. Previous (rollback): `dpl_ABPjMBMv1s4LmfdpdzAZomxLpeTm`.
+- `robots.txt`: 200, `Allow: /`, `/admin`, `/api/`, `/next/` disallowed, sitemap referenced; no
+  `Disallow: /`.
+- `sitemap.xml`: 200, valid XML, 43 URLs (en 24, kn 19) — home 1 + 1, section and CMS pages 14 + 14,
+  religious places 6 + 4, other place details 3 + 0; all on `https://nirna.vercel.app`; hreflang
+  `kn`/`en`/`x-default` only, all reciprocal. No news article URLs: all 209 published news items
+  in production are imported (news API 198, official RSS 11).
+- Imported news (3 checked): readable (200), `noindex, follow`, not in the sitemap, attribution and
+  original link shown. Two publishers (PIB, NewsBytes) refuse automated browsers ("Access Denied"),
+  so those links could not be opened by script; The Hindu's opened.
+- Bilingual pages (32 checked: home, about, places, temples, education, news, news locations,
+  development, projects, Gram Sabha, announcements, services, map, two temples — kn and en):
+  self-canonical, one `index, follow`, `kn`/`en`/`x-default` (no `kn-IN`/`en-IN`), one H1, title
+  and description. English-only places: `en` + `x-default` only; Kannada address 404.
+- Sign-in, registration, password and resident pages, admin: `noindex`; resident pages lead to
+  sign-in. News search: `noindex, follow`. 404s: status 404, one `noindex`, no canonical.
+- Structured data: valid; WebSite, Organization, Place, BreadcrumbList, PlaceOfWorship; no
+  government types.
+- Unchanged features: phone widths 320–390 px fit (map fix), desktop map/list side by side,
+  Services links and sign-in step, `/complaints` → Services, Temples and Religious Places,
+  language switch, `/` → `/kn`, News, development pages, resident and admin sign-in.
+
+Google Search Console: **not verified** — waiting for the owner's verification file (§4, §7).
