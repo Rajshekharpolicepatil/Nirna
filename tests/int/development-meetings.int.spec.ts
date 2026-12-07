@@ -43,7 +43,8 @@ const asUser = (u: User) => ({ overrideAccess: false as const, user: { ...u, col
 const PUBLIC = { overrideAccess: false as const, user: null }
 const grant = (scope: string, ...actions: string[]) => ({
   module: 'meetings',
-  scope,
+  viewScope: scope,
+  modifyScope: scope,
   ...Object.fromEntries(['view', 'create', 'edit', 'publish', 'delete'].map((a) => [a, actions.includes(a)])),
 })
 const days = (n: number) => new Date(Date.now() + n * 24 * 3600_000).toISOString()
@@ -125,7 +126,7 @@ describe('who may do what', () => {
     await expect(save(m.id, {}, editor)).rejects.toThrow(/permission to publish/)
     expect((await save(m.id, {}, publisher))._status).toBe('published')
 
-    const newsOnly = await makeUser('news', 'staff', { permissions: [{ module: 'news', scope: 'all', view: true, create: true, edit: true, publish: true, delete: false }] })
+    const newsOnly = await makeUser('news', 'staff', { permissions: [{ module: 'news', viewScope: 'all', modifyScope: 'all', view: true, create: true, edit: true, publish: true, delete: false }] })
     for (const [who, opts] of [['staff without Meetings', asUser(newsOnly)], ['public', PUBLIC]] as const) {
       await expect(payload.create({ collection: 'meetings', data: { title: 'x', type: 'gram_sabha', startsAt: days(5), venue: 'x' } as never, ...opts }), who).rejects.toThrow()
       await expect(payload.update({ collection: 'meetings', id: m.id, data: { venue: 'changed' } as never, ...opts }), who).rejects.toThrow()
@@ -272,7 +273,7 @@ describe('resolutions, project links and papers', () => {
     await save(m.id, { minutes: rich('Approved minutes'), minutesStatus: 'approved' }, publisher)
     expect((await visible()).sort()).toEqual([notice, minutes].sort())
     // Staff without Meetings cannot add papers to a meeting.
-    const dpOnly = await makeUser('dp', 'staff', { permissions: [{ module: 'development-projects', scope: 'all', view: true, create: true, edit: true, publish: false, delete: false }] })
+    const dpOnly = await makeUser('dp', 'staff', { permissions: [{ module: 'development-projects', viewScope: 'all', modifyScope: 'all', view: true, create: true, edit: true, publish: false, delete: false }] })
     await expect(
       payload.create({
         collection: 'documents',

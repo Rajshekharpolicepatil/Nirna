@@ -9,6 +9,8 @@ export const notificationCategories = [
   { label: 'Government scheme', value: 'scheme' },
   { label: 'Announcement', value: 'announcement' },
   { label: 'Emergency', value: 'emergency' },
+  // Admin accounts: content submitted for review / changes requested (User Management spec §4).
+  { label: 'Content review', value: 'content' },
 ] as const
 
 export type NotificationCategory = (typeof notificationCategories)[number]['value']

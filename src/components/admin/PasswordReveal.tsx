@@ -15,6 +15,7 @@ import { type ReactNode, useEffect } from 'react'
  *   the form; it says what it will do ("Show password" / "Hide password") and reports its state
  *   with aria-pressed.
  * - Boxes that appear later (a modal, "Change password") are found by watching the page.
+ * - Stays shown when the admin re-renders the form (React resets the type).
  */
 const MARK = 'data-nirna-reveal'
 const BUTTON_CLASS = 'nirna-reveal'
@@ -44,8 +45,9 @@ function enhance(input: HTMLInputElement) {
   render(button, false)
   button.addEventListener('click', (event) => {
     event.preventDefault()
-    const shown = input.type === 'password'
+    const shown = input.dataset.nirnaShown !== 'true' // the remembered state; the type may have just been reset by a re-render
     input.type = shown ? 'text' : 'password'
+    input.dataset.nirnaShown = String(shown)
     render(button, shown)
   })
   input.insertAdjacentElement('afterend', button)
@@ -53,6 +55,13 @@ function enhance(input: HTMLInputElement) {
 
 function scan(root: ParentNode) {
   root.querySelectorAll<HTMLInputElement>('input[type="password"]').forEach(enhance)
+  // A box the user chose to show stays shown after the admin re-renders it (React resets the type).
+  root.querySelectorAll<HTMLInputElement>(`input[${MARK}][data-nirna-shown="true"]`).forEach((input) => {
+    if (input.type !== 'password') return
+    input.type = 'text'
+    const button = input.nextElementSibling
+    if (button instanceof HTMLButtonElement && button.classList.contains(BUTTON_CLASS)) render(button, true)
+  })
   // A button whose box was replaced by the admin (re-rendered) is removed, never left behind.
   root.querySelectorAll<HTMLButtonElement>(`button.${BUTTON_CLASS}`).forEach((button) => {
     const box = button.previousElementSibling
@@ -72,7 +81,7 @@ export function PasswordReveal({ children }: { children?: ReactNode }) {
         scan(document)
       })
     })
-    observer.observe(document.body, { childList: true, subtree: true })
+    observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['type'] })
     return () => {
       observer.disconnect()
       if (queued) cancelAnimationFrame(queued)

@@ -19,6 +19,8 @@ import { auditNewsChange, auditNewsDelete } from '@/hooks/auditNews'
 import { revalidateHooks } from '@/hooks/revalidateSite'
 import { type Location, withinCoverage } from '@/lib/newsSync/rules'
 import { previewAdmin } from '@/utilities/generatePreviewPath'
+import { newsDrafts } from '@/lib/content/newsDrafts'
+import { withContentWorkflow } from '@/lib/content/workflow'
 
 import {
   articleLanguages,
@@ -54,7 +56,7 @@ const fallbackSlug = () => {
  *
  * Who may do what: access/news.ts (reporters, Panchayat Staff, public) and access/permissions.ts.
  */
-export const News: CollectionConfig = {
+export const News: CollectionConfig = withContentWorkflow({
   slug: 'news',
   labels: { singular: 'News article', plural: 'News' },
   admin: {
@@ -78,7 +80,9 @@ export const News: CollectionConfig = {
   },
   // Saved list views ("Pending review", "External news", …) — see queryPresets in payload.config.
   enableQueryPresets: true,
-  versions: { maxPerDoc: 30 },
+  // Payload drafts (Stage U3): a revision of a live article is saved as a draft version and the
+  // live article (the main record, `status: published`) stays unchanged until it is published.
+  versions: { drafts: true, maxPerDoc: 30 },
   trash: true,
   defaultSort: '-publishedAt',
   access: {
@@ -91,7 +95,9 @@ export const News: CollectionConfig = {
   hooks: {
     afterChange: [...revalidateHooks.afterChange, auditNewsChange],
     afterDelete: [...revalidateHooks.afterDelete, auditNewsDelete],
+    beforeOperation: [newsDrafts.beforeOperation],
     beforeChange: [
+      newsDrafts.fromPublishButtons,
       async ({ data, originalDoc, req, operation }) => {
         const now = new Date().toISOString()
         const superAdmin = isSuperAdmin(req.user)
@@ -111,11 +117,12 @@ export const News: CollectionConfig = {
             }
           }
           if (!trashingNow) {
-            // Anything that is or becomes public (publish, unpublish, editing a live article)
-            // needs Publish. Without it, work is saved as a draft for someone who has it.
+            // Anything that is or becomes public (publish, unpublish, changing the live article)
+            // needs Publish. Without it, changes are saved as a draft REVISION (Stage U3): the live
+            // article stays as it is until someone with Publish publishes the revision.
             const before = originalDoc?.status
             const after = data.status ?? before
-            if ((after === 'published' || before === 'published') && !can(user, 'news', 'publish')) {
+            if (!req.context.savingDraft && (after === 'published' || before === 'published') && !can(user, 'news', 'publish')) {
               throw new APIError(
                 'You can save drafts, but you do not have permission to publish or change published news.',
                 403,
@@ -240,6 +247,7 @@ export const News: CollectionConfig = {
         }
         return data
       },
+      newsDrafts.keepDraftFlagInStep,
     ],
   },
   fields: [
@@ -480,7 +488,15 @@ export const News: CollectionConfig = {
       defaultValue: 'draft',
       index: true,
       options: [...newsStatuses],
-      admin: { position: 'sidebar', description: 'Only “Published” is visible on the website.' },
+      // Its own database type: Payload's drafts field "_status" would otherwise get the same type
+      // name (enum_news_status) and the two would clash (as in Development projects).
+      enumName: 'enum_news_editorial_status',
+      // Set by Publish / Unpublish / Delete (and by the news import), not typed here (Stage U3).
+      admin: {
+        position: 'sidebar',
+        readOnly: true,
+        description: 'Only “Published” is visible on the website. Changes with Publish, Unpublish and Delete.',
+      },
     },
     {
       name: 'category',
@@ -581,4 +597,4 @@ export const News: CollectionConfig = {
     },
     assignedToField,
   ],
-}
+}, { ownTrash: true })

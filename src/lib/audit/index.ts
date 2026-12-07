@@ -51,13 +51,21 @@ export function redact(value: unknown, depth = 0): unknown {
 }
 
 const comparable = (v: unknown): string => {
-  // Relationships may arrive as objects or IDs: compare by ID.
-  const norm = (x: unknown): unknown =>
-    Array.isArray(x)
-      ? x.map(norm)
-      : x && typeof x === 'object' && 'id' in (x as object) && Object.keys(x as object).length > 2
-        ? (x as { id: unknown }).id
-        : x
+  // Relationships may arrive as whole documents or as IDs: compare documents by ID. Array rows
+  // (e.g. a permission row) also have an `id` but no timestamps: compare those field by field, so a
+  // switch changed inside an existing row is noticed.
+  const isDocument = (x: object) => 'id' in x && ('updatedAt' in x || 'createdAt' in x)
+  const norm = (x: unknown): unknown => {
+    if (Array.isArray(x)) return x.map(norm)
+    if (!x || typeof x !== 'object') return x
+    if (isDocument(x)) return (x as { id: unknown }).id
+    // Sorted keys: the same values in a different order are not a change.
+    return Object.fromEntries(
+      Object.entries(x as Record<string, unknown>)
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([k, val]) => [k, norm(val)]),
+    )
+  }
   return JSON.stringify(norm(v) ?? null)
 }
 

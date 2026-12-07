@@ -5,6 +5,7 @@ import { coordinateFields, seoFields, slugField, verificationFields } from '@/fi
 import { auditRecord } from '@/hooks/auditTrail'
 import { revalidateHooks } from '@/hooks/revalidateSite'
 import { previewAdmin } from '@/utilities/generatePreviewPath'
+import { withContentWorkflow } from '@/lib/content/workflow'
 
 const facilitiesGuard = publishGuard('facilities')
 const facilitiesAudit = auditRecord('facilities', 'facilities', 'name')
@@ -24,7 +25,7 @@ export const facilityCategories = [
 ]
 
 /** Schools, hospitals, banks, bus stop and other public facilities (requirements §11.4). */
-export const Facilities: CollectionConfig = {
+export const Facilities: CollectionConfig = withContentWorkflow({
   slug: 'facilities',
   admin: {
     ...previewAdmin('facilities'),
@@ -124,4 +125,4 @@ export const Facilities: CollectionConfig = {
     seoFields,
     assignedToField,
   ],
-}
+})

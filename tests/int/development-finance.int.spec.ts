@@ -43,7 +43,8 @@ const asUser = (u: User) => ({ overrideAccess: false as const, user: { ...u, col
 const PUBLIC = { overrideAccess: false as const, user: null }
 const grant = (module: string, scope: string, ...actions: string[]) => ({
   module,
-  scope,
+  viewScope: scope,
+  modifyScope: scope,
   ...Object.fromEntries(['view', 'create', 'edit', 'publish', 'delete'].map((a) => [a, actions.includes(a)])),
 })
 async function makeUser(tag: string, role: User['role'], extra: Record<string, unknown> = {}) {

@@ -92,7 +92,9 @@ export interface Config {
     'news-sync-logs': NewsSyncLog;
     'audit-log': AuditLog;
     'content-submissions': ContentSubmission;
+    'content-index': ContentIndex;
     users: User;
+    'permission-presets': PermissionPreset;
     residents: Resident;
     notifications: Notification;
     exports: Export;
@@ -155,7 +157,9 @@ export interface Config {
     'news-sync-logs': NewsSyncLogsSelect<false> | NewsSyncLogsSelect<true>;
     'audit-log': AuditLogSelect<false> | AuditLogSelect<true>;
     'content-submissions': ContentSubmissionsSelect<false> | ContentSubmissionsSelect<true>;
+    'content-index': ContentIndexSelect<false> | ContentIndexSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
+    'permission-presets': PermissionPresetsSelect<false> | PermissionPresetsSelect<true>;
     residents: ResidentsSelect<false> | ResidentsSelect<true>;
     notifications: NotificationsSelect<false> | NotificationsSelect<true>;
     exports: ExportsSelect<false> | ExportsSelect<true>;
@@ -467,7 +471,7 @@ export interface News {
    */
   slug: string;
   /**
-   * Only “Published” is visible on the website.
+   * Only “Published” is visible on the website. Changes with Publish, Unpublish and Delete.
    */
   status: 'draft' | 'published' | 'unpublished' | 'pending-review' | 'deleted' | 'archived';
   category: 'village' | 'education' | 'healthcare' | 'development' | 'government' | 'culture' | 'sports' | 'other';
@@ -498,9 +502,14 @@ export interface News {
    * Staff with “Assigned records only” can work on this record. Does not grant any permission by itself.
    */
   assignedTo?: (number | User)[] | null;
+  reviewStatus?: ('none' | 'pending' | 'changes-requested') | null;
+  reviewRequestNote?: string | null;
+  reviewSubmittedBy?: (number | null) | User;
+  reviewSubmittedAt?: string | null;
   updatedAt: string;
   createdAt: string;
   deletedAt?: string | null;
+  _status?: ('draft' | 'published') | null;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -563,7 +572,7 @@ export interface Media {
   };
 }
 /**
- * Super Admin, Panchayat Staff and News Reporters. When you add someone, type any temporary password — it is discarded. They receive an email invitation and choose their own password.
+ * Super Admin, Panchayat Staff and News Reporters. When you add someone, the password you type is their password: share it with them directly (or tick “Email an invitation instead”). Saved passwords can never be shown, only replaced.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "users".
@@ -571,6 +580,10 @@ export interface Media {
 export interface User {
   id: number;
   name: string;
+  /**
+   * Leave unticked to share the password above with the person yourself (it works at once). Tick to email them a link to choose their own password.
+   */
+  sendInvitation?: boolean | null;
   /**
    * Needed only when you change your own password.
    */
@@ -580,6 +593,10 @@ export interface User {
    * Only Active accounts can do anything. Suspending ends the person’s sessions at once; their articles and history are kept.
    */
   accountStatus: 'invited' | 'active' | 'suspended' | 'expired' | 'deactivated';
+  /**
+   * Optional. Fills the role and permissions for you; you can still change any switch afterwards (for this person only). “Custom” = leave empty and tick the switches yourself.
+   */
+  permissionPreset?: (number | null) | PermissionPreset;
   /**
    * One row per module. Each switch is independent (Create does not include Edit, Edit does not include Publish). Changes apply at once.
    */
@@ -598,15 +615,71 @@ export interface User {
           | 'finance'
           | 'meetings'
           | 'announcements';
-        scope: 'all' | 'assigned' | 'department';
         view?: boolean | null;
         create?: boolean | null;
         edit?: boolean | null;
         publish?: boolean | null;
         delete?: boolean | null;
+        /**
+         * For View.
+         */
+        viewScope: 'all' | 'assigned' | 'selected' | 'department';
+        /**
+         * For Create, Edit, Publish and Delete. If seeing is limited, this must be the same.
+         */
+        modifyScope: 'all' | 'assigned' | 'selected' | 'department';
+        scope?: ('all' | 'assigned' | 'department') | null;
+        /**
+         * Search and tick the records this person works on. Records assigned to them stay included.
+         */
+        selectedRecords?:
+          | (
+              | {
+                  relationTo: 'news';
+                  value: number | News;
+                }
+              | {
+                  relationTo: 'events';
+                  value: number | Event;
+                }
+              | {
+                  relationTo: 'places';
+                  value: number | Place;
+                }
+              | {
+                  relationTo: 'facilities';
+                  value: number | Facility;
+                }
+              | {
+                  relationTo: 'map-locations';
+                  value: number | MapLocation;
+                }
+              | {
+                  relationTo: 'resident-submissions';
+                  value: number | ResidentSubmission;
+                }
+              | {
+                  relationTo: 'development-projects';
+                  value: number | DevelopmentProject;
+                }
+              | {
+                  relationTo: 'meetings';
+                  value: number | Meeting;
+                }
+              | {
+                  relationTo: 'announcements';
+                  value: number | Announcement;
+                }
+            )[]
+          | null;
         id?: string | null;
       }[]
     | null;
+  /**
+   * They can set a new password for the accounts chosen below — never for a Super Admin or a resident. Every reset signs that person out everywhere and is recorded.
+   */
+  canResetPasswords?: boolean | null;
+  passwordResetTargets?: (number | User)[] | null;
   statusChange?: {
     /**
      * Why the account was suspended, deactivated or reactivated (internal).
@@ -626,7 +699,7 @@ export interface User {
    */
   coverageLocation?: ('nirna' | 'bidar' | 'karnataka' | 'india' | 'all') | null;
   /**
-   * For future department administrators. Not used for residents.
+   * Their department. Used by the “My department's records” option in Module permissions.
    */
   department?: (number | null) | Department;
   /**
@@ -670,436 +743,53 @@ export interface User {
   collection: 'users';
 }
 /**
+ * Starting points for new accounts. Applying a preset copies its permissions onto that one account; changing a preset here does not change existing accounts.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "departments".
+ * via the `definition` "permission-presets".
  */
-export interface Department {
+export interface PermissionPreset {
   id: number;
   name: string;
-  type: 'panchayat' | 'education' | 'healthcare' | 'temple' | 'public-works' | 'other';
   description?: string | null;
   /**
-   * Only verified contact details.
+   * The role the account gets. Module rows apply to Panchayat Staff accounts only.
    */
-  contact?: {
-    phone?: string | null;
-    email?: string | null;
-    verified?: boolean | null;
-  };
-  status: 'active' | 'inactive';
+  role: 'super-admin' | 'staff' | 'reporter';
   /**
-   * Facilities linked to this department.
+   * One row per module. Each switch is independent (Create does not include Edit, Edit does not include Publish). Changes apply at once.
    */
-  facilities?: {
-    docs?: (number | Facility)[];
-    hasNextPage?: boolean;
-    totalDocs?: number;
-  };
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "facilities".
- */
-export interface Facility {
-  id: number;
-  name: string;
-  /**
-   * Used in the page address. Leave empty to generate it from the name (English, or the Kannada spelled in Latin letters).
-   */
-  slug: string;
-  category:
-    | 'government-school'
-    | 'private-school'
-    | 'college'
-    | 'government-hospital'
-    | 'private-hospital'
-    | 'clinic'
-    | 'bank'
-    | 'bus-stop'
-    | 'public-facility'
-    | 'government-office'
-    | 'other-service';
-  department?: (number | null) | Department;
-  /**
-   * Shown under "Featured Places" on /places once the entry is verified.
-   */
-  featured?: boolean | null;
-  summary?: string | null;
-  description?: {
-    root: {
-      type: string;
-      children: {
-        type: any;
-        version: number;
-        [k: string]: unknown;
-      }[];
-      direction: ('ltr' | 'rtl') | null;
-      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
-      indent: number;
-      version: number;
-    };
-    [k: string]: unknown;
-  } | null;
-  /**
-   * Verified services only (e.g. classes offered, OPD, emergency).
-   */
-  services?: string | null;
-  /**
-   * Verified only, e.g. "Classes 1–7", "PUC Science". Shown as a list.
-   */
-  programmes?:
+  permissions?:
     | {
-        label?: string | null;
-        id?: string | null;
-      }[]
-    | null;
-  /**
-   * Area of the village (used by the "By location" filter).
-   */
-  locality?: string | null;
-  address?: string | null;
-  phone?: string | null;
-  email?: string | null;
-  openingHours?: string | null;
-  images?: (number | Media)[] | null;
-  latitude?: number | null;
-  longitude?: number | null;
-  coordinatesVerified?: boolean | null;
-  /**
-   * How the coordinates were verified (e.g. "GPS on site, 2026-11-10").
-   */
-  coordinatesSource?: string | null;
-  verificationStatus: 'unverified' | 'verified';
-  /**
-   * Where this information came from (person, document, website).
-   */
-  source?: string | null;
-  /**
-   * When this entry was last checked for accuracy.
-   */
-  lastReviewed?: string | null;
-  /**
-   * How this page appears in Google and when its link is shared on WhatsApp or Facebook. Empty fields use the page’s own title, summary and first photo — or press “Auto-generate” to fill a field from them, then adjust it.
-   */
-  seo?: {
-    title?: string | null;
-    description?: string | null;
-    /**
-     * Empty: the first photo is used. Best under 500 KB (uploads up to 10 MB).
-     */
-    image?: (number | null) | Media;
-    /**
-     * Also leaves the page out of the sitemap.
-     */
-    noindex?: boolean | null;
-    /**
-     * Rarely needed: only when this content is a copy of another page. Leave empty to use this page’s own address.
-     */
-    canonicalUrl?: string | null;
-  };
-  /**
-   * Staff with “Assigned records only” can work on this record. Does not grant any permission by itself.
-   */
-  assignedTo?: (number | User)[] | null;
-  updatedAt: string;
-  createdAt: string;
-  _status?: ('draft' | 'published') | null;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "audit-log".
- */
-export interface AuditLog {
-  id: number;
-  action:
-    | 'article.created'
-    | 'article.edited'
-    | 'article.published'
-    | 'article.unpublished'
-    | 'article.deleted'
-    | 'article.restored'
-    | 'article.purged'
-    | 'external.imported'
-    | 'external.approved'
-    | 'external.rejected'
-    | 'source.enabled'
-    | 'source.disabled'
-    | 'sync.started'
-    | 'sync.completed'
-    | 'record.created'
-    | 'record.edited'
-    | 'record.published'
-    | 'record.unpublished'
-    | 'record.deleted'
-    | 'media.uploaded'
-    | 'media.edited'
-    | 'media.deleted'
-    | 'account.created'
-    | 'account.invited'
-    | 'account.invitation_accepted'
-    | 'account.updated'
-    | 'account.role_changed'
-    | 'account.permissions_changed'
-    | 'account.status_changed'
-    | 'account.expiry_changed'
-    | 'account.deleted'
-    | 'account.sessions_revoked'
-    | 'resident.registered'
-    | 'resident.registration_duplicate'
-    | 'resident.verified'
-    | 'resident.profile_updated'
-    | 'resident.status_changed'
-    | 'resident.email_change_requested'
-    | 'resident.email_changed'
-    | 'resident.deletion_requested'
-    | 'resident.deletion_cancelled'
-    | 'resident.deletion_approved'
-    | 'resident.deletion_rejected'
-    | 'auth.login'
-    | 'auth.logout'
-    | 'auth.login_failed'
-    | 'auth.password_reset_requested'
-    | 'auth.password_reset_unknown'
-    | 'auth.password_changed'
-    | 'users.exported'
-    | 'submission.created'
-    | 'submission.status_changed'
-    | 'submission.assigned'
-    | 'submission.updated'
-    | 'submission.replied'
-    | 'submission.info_provided'
-    | 'submission.note_added'
-    | 'submission.reopened'
-    | 'submission.withdrawn'
-    | 'submission.rated'
-    | 'submission.deleted'
-    | 'submission.update_deleted'
-    | 'submission.overdue_flagged'
-    | 'suggestion.reviewed'
-    | 'submission.anonymised'
-    | 'notifications.cleaned'
-    | 'finance.submitted'
-    | 'finance.approved'
-    | 'finance.rejected'
-    | 'finance.withdrawn'
-    | 'meeting.scheduled'
-    | 'meeting.notice_published'
-    | 'meeting.postponed'
-    | 'meeting.cancelled'
-    | 'meeting.held'
-    | 'meeting.minutes_approved'
-    | 'meeting.resolution_added'
-    | 'announcement.emergency_issued'
-    | 'announcement.notices_sent';
-  module?:
-    | (
-        | 'news'
-        | 'events'
-        | 'places'
-        | 'facilities'
-        | 'map-locations'
-        | 'media'
-        | 'accounts'
-        | 'residents'
-        | 'auth'
-        | 'exports'
-        | 'feedback'
-        | 'project-suggestions'
-        | 'complaints'
-        | 'suggestions'
-        | 'development-projects'
-        | 'finance'
-        | 'meetings'
-        | 'announcements'
-      )
-    | null;
-  actorType: 'user' | 'resident' | 'system';
-  actor?: (number | null) | User;
-  actorResident?: (number | null) | Resident;
-  /**
-   * Name/email at the time.
-   */
-  actorLabel?: string | null;
-  targetCollection?: string | null;
-  recordId?: number | null;
-  recordTitle?: string | null;
-  source?: (number | null) | NewsSource;
-  /**
-   * Short summary, e.g. the new status.
-   */
-  result?: string | null;
-  /**
-   * Changed fields: previous and new values (secrets removed).
-   */
-  changes?:
-    | {
-        [k: string]: unknown;
-      }
-    | unknown[]
-    | string
-    | number
-    | boolean
-    | null;
-  /**
-   * Context, e.g. the assignment or Super Admin acting on a staff record.
-   */
-  details?:
-    | {
-        [k: string]: unknown;
-      }
-    | unknown[]
-    | string
-    | number
-    | boolean
-    | null;
-  ipHash?: string | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * Villagers registered on the public website. They cannot open this admin panel.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "residents".
- */
-export interface Resident {
-  id: number;
-  name: string;
-  mobile?: string | null;
-  ward?: string | null;
-  preferredLanguage: 'kn' | 'en';
-  /**
-   * Emergency alerts are always shown and cannot be switched off.
-   */
-  notificationPreferences?: {
-    complaint?: boolean | null;
-    feedback?: boolean | null;
-    project?: boolean | null;
-    meeting?: boolean | null;
-    event?: boolean | null;
-    scheme?: boolean | null;
-    announcement?: boolean | null;
-  };
-  emailUpdates?: boolean | null;
-  emailChange?: {
-    newEmail?: string | null;
-    tokenHash?: string | null;
-    expiresAt?: string | null;
-  };
-  accountStatus: 'pending-verification' | 'active' | 'suspended' | 'deletion-requested' | 'deleted';
-  statusChange?: {
-    /**
-     * Why the account was suspended, deactivated or reactivated (internal).
-     */
-    reason?: string | null;
-    changedAt?: string | null;
-    changedBy?: (number | null) | User;
-  };
-  lastLoginAt?: string | null;
-  /**
-   * To decide: choose Approve or Reject, give a reason and save. Approving erases the name, email, mobile and ward permanently and keeps the record anonymously; it cannot be undone. Rejecting makes the account active again.
-   */
-  deletionRequest?: {
-    requestedAt?: string | null;
-    reason?: string | null;
-    decision?: ('pending' | 'approved' | 'rejected') | null;
-    decisionReason?: string | null;
-    decidedAt?: string | null;
-    decidedBy?: (number | null) | User;
-  };
-  registrationKey?: string | null;
-  /**
-   * What this resident did (from the Audit Log).
-   */
-  activity?: {
-    docs?: (number | AuditLog)[];
-    hasNextPage?: boolean;
-    totalDocs?: number;
-  };
-  updatedAt: string;
-  createdAt: string;
-  email: string;
-  resetPasswordToken?: string | null;
-  resetPasswordExpiration?: string | null;
-  salt?: string | null;
-  hash?: string | null;
-  resetPasswordRequestedAt?: string | null;
-  _verified?: boolean | null;
-  _verificationToken?: string | null;
-  loginAttempts?: number | null;
-  lockUntil?: string | null;
-  sessions?:
-    | {
-        id: string;
-        createdAt?: string | null;
-        expiresAt: string;
-      }[]
-    | null;
-  password?: string | null;
-  collection: 'residents';
-}
-/**
- * Approved APIs and RSS feeds. Articles they bring in are saved to News; uncertain ones wait in Pending review.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "news-sources".
- */
-export interface NewsSource {
-  id: number;
-  name: string;
-  provider: 'gnews' | 'rss';
-  enabled?: boolean | null;
-  /**
-   * Off: everything from this source waits in Pending review.
-   */
-  autoPublish?: boolean | null;
-  /**
-   * Only feeds checked to work. Do not guess addresses.
-   */
-  feedUrl?: string | null;
-  /**
-   * One API request each per sync. Keep the number small: the free GNews plan allows 100 requests a day.
-   */
-  queries?:
-    | {
-        query: string;
+        module:
+          | 'news'
+          | 'events'
+          | 'places'
+          | 'facilities'
+          | 'map-locations'
+          | 'feedback'
+          | 'project-suggestions'
+          | 'complaints'
+          | 'development-projects'
+          | 'finance'
+          | 'meetings'
+          | 'announcements';
+        view?: boolean | null;
+        create?: boolean | null;
+        edit?: boolean | null;
+        publish?: boolean | null;
+        delete?: boolean | null;
         /**
-         * Most local area this search targets.
+         * For View.
          */
-        coverageLocation: 'nirna' | 'bidar' | 'karnataka' | 'india';
+        viewScope: 'all' | 'assigned' | 'selected' | 'department';
+        /**
+         * For Create, Edit, Publish and Delete. If seeing is limited, this must be the same.
+         */
+        modifyScope: 'all' | 'assigned' | 'selected' | 'department';
         id?: string | null;
       }[]
     | null;
-  /**
-   * Areas this source may report on.
-   */
-  coverageLocations?: ('nirna' | 'bidar' | 'karnataka' | 'india')[] | null;
-  defaultCategory?:
-    ('village' | 'education' | 'healthcare' | 'development' | 'government' | 'culture' | 'sports' | 'other') | null;
-  /**
-   * Language the source publishes in.
-   */
-  sourceLanguage?: ('kn' | 'en' | 'hi' | 'other') | null;
-  trustLevel: 'official' | 'trusted' | 'standard';
-  /**
-   * What this source’s terms allow us to show. Unknown = always review.
-   */
-  contentUsage: 'unknown' | 'headline-link' | 'summary' | 'full' | 'not-permitted';
-  allowImages?: boolean | null;
-  /**
-   * Credit line the source requires, e.g. “Source: PIB”.
-   */
-  attributionText?: string | null;
-  /**
-   * Where the terms were checked.
-   */
-  termsUrl?: string | null;
-  notes?: string | null;
-  lastSyncAt?: string | null;
-  lastSuccessAt?: string | null;
-  lastError?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1160,8 +850,13 @@ export interface Event {
    * Staff with “Assigned records only” can work on this record. Does not grant any permission by itself.
    */
   assignedTo?: (number | User)[] | null;
+  reviewStatus?: ('none' | 'pending' | 'changes-requested') | null;
+  reviewRequestNote?: string | null;
+  reviewSubmittedBy?: (number | null) | User;
+  reviewSubmittedAt?: string | null;
   updatedAt: string;
   createdAt: string;
+  deletedAt?: string | null;
   _status?: ('draft' | 'published') | null;
 }
 /**
@@ -1314,8 +1009,1159 @@ export interface Place {
    * Staff with “Assigned records only” can work on this record. Does not grant any permission by itself.
    */
   assignedTo?: (number | User)[] | null;
+  reviewStatus?: ('none' | 'pending' | 'changes-requested') | null;
+  reviewRequestNote?: string | null;
+  reviewSubmittedBy?: (number | null) | User;
+  reviewSubmittedAt?: string | null;
   updatedAt: string;
   createdAt: string;
+  deletedAt?: string | null;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "facilities".
+ */
+export interface Facility {
+  id: number;
+  name: string;
+  /**
+   * Used in the page address. Leave empty to generate it from the name (English, or the Kannada spelled in Latin letters).
+   */
+  slug: string;
+  category:
+    | 'government-school'
+    | 'private-school'
+    | 'college'
+    | 'government-hospital'
+    | 'private-hospital'
+    | 'clinic'
+    | 'bank'
+    | 'bus-stop'
+    | 'public-facility'
+    | 'government-office'
+    | 'other-service';
+  department?: (number | null) | Department;
+  /**
+   * Shown under "Featured Places" on /places once the entry is verified.
+   */
+  featured?: boolean | null;
+  summary?: string | null;
+  description?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  /**
+   * Verified services only (e.g. classes offered, OPD, emergency).
+   */
+  services?: string | null;
+  /**
+   * Verified only, e.g. "Classes 1–7", "PUC Science". Shown as a list.
+   */
+  programmes?:
+    | {
+        label?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Area of the village (used by the "By location" filter).
+   */
+  locality?: string | null;
+  address?: string | null;
+  phone?: string | null;
+  email?: string | null;
+  openingHours?: string | null;
+  images?: (number | Media)[] | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  coordinatesVerified?: boolean | null;
+  /**
+   * How the coordinates were verified (e.g. "GPS on site, 2026-11-10").
+   */
+  coordinatesSource?: string | null;
+  verificationStatus: 'unverified' | 'verified';
+  /**
+   * Where this information came from (person, document, website).
+   */
+  source?: string | null;
+  /**
+   * When this entry was last checked for accuracy.
+   */
+  lastReviewed?: string | null;
+  /**
+   * How this page appears in Google and when its link is shared on WhatsApp or Facebook. Empty fields use the page’s own title, summary and first photo — or press “Auto-generate” to fill a field from them, then adjust it.
+   */
+  seo?: {
+    title?: string | null;
+    description?: string | null;
+    /**
+     * Empty: the first photo is used. Best under 500 KB (uploads up to 10 MB).
+     */
+    image?: (number | null) | Media;
+    /**
+     * Also leaves the page out of the sitemap.
+     */
+    noindex?: boolean | null;
+    /**
+     * Rarely needed: only when this content is a copy of another page. Leave empty to use this page’s own address.
+     */
+    canonicalUrl?: string | null;
+  };
+  /**
+   * Staff with “Assigned records only” can work on this record. Does not grant any permission by itself.
+   */
+  assignedTo?: (number | User)[] | null;
+  reviewStatus?: ('none' | 'pending' | 'changes-requested') | null;
+  reviewRequestNote?: string | null;
+  reviewSubmittedBy?: (number | null) | User;
+  reviewSubmittedAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  deletedAt?: string | null;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "departments".
+ */
+export interface Department {
+  id: number;
+  name: string;
+  type: 'panchayat' | 'education' | 'healthcare' | 'temple' | 'public-works' | 'other';
+  description?: string | null;
+  /**
+   * Only verified contact details.
+   */
+  contact?: {
+    phone?: string | null;
+    email?: string | null;
+    verified?: boolean | null;
+  };
+  status: 'active' | 'inactive';
+  /**
+   * Facilities linked to this department.
+   */
+  facilities?: {
+    docs?: (number | Facility)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "map-locations".
+ */
+export interface MapLocation {
+  id: number;
+  name: string;
+  category:
+    | 'school'
+    | 'college'
+    | 'hospital'
+    | 'temple'
+    | 'church'
+    | 'masjid'
+    | 'bank'
+    | 'bus-stop'
+    | 'public-facility'
+    | 'landmark';
+  /**
+   * Link to a Place page (optional).
+   */
+  place?: (number | null) | Place;
+  /**
+   * Link to a Facility page (optional).
+   */
+  facility?: (number | null) | Facility;
+  description?: string | null;
+  latitude: number;
+  longitude: number;
+  coordinatesVerified?: boolean | null;
+  /**
+   * How the coordinates were verified (e.g. "GPS on site, 2026-11-10").
+   */
+  coordinatesSource?: string | null;
+  /**
+   * Staff with “Assigned records only” can work on this record. Does not grant any permission by itself.
+   */
+  assignedTo?: (number | User)[] | null;
+  reviewStatus?: ('none' | 'pending' | 'changes-requested') | null;
+  reviewRequestNote?: string | null;
+  reviewSubmittedBy?: (number | null) | User;
+  reviewSubmittedAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  deletedAt?: string | null;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * Feedback, project suggestions and complaints sent by residents. Replies and internal notes are added in the history below each record.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "resident-submissions".
+ */
+export interface ResidentSubmission {
+  id: number;
+  /**
+   * Quoted by the resident, e.g. CP-2026-000123.
+   */
+  reference?: string | null;
+  kind: 'panchayat_feedback' | 'project_suggestion' | 'complaint';
+  /**
+   * Only the allowed next steps are accepted.
+   */
+  status:
+    | 'submitted'
+    | 'under_review'
+    | 'needs_information'
+    | 'assigned'
+    | 'in_progress'
+    | 'resolved'
+    | 'closed'
+    | 'rejected'
+    | 'withdrawn';
+  /**
+   * Set from the resident’s own sign-in; never changes. Empty (Deleted resident) once the record is anonymised.
+   */
+  resident?: (number | null) | Resident;
+  title: string;
+  description: string;
+  category?: (number | null) | ComplaintCategory;
+  /**
+   * As named by the resident (Development Projects module not built yet).
+   */
+  projectName?: string | null;
+  projectPlace?: string | null;
+  issueType?: ('suggestion' | 'delay' | 'quality' | 'other') | null;
+  language?: ('kn' | 'en') | null;
+  /**
+   * Negative criticism is never a reason to reject.
+   */
+  rejectionReason?: ('duplicate' | 'abusive' | 'not_panchayat' | 'other') | null;
+  /**
+   * Shown to the resident.
+   */
+  rejectionNote?: string | null;
+  assignedDepartment?: (number | null) | Department;
+  /**
+   * Set by the Super Admin.
+   */
+  assignedTo?: (number | null) | User;
+  priority?: ('low' | 'normal' | 'high' | 'urgent') | null;
+  responseDueAt?: string | null;
+  resolutionDueAt?: string | null;
+  /**
+   * Set by the daily check.
+   */
+  overdue?: boolean | null;
+  reopenCount?: number | null;
+  lastResponseAt?: string | null;
+  resolvedAt?: string | null;
+  closedAt?: string | null;
+  /**
+   * Deleted resident: the resident’s own words were removed. Staff replies and notes are kept.
+   */
+  anonymisedAt?: string | null;
+  rating?: number | null;
+  outcome?: ('fully' | 'partially' | 'not') | null;
+  ratingComment?: string | null;
+  senderHash?: string | null;
+  updates?: {
+    docs?: (number | SubmissionUpdate)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Villagers registered on the public website. They cannot open this admin panel.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "residents".
+ */
+export interface Resident {
+  id: number;
+  name: string;
+  mobile?: string | null;
+  ward?: string | null;
+  preferredLanguage: 'kn' | 'en';
+  /**
+   * Emergency alerts are always shown and cannot be switched off.
+   */
+  notificationPreferences?: {
+    complaint?: boolean | null;
+    feedback?: boolean | null;
+    project?: boolean | null;
+    meeting?: boolean | null;
+    event?: boolean | null;
+    scheme?: boolean | null;
+    announcement?: boolean | null;
+  };
+  emailUpdates?: boolean | null;
+  emailChange?: {
+    newEmail?: string | null;
+    tokenHash?: string | null;
+    expiresAt?: string | null;
+  };
+  accountStatus: 'pending-verification' | 'active' | 'suspended' | 'deletion-requested' | 'deleted';
+  statusChange?: {
+    /**
+     * Why the account was suspended, deactivated or reactivated (internal).
+     */
+    reason?: string | null;
+    changedAt?: string | null;
+    changedBy?: (number | null) | User;
+  };
+  lastLoginAt?: string | null;
+  /**
+   * To decide: choose Approve or Reject, give a reason and save. Approving erases the name, email, mobile and ward permanently and keeps the record anonymously; it cannot be undone. Rejecting makes the account active again.
+   */
+  deletionRequest?: {
+    requestedAt?: string | null;
+    reason?: string | null;
+    decision?: ('pending' | 'approved' | 'rejected') | null;
+    decisionReason?: string | null;
+    decidedAt?: string | null;
+    decidedBy?: (number | null) | User;
+  };
+  registrationKey?: string | null;
+  /**
+   * What this resident did (from the Audit Log).
+   */
+  activity?: {
+    docs?: (number | AuditLog)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  updatedAt: string;
+  createdAt: string;
+  email: string;
+  resetPasswordToken?: string | null;
+  resetPasswordExpiration?: string | null;
+  salt?: string | null;
+  hash?: string | null;
+  resetPasswordRequestedAt?: string | null;
+  _verified?: boolean | null;
+  _verificationToken?: string | null;
+  loginAttempts?: number | null;
+  lockUntil?: string | null;
+  sessions?:
+    | {
+        id: string;
+        createdAt?: string | null;
+        expiresAt: string;
+      }[]
+    | null;
+  password?: string | null;
+  collection: 'residents';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "audit-log".
+ */
+export interface AuditLog {
+  id: number;
+  action:
+    | 'article.created'
+    | 'article.edited'
+    | 'article.published'
+    | 'article.unpublished'
+    | 'article.deleted'
+    | 'article.restored'
+    | 'article.purged'
+    | 'external.imported'
+    | 'external.approved'
+    | 'external.rejected'
+    | 'source.enabled'
+    | 'source.disabled'
+    | 'sync.started'
+    | 'sync.completed'
+    | 'record.created'
+    | 'record.edited'
+    | 'record.published'
+    | 'record.unpublished'
+    | 'record.deleted'
+    | 'record.trashed'
+    | 'record.restored'
+    | 'content.submitted'
+    | 'content.changes_requested'
+    | 'media.uploaded'
+    | 'media.edited'
+    | 'media.deleted'
+    | 'account.created'
+    | 'account.invited'
+    | 'account.invitation_accepted'
+    | 'account.updated'
+    | 'account.role_changed'
+    | 'account.permissions_changed'
+    | 'account.preset_applied'
+    | 'account.status_changed'
+    | 'account.expiry_changed'
+    | 'account.deleted'
+    | 'account.sessions_revoked'
+    | 'resident.registered'
+    | 'resident.registration_duplicate'
+    | 'resident.verified'
+    | 'resident.profile_updated'
+    | 'resident.status_changed'
+    | 'resident.email_change_requested'
+    | 'resident.email_changed'
+    | 'resident.deletion_requested'
+    | 'resident.deletion_cancelled'
+    | 'resident.deletion_approved'
+    | 'resident.deletion_rejected'
+    | 'auth.login'
+    | 'auth.logout'
+    | 'auth.login_failed'
+    | 'auth.password_reset_requested'
+    | 'auth.password_reset_unknown'
+    | 'auth.password_changed'
+    | 'users.exported'
+    | 'submission.created'
+    | 'submission.status_changed'
+    | 'submission.assigned'
+    | 'submission.updated'
+    | 'submission.replied'
+    | 'submission.info_provided'
+    | 'submission.note_added'
+    | 'submission.reopened'
+    | 'submission.withdrawn'
+    | 'submission.rated'
+    | 'submission.deleted'
+    | 'submission.update_deleted'
+    | 'submission.overdue_flagged'
+    | 'suggestion.reviewed'
+    | 'submission.anonymised'
+    | 'notifications.cleaned'
+    | 'finance.submitted'
+    | 'finance.approved'
+    | 'finance.rejected'
+    | 'finance.withdrawn'
+    | 'meeting.scheduled'
+    | 'meeting.notice_published'
+    | 'meeting.postponed'
+    | 'meeting.cancelled'
+    | 'meeting.held'
+    | 'meeting.minutes_approved'
+    | 'meeting.resolution_added'
+    | 'announcement.emergency_issued'
+    | 'announcement.notices_sent';
+  module?:
+    | (
+        | 'news'
+        | 'events'
+        | 'places'
+        | 'facilities'
+        | 'map-locations'
+        | 'media'
+        | 'accounts'
+        | 'residents'
+        | 'auth'
+        | 'exports'
+        | 'feedback'
+        | 'project-suggestions'
+        | 'complaints'
+        | 'suggestions'
+        | 'development-projects'
+        | 'finance'
+        | 'meetings'
+        | 'announcements'
+      )
+    | null;
+  actorType: 'user' | 'resident' | 'system';
+  actor?: (number | null) | User;
+  actorResident?: (number | null) | Resident;
+  /**
+   * Name/email at the time.
+   */
+  actorLabel?: string | null;
+  targetCollection?: string | null;
+  recordId?: number | null;
+  recordTitle?: string | null;
+  source?: (number | null) | NewsSource;
+  /**
+   * Short summary, e.g. the new status.
+   */
+  result?: string | null;
+  /**
+   * Changed fields: previous and new values (secrets removed).
+   */
+  changes?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  /**
+   * Context, e.g. the assignment or Super Admin acting on a staff record.
+   */
+  details?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  ipHash?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Approved APIs and RSS feeds. Articles they bring in are saved to News; uncertain ones wait in Pending review.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "news-sources".
+ */
+export interface NewsSource {
+  id: number;
+  name: string;
+  provider: 'gnews' | 'rss';
+  enabled?: boolean | null;
+  /**
+   * Off: everything from this source waits in Pending review.
+   */
+  autoPublish?: boolean | null;
+  /**
+   * Only feeds checked to work. Do not guess addresses.
+   */
+  feedUrl?: string | null;
+  /**
+   * One API request each per sync. Keep the number small: the free GNews plan allows 100 requests a day.
+   */
+  queries?:
+    | {
+        query: string;
+        /**
+         * Most local area this search targets.
+         */
+        coverageLocation: 'nirna' | 'bidar' | 'karnataka' | 'india';
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Areas this source may report on.
+   */
+  coverageLocations?: ('nirna' | 'bidar' | 'karnataka' | 'india')[] | null;
+  defaultCategory?:
+    ('village' | 'education' | 'healthcare' | 'development' | 'government' | 'culture' | 'sports' | 'other') | null;
+  /**
+   * Language the source publishes in.
+   */
+  sourceLanguage?: ('kn' | 'en' | 'hi' | 'other') | null;
+  trustLevel: 'official' | 'trusted' | 'standard';
+  /**
+   * What this source’s terms allow us to show. Unknown = always review.
+   */
+  contentUsage: 'unknown' | 'headline-link' | 'summary' | 'full' | 'not-permitted';
+  allowImages?: boolean | null;
+  /**
+   * Credit line the source requires, e.g. “Source: PIB”.
+   */
+  attributionText?: string | null;
+  /**
+   * Where the terms were checked.
+   */
+  termsUrl?: string | null;
+  notes?: string | null;
+  lastSyncAt?: string | null;
+  lastSuccessAt?: string | null;
+  lastError?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "complaint-categories".
+ */
+export interface ComplaintCategory {
+  id: number;
+  name: string;
+  description?: string | null;
+  usedFor: ('complaint' | 'feedback')[];
+  /**
+   * Complaints only. Empty = no response deadline.
+   */
+  respondWithinDays?: number | null;
+  /**
+   * Complaints only. Empty = no resolution deadline.
+   */
+  resolveWithinDays?: number | null;
+  /**
+   * Default department for complaints in this category.
+   */
+  department?: (number | null) | Department;
+  status: 'active' | 'inactive';
+  sortOrder?: number | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "submission-updates".
+ */
+export interface SubmissionUpdate {
+  id: number;
+  submission: number | ResidentSubmission;
+  type:
+    | 'reply'
+    | 'resident_message'
+    | 'internal_note'
+    | 'status_change'
+    | 'assignment'
+    | 'reopen'
+    | 'withdrawal'
+    | 'rating';
+  /**
+   * Plain text. A reply is shown to the resident; an internal note never is.
+   */
+  message?: string | null;
+  visibility?: ('resident' | 'internal') | null;
+  fromStatus?:
+    | (
+        | 'submitted'
+        | 'under_review'
+        | 'needs_information'
+        | 'assigned'
+        | 'in_progress'
+        | 'resolved'
+        | 'closed'
+        | 'rejected'
+        | 'withdrawn'
+      )
+    | null;
+  toStatus?:
+    | (
+        | 'submitted'
+        | 'under_review'
+        | 'needs_information'
+        | 'assigned'
+        | 'in_progress'
+        | 'resolved'
+        | 'closed'
+        | 'rejected'
+        | 'withdrawn'
+      )
+    | null;
+  resident?: (number | null) | Resident;
+  kind?: ('panchayat_feedback' | 'project_suggestion' | 'complaint') | null;
+  authorUser?: (number | null) | User;
+  authorResident?: (number | null) | Resident;
+  authorLabel?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Village development works. Drafts until published; internal fields are never shown publicly.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "development-projects".
+ */
+export interface DevelopmentProject {
+  id: number;
+  /**
+   * Set automatically after the first save.
+   */
+  reference?: string | null;
+  title: string;
+  /**
+   * One or two sentences for lists and cards.
+   */
+  summary?: string | null;
+  description?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  category:
+    | 'roads'
+    | 'water'
+    | 'sanitation'
+    | 'electricity'
+    | 'buildings'
+    | 'health'
+    | 'agriculture'
+    | 'environment'
+    | 'housing'
+    | 'other';
+  /**
+   * Proposed → Approved → In progress ⇄ On hold → Completed (or Cancelled).
+   */
+  status: 'proposed' | 'approved' | 'in_progress' | 'on_hold' | 'completed' | 'cancelled';
+  /**
+   * Set to 100 automatically when the project is completed.
+   */
+  progressPercent?: number | null;
+  estimatedCostPaise?: number | null;
+  /**
+   * In rupees (₹), up to 2 decimals.
+   */
+  estimatedCost?: number | null;
+  approvedBudgetPaise?: number | null;
+  /**
+   * In rupees (₹), up to 2 decimals.
+   */
+  approvedBudget?: number | null;
+  fundingSources?: (number | FundingSource)[] | null;
+  financialYear?: (number | null) | FinancialYear;
+  /**
+   * Staff with "My department's records" see the projects of their department.
+   */
+  assignedDepartment?: (number | null) | Department;
+  /**
+   * Organisation name only — published (decision D7).
+   */
+  implementingAgency?: string | null;
+  /**
+   * Names of individuals, phone numbers: never shown publicly.
+   */
+  agencyContact?: string | null;
+  startDate?: string | null;
+  expectedCompletionDate?: string | null;
+  actualCompletionDate?: string | null;
+  ward?: string | null;
+  locationText?: string | null;
+  /**
+   * Optional: a Place this project is at.
+   */
+  place?: (number | null) | Place;
+  latitude?: number | null;
+  longitude?: number | null;
+  coordinatesVerified?: boolean | null;
+  /**
+   * How the coordinates were verified (e.g. "GPS on site, 2026-11-10").
+   */
+  coordinatesSource?: string | null;
+  /**
+   * A genuine photograph of the site or work.
+   */
+  coverImage?: (number | null) | Media;
+  progressUpdates?: {
+    docs?: (number | ProjectUpdate)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  documents?: {
+    docs?: (number | Document)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  /**
+   * Never published. The residents who sent them get a notice when the project is approved or completed (decision D10).
+   */
+  linkedSuggestions?: (number | ResidentSubmission)[] | null;
+  internalNotes?: string | null;
+  /**
+   * Staff with “Assigned records only” can work on this record. Does not grant any permission by itself.
+   */
+  assignedTo?: (number | User)[] | null;
+  reviewStatus?: ('none' | 'pending' | 'changes-requested') | null;
+  reviewRequestNote?: string | null;
+  reviewSubmittedBy?: (number | null) | User;
+  reviewSubmittedAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  deletedAt?: string | null;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * Schemes, grants and other sources of funds. Managed by the Super Admin.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "funding-sources".
+ */
+export interface FundingSource {
+  id: number;
+  name: string;
+  type: 'central' | 'state' | 'own' | 'grant' | 'other';
+  /**
+   * Official scheme code, if any.
+   */
+  schemeCode?: string | null;
+  description?: string | null;
+  verified?: boolean | null;
+  active?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Financial years, April to March (e.g. 2026-27). Managed by the Super Admin.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "financial-years".
+ */
+export interface FinancialYear {
+  id: number;
+  /**
+   * e.g. 2026-27
+   */
+  label: string;
+  /**
+   * Set from the label (1 April).
+   */
+  startDate?: string | null;
+  /**
+   * Set from the label (31 March).
+   */
+  endDate?: string | null;
+  status: 'open' | 'closed';
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "project-updates".
+ */
+export interface ProjectUpdate {
+  id: number;
+  project: number | DevelopmentProject;
+  date: string;
+  progressPercent?: number | null;
+  visibility: 'public' | 'internal';
+  title: string;
+  text?: string | null;
+  /**
+   * Genuine photographs of the work.
+   */
+  photos?: (number | Media)[] | null;
+  author?: (number | null) | User;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Private files for development projects, financial entries and meetings. Public ones are shown only once their project / meeting is published or their entry approved.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "documents".
+ */
+export interface Document {
+  id: number;
+  title: string;
+  kind:
+    | 'sanction'
+    | 'estimate'
+    | 'work_order'
+    | 'bill'
+    | 'progress_report'
+    | 'completion_report'
+    | 'meeting_notice'
+    | 'minutes'
+    | 'other';
+  visibility: 'internal' | 'public';
+  /**
+   * A project this document belongs to (public only once the project is published)…
+   */
+  project?: (number | null) | DevelopmentProject;
+  /**
+   * …or a financial entry (public only once it is approved).
+   */
+  transaction?: (number | null) | FundTransaction;
+  /**
+   * …or a meeting (public once the meeting is published; minutes only once approved).
+   */
+  meeting?: (number | null) | Meeting;
+  uploadedBy?: (number | null) | User;
+  updatedAt: string;
+  createdAt: string;
+  deletedAt?: string | null;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  focalX?: number | null;
+  focalY?: number | null;
+}
+/**
+ * Allocations, funds received and spending. Staff draft and submit; only the Super Admin approves. Approved entries are public and locked.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "fund-transactions".
+ */
+export interface FundTransaction {
+  id: number;
+  /**
+   * Set automatically after the first save.
+   */
+  reference?: string | null;
+  type: 'allocation' | 'receipt' | 'expenditure' | 'reversal';
+  /**
+   * Draft → Submitted → Approved (Super Admin only) or Rejected.
+   */
+  approvalStatus: 'draft' | 'submitted' | 'approved' | 'rejected';
+  fundingSource: number | FundingSource;
+  financialYear: number | FinancialYear;
+  amountPaise?: number | null;
+  /**
+   * In rupees (₹), up to 2 decimals.
+   */
+  amount?: number | null;
+  date: string;
+  /**
+   * Required for expenditure; optional for an allocation.
+   */
+  project?: (number | null) | DevelopmentProject;
+  /**
+   * Required for funds received and expenditure.
+   */
+  voucherNumber?: string | null;
+  /**
+   * Expenditure only. Organisation name only — published (D7).
+   */
+  payee?: string | null;
+  description: string;
+  /**
+   * The approved entry this corrects. Its amount, source, year and project are copied.
+   */
+  reversalOf?: (number | null) | FundTransaction;
+  /**
+   * Tick only when an entry with the same amount and date really is a separate payment.
+   */
+  notDuplicate?: boolean | null;
+  documents?: {
+    docs?: (number | Document)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  /**
+   * Required when rejecting.
+   */
+  rejectionReason?: string | null;
+  internalNotes?: string | null;
+  createdBy?: (number | null) | User;
+  submittedBy?: (number | null) | User;
+  decidedBy?: (number | null) | User;
+  submittedAt?: string | null;
+  decidedAt?: string | null;
+  reversedType?: ('allocation' | 'receipt' | 'expenditure') | null;
+  voucherKey?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Gram Sabha, Ward Sabha and Panchayat meetings. Publishing the notice tells residents; minutes are public only once approved.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "meetings".
+ */
+export interface Meeting {
+  id: number;
+  /**
+   * e.g. "Gram Sabha — December 2026"
+   */
+  title: string;
+  /**
+   * Used in the page address. Leave empty to generate it from the title (English, or the Kannada spelled in Latin letters).
+   */
+  slug: string;
+  type: 'gram_sabha' | 'ward_sabha' | 'panchayat_general' | 'special';
+  /**
+   * Scheduled → Held, Postponed (then rescheduled) or Cancelled.
+   */
+  status: 'scheduled' | 'held' | 'postponed' | 'cancelled';
+  startsAt: string;
+  /**
+   * For a Ward Sabha.
+   */
+  ward?: string | null;
+  venue: string;
+  /**
+   * Needed before the notice is published.
+   */
+  agenda?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  /**
+   * Shown publicly and sent to residents. Required when postponing or cancelling.
+   */
+  statusNote?: string | null;
+  attendeesCount?: number | null;
+  quorumRequired?: number | null;
+  membersPresent?: number | null;
+  membersTotal?: number | null;
+  /**
+   * Worked out from the numbers above.
+   */
+  quorumMet?: boolean | null;
+  minutes?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  /**
+   * Approving needs Meetings → Publish. Only approved minutes (and the resolutions) are public.
+   */
+  minutesStatus: 'none' | 'draft' | 'approved';
+  minutesApprovedAt?: string | null;
+  minutesApprovedBy?: (number | null) | User;
+  resolutions?: {
+    docs?: (number | MeetingResolution)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  documents?: {
+    docs?: (number | Document)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  /**
+   * Staff with "My department's records" see the meetings of their department.
+   */
+  assignedDepartment?: (number | null) | Department;
+  noticePublishedAt?: string | null;
+  noticeKey?: string | null;
+  internalNotes?: string | null;
+  /**
+   * Staff with “Assigned records only” can work on this record. Does not grant any permission by itself.
+   */
+  assignedTo?: (number | User)[] | null;
+  reviewStatus?: ('none' | 'pending' | 'changes-requested') | null;
+  reviewRequestNote?: string | null;
+  reviewSubmittedBy?: (number | null) | User;
+  reviewSubmittedAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  deletedAt?: string | null;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * Decisions taken at a held meeting. Public once the meeting’s minutes are approved; shown on the projects they name.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "meeting-resolutions".
+ */
+export interface MeetingResolution {
+  id: number;
+  meeting: number | Meeting;
+  /**
+   * As in the minutes, e.g. 3/2026-27.
+   */
+  number?: string | null;
+  decision: 'passed' | 'rejected' | 'deferred';
+  title: string;
+  text?: string | null;
+  /**
+   * Shown on those project pages (published projects only).
+   */
+  relatedProjects?: (number | DevelopmentProject)[] | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Notices to the village. Published ones appear from their "publish from" time; residents are told once. Emergency alerts show as a banner on every page.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "announcements".
+ */
+export interface Announcement {
+  id: number;
+  title: string;
+  /**
+   * Used in the page address. Leave empty to generate it from the title (English, or the Kannada spelled in Latin letters).
+   */
+  slug: string;
+  /**
+   * Emergency alerts need Publish permission, must expire within 7 days, and are shown on every page while live.
+   */
+  category: 'general' | 'water' | 'electricity' | 'road' | 'health_safety' | 'emergency';
+  /**
+   * One or two sentences: shown in lists, the banner and the residents’ notice.
+   */
+  summary?: string | null;
+  body?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  /**
+   * Empty = as soon as it is published.
+   */
+  publishFrom?: string | null;
+  /**
+   * Then it leaves the live list (it stays in the history).
+   */
+  expiresAt?: string | null;
+  liveFrom?: string | null;
+  noticesSentAt?: string | null;
+  /**
+   * The role (never the person) shown on emergency alerts.
+   */
+  issuedByRole?: ('super-admin' | 'staff') | null;
+  internalNotes?: string | null;
+  /**
+   * Staff with “Assigned records only” can work on this record. Does not grant any permission by itself.
+   */
+  assignedTo?: (number | User)[] | null;
+  reviewStatus?: ('none' | 'pending' | 'changes-requested') | null;
+  reviewRequestNote?: string | null;
+  reviewSubmittedBy?: (number | null) | User;
+  reviewSubmittedAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  deletedAt?: string | null;
   _status?: ('draft' | 'published') | null;
 }
 /**
@@ -2461,687 +3307,6 @@ export interface UpcomingEventsBlock {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "map-locations".
- */
-export interface MapLocation {
-  id: number;
-  name: string;
-  category:
-    | 'school'
-    | 'college'
-    | 'hospital'
-    | 'temple'
-    | 'church'
-    | 'masjid'
-    | 'bank'
-    | 'bus-stop'
-    | 'public-facility'
-    | 'landmark';
-  /**
-   * Link to a Place page (optional).
-   */
-  place?: (number | null) | Place;
-  /**
-   * Link to a Facility page (optional).
-   */
-  facility?: (number | null) | Facility;
-  description?: string | null;
-  latitude: number;
-  longitude: number;
-  coordinatesVerified?: boolean | null;
-  /**
-   * How the coordinates were verified (e.g. "GPS on site, 2026-11-10").
-   */
-  coordinatesSource?: string | null;
-  /**
-   * Staff with “Assigned records only” can work on this record. Does not grant any permission by itself.
-   */
-  assignedTo?: (number | User)[] | null;
-  updatedAt: string;
-  createdAt: string;
-  _status?: ('draft' | 'published') | null;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "complaint-categories".
- */
-export interface ComplaintCategory {
-  id: number;
-  name: string;
-  description?: string | null;
-  usedFor: ('complaint' | 'feedback')[];
-  /**
-   * Complaints only. Empty = no response deadline.
-   */
-  respondWithinDays?: number | null;
-  /**
-   * Complaints only. Empty = no resolution deadline.
-   */
-  resolveWithinDays?: number | null;
-  /**
-   * Default department for complaints in this category.
-   */
-  department?: (number | null) | Department;
-  status: 'active' | 'inactive';
-  sortOrder?: number | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * Feedback, project suggestions and complaints sent by residents. Replies and internal notes are added in the history below each record.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "resident-submissions".
- */
-export interface ResidentSubmission {
-  id: number;
-  /**
-   * Quoted by the resident, e.g. CP-2026-000123.
-   */
-  reference?: string | null;
-  kind: 'panchayat_feedback' | 'project_suggestion' | 'complaint';
-  /**
-   * Only the allowed next steps are accepted.
-   */
-  status:
-    | 'submitted'
-    | 'under_review'
-    | 'needs_information'
-    | 'assigned'
-    | 'in_progress'
-    | 'resolved'
-    | 'closed'
-    | 'rejected'
-    | 'withdrawn';
-  /**
-   * Set from the resident’s own sign-in; never changes. Empty (Deleted resident) once the record is anonymised.
-   */
-  resident?: (number | null) | Resident;
-  title: string;
-  description: string;
-  category?: (number | null) | ComplaintCategory;
-  /**
-   * As named by the resident (Development Projects module not built yet).
-   */
-  projectName?: string | null;
-  projectPlace?: string | null;
-  issueType?: ('suggestion' | 'delay' | 'quality' | 'other') | null;
-  language?: ('kn' | 'en') | null;
-  /**
-   * Negative criticism is never a reason to reject.
-   */
-  rejectionReason?: ('duplicate' | 'abusive' | 'not_panchayat' | 'other') | null;
-  /**
-   * Shown to the resident.
-   */
-  rejectionNote?: string | null;
-  assignedDepartment?: (number | null) | Department;
-  /**
-   * Set by the Super Admin.
-   */
-  assignedTo?: (number | null) | User;
-  priority?: ('low' | 'normal' | 'high' | 'urgent') | null;
-  responseDueAt?: string | null;
-  resolutionDueAt?: string | null;
-  /**
-   * Set by the daily check.
-   */
-  overdue?: boolean | null;
-  reopenCount?: number | null;
-  lastResponseAt?: string | null;
-  resolvedAt?: string | null;
-  closedAt?: string | null;
-  /**
-   * Deleted resident: the resident’s own words were removed. Staff replies and notes are kept.
-   */
-  anonymisedAt?: string | null;
-  rating?: number | null;
-  outcome?: ('fully' | 'partially' | 'not') | null;
-  ratingComment?: string | null;
-  senderHash?: string | null;
-  updates?: {
-    docs?: (number | SubmissionUpdate)[];
-    hasNextPage?: boolean;
-    totalDocs?: number;
-  };
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "submission-updates".
- */
-export interface SubmissionUpdate {
-  id: number;
-  submission: number | ResidentSubmission;
-  type:
-    | 'reply'
-    | 'resident_message'
-    | 'internal_note'
-    | 'status_change'
-    | 'assignment'
-    | 'reopen'
-    | 'withdrawal'
-    | 'rating';
-  /**
-   * Plain text. A reply is shown to the resident; an internal note never is.
-   */
-  message?: string | null;
-  visibility?: ('resident' | 'internal') | null;
-  fromStatus?:
-    | (
-        | 'submitted'
-        | 'under_review'
-        | 'needs_information'
-        | 'assigned'
-        | 'in_progress'
-        | 'resolved'
-        | 'closed'
-        | 'rejected'
-        | 'withdrawn'
-      )
-    | null;
-  toStatus?:
-    | (
-        | 'submitted'
-        | 'under_review'
-        | 'needs_information'
-        | 'assigned'
-        | 'in_progress'
-        | 'resolved'
-        | 'closed'
-        | 'rejected'
-        | 'withdrawn'
-      )
-    | null;
-  resident?: (number | null) | Resident;
-  kind?: ('panchayat_feedback' | 'project_suggestion' | 'complaint') | null;
-  authorUser?: (number | null) | User;
-  authorResident?: (number | null) | Resident;
-  authorLabel?: string | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * Village development works. Drafts until published; internal fields are never shown publicly.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "development-projects".
- */
-export interface DevelopmentProject {
-  id: number;
-  /**
-   * Set automatically after the first save.
-   */
-  reference?: string | null;
-  title: string;
-  /**
-   * One or two sentences for lists and cards.
-   */
-  summary?: string | null;
-  description?: {
-    root: {
-      type: string;
-      children: {
-        type: any;
-        version: number;
-        [k: string]: unknown;
-      }[];
-      direction: ('ltr' | 'rtl') | null;
-      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
-      indent: number;
-      version: number;
-    };
-    [k: string]: unknown;
-  } | null;
-  category:
-    | 'roads'
-    | 'water'
-    | 'sanitation'
-    | 'electricity'
-    | 'buildings'
-    | 'health'
-    | 'agriculture'
-    | 'environment'
-    | 'housing'
-    | 'other';
-  /**
-   * Proposed → Approved → In progress ⇄ On hold → Completed (or Cancelled).
-   */
-  status: 'proposed' | 'approved' | 'in_progress' | 'on_hold' | 'completed' | 'cancelled';
-  /**
-   * Set to 100 automatically when the project is completed.
-   */
-  progressPercent?: number | null;
-  estimatedCostPaise?: number | null;
-  /**
-   * In rupees (₹), up to 2 decimals.
-   */
-  estimatedCost?: number | null;
-  approvedBudgetPaise?: number | null;
-  /**
-   * In rupees (₹), up to 2 decimals.
-   */
-  approvedBudget?: number | null;
-  fundingSources?: (number | FundingSource)[] | null;
-  financialYear?: (number | null) | FinancialYear;
-  /**
-   * Staff with "My department's records" see the projects of their department.
-   */
-  assignedDepartment?: (number | null) | Department;
-  /**
-   * Organisation name only — published (decision D7).
-   */
-  implementingAgency?: string | null;
-  /**
-   * Names of individuals, phone numbers: never shown publicly.
-   */
-  agencyContact?: string | null;
-  startDate?: string | null;
-  expectedCompletionDate?: string | null;
-  actualCompletionDate?: string | null;
-  ward?: string | null;
-  locationText?: string | null;
-  /**
-   * Optional: a Place this project is at.
-   */
-  place?: (number | null) | Place;
-  latitude?: number | null;
-  longitude?: number | null;
-  coordinatesVerified?: boolean | null;
-  /**
-   * How the coordinates were verified (e.g. "GPS on site, 2026-11-10").
-   */
-  coordinatesSource?: string | null;
-  /**
-   * A genuine photograph of the site or work.
-   */
-  coverImage?: (number | null) | Media;
-  progressUpdates?: {
-    docs?: (number | ProjectUpdate)[];
-    hasNextPage?: boolean;
-    totalDocs?: number;
-  };
-  documents?: {
-    docs?: (number | Document)[];
-    hasNextPage?: boolean;
-    totalDocs?: number;
-  };
-  /**
-   * Never published. The residents who sent them get a notice when the project is approved or completed (decision D10).
-   */
-  linkedSuggestions?: (number | ResidentSubmission)[] | null;
-  internalNotes?: string | null;
-  /**
-   * Staff with “Assigned records only” can work on this record. Does not grant any permission by itself.
-   */
-  assignedTo?: (number | User)[] | null;
-  updatedAt: string;
-  createdAt: string;
-  _status?: ('draft' | 'published') | null;
-}
-/**
- * Schemes, grants and other sources of funds. Managed by the Super Admin.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "funding-sources".
- */
-export interface FundingSource {
-  id: number;
-  name: string;
-  type: 'central' | 'state' | 'own' | 'grant' | 'other';
-  /**
-   * Official scheme code, if any.
-   */
-  schemeCode?: string | null;
-  description?: string | null;
-  verified?: boolean | null;
-  active?: boolean | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * Financial years, April to March (e.g. 2026-27). Managed by the Super Admin.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "financial-years".
- */
-export interface FinancialYear {
-  id: number;
-  /**
-   * e.g. 2026-27
-   */
-  label: string;
-  /**
-   * Set from the label (1 April).
-   */
-  startDate?: string | null;
-  /**
-   * Set from the label (31 March).
-   */
-  endDate?: string | null;
-  status: 'open' | 'closed';
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "project-updates".
- */
-export interface ProjectUpdate {
-  id: number;
-  project: number | DevelopmentProject;
-  date: string;
-  progressPercent?: number | null;
-  visibility: 'public' | 'internal';
-  title: string;
-  text?: string | null;
-  /**
-   * Genuine photographs of the work.
-   */
-  photos?: (number | Media)[] | null;
-  author?: (number | null) | User;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * Private files for development projects, financial entries and meetings. Public ones are shown only once their project / meeting is published or their entry approved.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "documents".
- */
-export interface Document {
-  id: number;
-  title: string;
-  kind:
-    | 'sanction'
-    | 'estimate'
-    | 'work_order'
-    | 'bill'
-    | 'progress_report'
-    | 'completion_report'
-    | 'meeting_notice'
-    | 'minutes'
-    | 'other';
-  visibility: 'internal' | 'public';
-  /**
-   * A project this document belongs to (public only once the project is published)…
-   */
-  project?: (number | null) | DevelopmentProject;
-  /**
-   * …or a financial entry (public only once it is approved).
-   */
-  transaction?: (number | null) | FundTransaction;
-  /**
-   * …or a meeting (public once the meeting is published; minutes only once approved).
-   */
-  meeting?: (number | null) | Meeting;
-  uploadedBy?: (number | null) | User;
-  updatedAt: string;
-  createdAt: string;
-  url?: string | null;
-  thumbnailURL?: string | null;
-  filename?: string | null;
-  mimeType?: string | null;
-  filesize?: number | null;
-  width?: number | null;
-  height?: number | null;
-  focalX?: number | null;
-  focalY?: number | null;
-}
-/**
- * Allocations, funds received and spending. Staff draft and submit; only the Super Admin approves. Approved entries are public and locked.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "fund-transactions".
- */
-export interface FundTransaction {
-  id: number;
-  /**
-   * Set automatically after the first save.
-   */
-  reference?: string | null;
-  type: 'allocation' | 'receipt' | 'expenditure' | 'reversal';
-  /**
-   * Draft → Submitted → Approved (Super Admin only) or Rejected.
-   */
-  approvalStatus: 'draft' | 'submitted' | 'approved' | 'rejected';
-  fundingSource: number | FundingSource;
-  financialYear: number | FinancialYear;
-  amountPaise?: number | null;
-  /**
-   * In rupees (₹), up to 2 decimals.
-   */
-  amount?: number | null;
-  date: string;
-  /**
-   * Required for expenditure; optional for an allocation.
-   */
-  project?: (number | null) | DevelopmentProject;
-  /**
-   * Required for funds received and expenditure.
-   */
-  voucherNumber?: string | null;
-  /**
-   * Expenditure only. Organisation name only — published (D7).
-   */
-  payee?: string | null;
-  description: string;
-  /**
-   * The approved entry this corrects. Its amount, source, year and project are copied.
-   */
-  reversalOf?: (number | null) | FundTransaction;
-  /**
-   * Tick only when an entry with the same amount and date really is a separate payment.
-   */
-  notDuplicate?: boolean | null;
-  documents?: {
-    docs?: (number | Document)[];
-    hasNextPage?: boolean;
-    totalDocs?: number;
-  };
-  /**
-   * Required when rejecting.
-   */
-  rejectionReason?: string | null;
-  internalNotes?: string | null;
-  createdBy?: (number | null) | User;
-  submittedBy?: (number | null) | User;
-  decidedBy?: (number | null) | User;
-  submittedAt?: string | null;
-  decidedAt?: string | null;
-  reversedType?: ('allocation' | 'receipt' | 'expenditure') | null;
-  voucherKey?: string | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * Gram Sabha, Ward Sabha and Panchayat meetings. Publishing the notice tells residents; minutes are public only once approved.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "meetings".
- */
-export interface Meeting {
-  id: number;
-  /**
-   * e.g. "Gram Sabha — December 2026"
-   */
-  title: string;
-  /**
-   * Used in the page address. Leave empty to generate it from the title (English, or the Kannada spelled in Latin letters).
-   */
-  slug: string;
-  type: 'gram_sabha' | 'ward_sabha' | 'panchayat_general' | 'special';
-  /**
-   * Scheduled → Held, Postponed (then rescheduled) or Cancelled.
-   */
-  status: 'scheduled' | 'held' | 'postponed' | 'cancelled';
-  startsAt: string;
-  /**
-   * For a Ward Sabha.
-   */
-  ward?: string | null;
-  venue: string;
-  /**
-   * Needed before the notice is published.
-   */
-  agenda?: {
-    root: {
-      type: string;
-      children: {
-        type: any;
-        version: number;
-        [k: string]: unknown;
-      }[];
-      direction: ('ltr' | 'rtl') | null;
-      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
-      indent: number;
-      version: number;
-    };
-    [k: string]: unknown;
-  } | null;
-  /**
-   * Shown publicly and sent to residents. Required when postponing or cancelling.
-   */
-  statusNote?: string | null;
-  attendeesCount?: number | null;
-  quorumRequired?: number | null;
-  membersPresent?: number | null;
-  membersTotal?: number | null;
-  /**
-   * Worked out from the numbers above.
-   */
-  quorumMet?: boolean | null;
-  minutes?: {
-    root: {
-      type: string;
-      children: {
-        type: any;
-        version: number;
-        [k: string]: unknown;
-      }[];
-      direction: ('ltr' | 'rtl') | null;
-      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
-      indent: number;
-      version: number;
-    };
-    [k: string]: unknown;
-  } | null;
-  /**
-   * Approving needs Meetings → Publish. Only approved minutes (and the resolutions) are public.
-   */
-  minutesStatus: 'none' | 'draft' | 'approved';
-  minutesApprovedAt?: string | null;
-  minutesApprovedBy?: (number | null) | User;
-  resolutions?: {
-    docs?: (number | MeetingResolution)[];
-    hasNextPage?: boolean;
-    totalDocs?: number;
-  };
-  documents?: {
-    docs?: (number | Document)[];
-    hasNextPage?: boolean;
-    totalDocs?: number;
-  };
-  /**
-   * Staff with "My department's records" see the meetings of their department.
-   */
-  assignedDepartment?: (number | null) | Department;
-  noticePublishedAt?: string | null;
-  noticeKey?: string | null;
-  internalNotes?: string | null;
-  /**
-   * Staff with “Assigned records only” can work on this record. Does not grant any permission by itself.
-   */
-  assignedTo?: (number | User)[] | null;
-  updatedAt: string;
-  createdAt: string;
-  _status?: ('draft' | 'published') | null;
-}
-/**
- * Decisions taken at a held meeting. Public once the meeting’s minutes are approved; shown on the projects they name.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "meeting-resolutions".
- */
-export interface MeetingResolution {
-  id: number;
-  meeting: number | Meeting;
-  /**
-   * As in the minutes, e.g. 3/2026-27.
-   */
-  number?: string | null;
-  decision: 'passed' | 'rejected' | 'deferred';
-  title: string;
-  text?: string | null;
-  /**
-   * Shown on those project pages (published projects only).
-   */
-  relatedProjects?: (number | DevelopmentProject)[] | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * Notices to the village. Published ones appear from their "publish from" time; residents are told once. Emergency alerts show as a banner on every page.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "announcements".
- */
-export interface Announcement {
-  id: number;
-  title: string;
-  /**
-   * Used in the page address. Leave empty to generate it from the title (English, or the Kannada spelled in Latin letters).
-   */
-  slug: string;
-  /**
-   * Emergency alerts need Publish permission, must expire within 7 days, and are shown on every page while live.
-   */
-  category: 'general' | 'water' | 'electricity' | 'road' | 'health_safety' | 'emergency';
-  /**
-   * One or two sentences: shown in lists, the banner and the residents’ notice.
-   */
-  summary?: string | null;
-  body?: {
-    root: {
-      type: string;
-      children: {
-        type: any;
-        version: number;
-        [k: string]: unknown;
-      }[];
-      direction: ('ltr' | 'rtl') | null;
-      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
-      indent: number;
-      version: number;
-    };
-    [k: string]: unknown;
-  } | null;
-  /**
-   * Empty = as soon as it is published.
-   */
-  publishFrom?: string | null;
-  /**
-   * Then it leaves the live list (it stays in the history).
-   */
-  expiresAt?: string | null;
-  liveFrom?: string | null;
-  noticesSentAt?: string | null;
-  /**
-   * The role (never the person) shown on emergency alerts.
-   */
-  issuedByRole?: ('super-admin' | 'staff') | null;
-  internalNotes?: string | null;
-  /**
-   * Staff with “Assigned records only” can work on this record. Does not grant any permission by itself.
-   */
-  assignedTo?: (number | User)[] | null;
-  updatedAt: string;
-  createdAt: string;
-  _status?: ('draft' | 'published') | null;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "news-sync-logs".
  */
 export interface NewsSyncLog {
@@ -3218,6 +3383,74 @@ export interface ContentSubmission {
   createdAt: string;
 }
 /**
+ * All website content in one place. “Pending review” comes first. Open an item to publish it, request changes or move it to the Trash.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "content-index".
+ */
+export interface ContentIndex {
+  id: number;
+  title?: string | null;
+  contentType?:
+    | (
+        | 'news'
+        | 'events'
+        | 'places'
+        | 'facilities'
+        | 'map-locations'
+        | 'development-projects'
+        | 'meetings'
+        | 'announcements'
+      )
+    | null;
+  doc?:
+    | ({
+        relationTo: 'news';
+        value: number | News;
+      } | null)
+    | ({
+        relationTo: 'events';
+        value: number | Event;
+      } | null)
+    | ({
+        relationTo: 'places';
+        value: number | Place;
+      } | null)
+    | ({
+        relationTo: 'facilities';
+        value: number | Facility;
+      } | null)
+    | ({
+        relationTo: 'map-locations';
+        value: number | MapLocation;
+      } | null)
+    | ({
+        relationTo: 'development-projects';
+        value: number | DevelopmentProject;
+      } | null)
+    | ({
+        relationTo: 'meetings';
+        value: number | Meeting;
+      } | null)
+    | ({
+        relationTo: 'announcements';
+        value: number | Announcement;
+      } | null);
+  key?: string | null;
+  state?: ('pending' | 'changes-requested' | 'draft' | 'published' | 'trashed') | null;
+  stateOrder?: number | null;
+  /**
+   * A published version is on the website (a newer draft may be waiting).
+   */
+  isLive?: boolean | null;
+  reviewNote?: string | null;
+  submittedBy?: (number | null) | User;
+  lastChangedBy?: (number | null) | User;
+  lastChangedAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * Your notifications (for example, staff accounts about to expire).
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -3228,7 +3461,16 @@ export interface Notification {
   title: string;
   message?: string | null;
   category:
-    'account' | 'complaint' | 'feedback' | 'project' | 'meeting' | 'event' | 'scheme' | 'announcement' | 'emergency';
+    | 'account'
+    | 'complaint'
+    | 'feedback'
+    | 'project'
+    | 'meeting'
+    | 'event'
+    | 'scheme'
+    | 'announcement'
+    | 'emergency'
+    | 'content';
   /**
    * Where to go to act on it (a page of this site).
    */
@@ -3532,8 +3774,16 @@ export interface PayloadLockedDocument {
         value: number | ContentSubmission;
       } | null)
     | ({
+        relationTo: 'content-index';
+        value: number | ContentIndex;
+      } | null)
+    | ({
         relationTo: 'users';
         value: number | User;
+      } | null)
+    | ({
+        relationTo: 'permission-presets';
+        value: number | PermissionPreset;
       } | null)
     | ({
         relationTo: 'residents';
@@ -3643,6 +3893,7 @@ export interface PayloadQueryPreset {
     | 'fund-transactions'
     | 'meetings'
     | 'announcements'
+    | 'content-index'
     | 'users'
     | 'residents';
   /**
@@ -4342,8 +4593,13 @@ export interface PlacesSelect<T extends boolean = true> {
         canonicalUrl?: T;
       };
   assignedTo?: T;
+  reviewStatus?: T;
+  reviewRequestNote?: T;
+  reviewSubmittedBy?: T;
+  reviewSubmittedAt?: T;
   updatedAt?: T;
   createdAt?: T;
+  deletedAt?: T;
   _status?: T;
 }
 /**
@@ -4388,8 +4644,13 @@ export interface FacilitiesSelect<T extends boolean = true> {
         canonicalUrl?: T;
       };
   assignedTo?: T;
+  reviewStatus?: T;
+  reviewRequestNote?: T;
+  reviewSubmittedBy?: T;
+  reviewSubmittedAt?: T;
   updatedAt?: T;
   createdAt?: T;
+  deletedAt?: T;
   _status?: T;
 }
 /**
@@ -4407,8 +4668,13 @@ export interface MapLocationsSelect<T extends boolean = true> {
   coordinatesVerified?: T;
   coordinatesSource?: T;
   assignedTo?: T;
+  reviewStatus?: T;
+  reviewRequestNote?: T;
+  reviewSubmittedBy?: T;
+  reviewSubmittedAt?: T;
   updatedAt?: T;
   createdAt?: T;
+  deletedAt?: T;
   _status?: T;
 }
 /**
@@ -4478,9 +4744,14 @@ export interface NewsSelect<T extends boolean = true> {
   createdBySource?: T;
   deletedBy?: T;
   assignedTo?: T;
+  reviewStatus?: T;
+  reviewRequestNote?: T;
+  reviewSubmittedBy?: T;
+  reviewSubmittedAt?: T;
   updatedAt?: T;
   createdAt?: T;
   deletedAt?: T;
+  _status?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -4505,8 +4776,13 @@ export interface EventsSelect<T extends boolean = true> {
         canonicalUrl?: T;
       };
   assignedTo?: T;
+  reviewStatus?: T;
+  reviewRequestNote?: T;
+  reviewSubmittedBy?: T;
+  reviewSubmittedAt?: T;
   updatedAt?: T;
   createdAt?: T;
+  deletedAt?: T;
   _status?: T;
 }
 /**
@@ -4676,8 +4952,13 @@ export interface DevelopmentProjectsSelect<T extends boolean = true> {
   linkedSuggestions?: T;
   internalNotes?: T;
   assignedTo?: T;
+  reviewStatus?: T;
+  reviewRequestNote?: T;
+  reviewSubmittedBy?: T;
+  reviewSubmittedAt?: T;
   updatedAt?: T;
   createdAt?: T;
+  deletedAt?: T;
   _status?: T;
 }
 /**
@@ -4710,6 +4991,7 @@ export interface DocumentsSelect<T extends boolean = true> {
   uploadedBy?: T;
   updatedAt?: T;
   createdAt?: T;
+  deletedAt?: T;
   url?: T;
   thumbnailURL?: T;
   filename?: T;
@@ -4782,8 +5064,13 @@ export interface MeetingsSelect<T extends boolean = true> {
   noticeKey?: T;
   internalNotes?: T;
   assignedTo?: T;
+  reviewStatus?: T;
+  reviewRequestNote?: T;
+  reviewSubmittedBy?: T;
+  reviewSubmittedAt?: T;
   updatedAt?: T;
   createdAt?: T;
+  deletedAt?: T;
   _status?: T;
 }
 /**
@@ -4817,8 +5104,13 @@ export interface AnnouncementsSelect<T extends boolean = true> {
   issuedByRole?: T;
   internalNotes?: T;
   assignedTo?: T;
+  reviewStatus?: T;
+  reviewRequestNote?: T;
+  reviewSubmittedBy?: T;
+  reviewSubmittedAt?: T;
   updatedAt?: T;
   createdAt?: T;
+  deletedAt?: T;
   _status?: T;
 }
 /**
@@ -4949,25 +5241,51 @@ export interface ContentSubmissionsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "content-index_select".
+ */
+export interface ContentIndexSelect<T extends boolean = true> {
+  title?: T;
+  contentType?: T;
+  doc?: T;
+  key?: T;
+  state?: T;
+  stateOrder?: T;
+  isLive?: T;
+  reviewNote?: T;
+  submittedBy?: T;
+  lastChangedBy?: T;
+  lastChangedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "users_select".
  */
 export interface UsersSelect<T extends boolean = true> {
   name?: T;
+  sendInvitation?: T;
   currentPassword?: T;
   role?: T;
   accountStatus?: T;
+  permissionPreset?: T;
   permissions?:
     | T
     | {
         module?: T;
-        scope?: T;
         view?: T;
         create?: T;
         edit?: T;
         publish?: T;
         delete?: T;
+        viewScope?: T;
+        modifyScope?: T;
+        scope?: T;
+        selectedRecords?: T;
         id?: T;
       };
+  canResetPasswords?: T;
+  passwordResetTargets?: T;
   statusChange?:
     | T
     | {
@@ -5000,6 +5318,30 @@ export interface UsersSelect<T extends boolean = true> {
         createdAt?: T;
         expiresAt?: T;
       };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "permission-presets_select".
+ */
+export interface PermissionPresetsSelect<T extends boolean = true> {
+  name?: T;
+  description?: T;
+  role?: T;
+  permissions?:
+    | T
+    | {
+        module?: T;
+        view?: T;
+        create?: T;
+        edit?: T;
+        publish?: T;
+        delete?: T;
+        viewScope?: T;
+        modifyScope?: T;
+        id?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -7401,7 +7743,9 @@ export interface TaskCreateCollectionExport {
       | 'news-sync-logs'
       | 'audit-log'
       | 'content-submissions'
+      | 'content-index'
       | 'users'
+      | 'permission-presets'
       | 'residents'
       | 'notifications'
       | 'exports'

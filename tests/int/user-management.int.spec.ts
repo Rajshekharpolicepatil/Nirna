@@ -209,7 +209,7 @@ describe('Daily account check (expiry)', () => {
     const soon = await user({
       name: 'Temp soon',
       accessExpiresAt: new Date(now.getTime() + 3 * 86_400_000).toISOString(),
-      permissions: [{ module: 'events', scope: 'all', view: true }],
+      permissions: [{ module: 'events', viewScope: 'all', modifyScope: 'all', view: true }],
     } as never)
     const later = await user({ name: 'Temp later', accessExpiresAt: new Date(now.getTime() + 30 * 86_400_000).toISOString() })
 
@@ -265,7 +265,7 @@ describe('Saved views and exports', () => {
   })
 
   it('only the Super Admin can use exports and every saved view; importing is closed to everyone', async () => {
-    const s = await user({ permissions: [{ module: 'news', scope: 'all', view: true, create: true, edit: true, publish: true, delete: true }] } as never)
+    const s = await user({ permissions: [{ module: 'news', viewScope: 'all', modifyScope: 'all', view: true, create: true, edit: true, publish: true, delete: true }] } as never)
     await expect(payload.find({ collection: 'exports', ...as(s) })).rejects.toThrow()
     // Staff who work with News see the shared News views only (see saved-views.int.spec.ts).
     const staffViews = await payload.find({ collection: 'payload-query-presets', ...as(s), limit: 50 })

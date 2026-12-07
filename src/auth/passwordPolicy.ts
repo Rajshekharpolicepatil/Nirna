@@ -73,7 +73,7 @@ export const enforcePasswordPolicy: CollectionBeforeOperationHook = async ({ arg
     // An invited admin account's typed password is a throwaway: it is replaced by a random secret
     // before saving, and the person's real password is checked when they set it (resetPassword below).
     // Everything else — residents, the first account, server scripts — gets the rule here.
-    if (slug === 'users' && (await isInvitationCreate(req))) return args
+    if (slug === 'users' && (await isInvitationCreate(req, data))) return args
     assertPasswordRule(slug, password, { name: text(data.name), email: text(data.email) })
     return args
   }

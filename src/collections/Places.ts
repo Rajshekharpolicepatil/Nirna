@@ -6,6 +6,7 @@ import { auditRecord } from '@/hooks/auditTrail'
 import { revalidateHooks } from '@/hooks/revalidateSite'
 import { previewAdmin } from '@/utilities/generatePreviewPath'
 import { blankUntilVerified } from '@/access/fieldRead'
+import { withContentWorkflow } from '@/lib/content/workflow'
 
 /**
  * Landmarks etc. live at /places/<slug>, so a Place may not take the address of a section page
@@ -58,7 +59,7 @@ const verifiedSection = (name: string, label: string): Field => ({
 })
 
 /** Temples, historical places and landmarks (requirements §11.5). */
-export const Places: CollectionConfig = {
+export const Places: CollectionConfig = withContentWorkflow({
   slug: 'places',
   admin: {
     ...previewAdmin('places'),
@@ -183,4 +184,4 @@ export const Places: CollectionConfig = {
     seoFields,
     assignedToField,
   ],
-}
+})

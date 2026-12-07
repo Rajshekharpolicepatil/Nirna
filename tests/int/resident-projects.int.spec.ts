@@ -35,7 +35,8 @@ const asResident = (r: Resident, action?: string, extra: Record<string, unknown>
 })
 const grant = (module: string, scope: string, ...actions: string[]) => ({
   module,
-  scope,
+  viewScope: scope,
+  modifyScope: scope,
   ...Object.fromEntries(['view', 'create', 'edit', 'publish', 'delete'].map((a) => [a, actions.includes(a)])),
 })
 

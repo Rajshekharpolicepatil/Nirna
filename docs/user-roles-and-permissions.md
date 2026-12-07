@@ -74,7 +74,7 @@ No duplicate Users, Media or Audit collections were created.
 | Notifications | own | own | own | own | ✗ |
 
 **Staff switches** (per module, independent; nothing implies anything else):
-View · Create · Edit · Publish · Delete, plus **All records** or **Assigned records only**. An
+View · Create · Edit · Publish · Delete, plus record scopes (see section K). An
 assignment never grants a switch the person does not hold. New records made by an "assigned only"
 staff member are assigned to them.
 
@@ -271,3 +271,16 @@ resending a lost verification email (`review-fixes.int`).
   addresses forward to the matching Payload screens (see `docs/news-management.md`).
 - Next.js was upgraded 16.4.1 → **16.4.6** (published security fix, same 16.4 line); build and
   all tests passed afterwards.
+
+## K. User Management milestone (December 2026)
+
+- Each module row now has **Records they can see** and **Records they can change**, each set to
+  Assigned / Department / Selected records / All.
+- **Permission presets** fill a staff member's switches in one step.
+- A **delegated password reset** lets permitted staff set a new password for others.
+- Staff without Publish get **Submit for review**; the Super Admin has **Content Management**.
+- **Delete** for non-Super-Admins moves items to the **Trash**; only the Super Admin restores or
+  deletes permanently.
+- News uses **Payload drafts**.
+- Migration: `20261205_183638_user_management`.
+- Details: `docs/user-management-2026-12.md`.

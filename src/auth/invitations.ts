@@ -15,13 +15,15 @@ export const INVITATION_HOURS = 72
 export const randomSecret = () => randomBytes(32).toString('base64url')
 
 /**
- * Is this new admin account an INVITATION? True when someone signed in creates it and it is not the
- * very first account. Then whatever password was typed is thrown away and replaced by
- * `randomSecret()` (Users.ts), and the person sets their real password from the invitation link —
- * where the full password rule applies. One definition, used by both places so they always agree.
+ * Is this new admin account an INVITATION? True when someone signed in creates it with “Email an
+ * invitation instead” ticked, and it is not the very first account. Then whatever password was typed
+ * is thrown away and replaced by `randomSecret()` (Users.ts), and the person sets their real password
+ * from the invitation link — where the full password rule applies. Without the tick, the typed
+ * password is the account's password (User Management spec §7). One definition, used by both places
+ * so they always agree.
  */
-export async function isInvitationCreate(req: PayloadRequest): Promise<boolean> {
-  if (!req.user) return false
+export async function isInvitationCreate(req: PayloadRequest, data: Record<string, unknown> | undefined): Promise<boolean> {
+  if (!req.user || data?.sendInvitation !== true) return false
   const { totalDocs } = await req.payload.count({ collection: 'users', req })
   return totalDocs > 0
 }

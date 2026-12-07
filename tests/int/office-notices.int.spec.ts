@@ -30,7 +30,7 @@ beforeAll(async () => {
       role: 'staff',
       accountStatus: 'active',
       accessExpiresAt: new Date(Date.now() + 3 * 86_400_000).toISOString(),
-      permissions: [{ module: 'events', scope: 'all', view: true }],
+      permissions: [{ module: 'events', viewScope: 'all', modifyScope: 'all', view: true }],
     } as never,
   })
 })

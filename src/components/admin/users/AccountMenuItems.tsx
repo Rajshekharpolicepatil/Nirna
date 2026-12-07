@@ -12,6 +12,8 @@ import {
   signOutEverywhereAction,
 } from '@/actions/accountAdmin'
 
+import { ApplyPresetMenuItem } from './ApplyPresetMenuItem'
+
 const RESET_MODAL = 'account-send-password-reset'
 const SIGN_OUT_MODAL = 'account-sign-out-everywhere'
 
@@ -49,6 +51,7 @@ export function AccountMenuItems() {
 
   return (
     <>
+      {collection === 'users' && <ApplyPresetMenuItem accountId={accountId} disabled={pending} />}
       {collection === 'users' && status === 'invited' && (
         <PopupList.Button disabled={pending} onClick={() => void run(() => resendInvitationAction(accountId))}>
           Resend invitation

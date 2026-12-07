@@ -1,6 +1,6 @@
 import { type Access, APIError, type CollectionAfterChangeHook, type CollectionBeforeChangeHook, type CollectionConfig, type Where } from 'payload'
 
-import { can, hiddenUnlessModule, staffAccess } from '@/access/permissions'
+import { can, hiddenUnlessModule, scopeThrough, staffAccess } from '@/access/permissions'
 import { isSuperAdmin } from '@/access/roles'
 import { auditRecord } from '@/hooks/auditTrail'
 import { revalidateHooks } from '@/hooks/revalidateSite'
@@ -19,8 +19,7 @@ const fail = (message: string, status = 400): never => {
 const idOf = (v: unknown) => (typeof v === 'object' && v ? (v as { id: number }).id : (v as number | null | undefined)) ?? null
 
 /** A Meetings scope filter, written for this collection (`meeting.<field>`). */
-const viaMeeting = (where: Where | boolean): Where | boolean =>
-  typeof where === 'boolean' ? where : (Object.fromEntries(Object.entries(where).map(([k, v]) => [`meeting.${k}`, v])) as Where)
+const viaMeeting = (where: Where | boolean): Where | boolean => scopeThrough(where, 'meeting')
 
 export const PUBLIC_RESOLUTIONS: Where = { and: [{ 'meeting._status': { equals: 'published' } }, { 'meeting.minutesStatus': { equals: 'approved' } }] }
 

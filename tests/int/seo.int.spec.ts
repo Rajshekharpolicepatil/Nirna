@@ -41,7 +41,7 @@ beforeAll(async () => {
     return u
   }
   admin = await user({ role: 'super-admin' })
-  staffNoPlaces = await user({ role: 'staff', permissions: [{ module: 'events', scope: 'all', view: true }] } as never)
+  staffNoPlaces = await user({ role: 'staff', permissions: [{ module: 'events', viewScope: 'all', modifyScope: 'all', view: true }] } as never)
   const r = await payload.create({
     collection: 'residents',
     data: { email: `${run}-r@test.local`, password: `pw-${run}!Aa1`, name: 'SEO resident', accountStatus: 'active', _verified: true } as never,

@@ -5,12 +5,13 @@ import { seoFields, slugField } from '@/fields'
 import { auditRecord } from '@/hooks/auditTrail'
 import { revalidateHooks } from '@/hooks/revalidateSite'
 import { previewAdmin } from '@/utilities/generatePreviewPath'
+import { withContentWorkflow } from '@/lib/content/workflow'
 
 /** Village events and festivals (requirements §11.8). */
 const eventsGuard = publishGuard('events')
 const eventsAudit = auditRecord('events', 'events', 'name')
 
-export const Events: CollectionConfig = {
+export const Events: CollectionConfig = withContentWorkflow({
   slug: 'events',
   admin: {
     ...previewAdmin('events'),
@@ -66,4 +67,4 @@ export const Events: CollectionConfig = {
     seoFields,
     assignedToField,
   ],
-}
+})

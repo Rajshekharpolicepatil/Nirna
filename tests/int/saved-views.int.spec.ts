@@ -41,7 +41,7 @@ beforeAll(async () => {
   payload = await getPayload({ config: await config })
   admin = await user({ role: 'super-admin' })
   reporter = await user({ role: 'reporter', coverageLocation: 'nirna' } as never)
-  staffNoNews = await user({ role: 'staff', permissions: [{ module: 'events', scope: 'all', view: true }] } as never)
+  staffNoNews = await user({ role: 'staff', permissions: [{ module: 'events', viewScope: 'all', modifyScope: 'all', view: true }] } as never)
 })
 
 afterAll(async () => {

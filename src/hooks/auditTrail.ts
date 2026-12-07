@@ -38,6 +38,12 @@ export function ipHashOf(headers: Headers | undefined | null): string | undefine
  * works on a record assigned to staff, the assignment is kept as context (the actor is always
  * the Super Admin themself).
  */
+/** True when nothing but the review state changed (submitted / changes requested). */
+const diffOnlyReview = (previous: Doc | undefined, next: Doc) => {
+  const changed = diff(previous, next)
+  return Boolean(changed) && Object.keys(changed!).every((k) => k.startsWith('review'))
+}
+
 export function auditRecord(module: AuditModule, collection: string, titleField = 'name') {
   const title = (doc: Doc) => (typeof doc[titleField] === 'string' ? (doc[titleField] as string) : `#${doc.id}`)
   const assignment = (req: PayloadRequest, doc: Doc) => {
@@ -53,6 +59,11 @@ export function auditRecord(module: AuditModule, collection: string, titleField 
     let action: AuditAction = operation === 'create' ? 'record.created' : 'record.edited'
     if (operation === 'update' && isLive && !wasLive) action = 'record.published'
     if (operation === 'update' && wasLive && !isLive && !req.context?.savingDraft) action = 'record.unpublished'
+    // Trash (spec §5): moving to and restoring from the Trash are updates in Payload.
+    if (operation === 'update' && doc.deletedAt && !previousDoc?.deletedAt) action = 'record.trashed'
+    if (operation === 'update' && !doc.deletedAt && previousDoc?.deletedAt) action = 'record.restored'
+    // The review steps write their own entries (actions/contentReview.ts).
+    if (operation === 'update' && diffOnlyReview(previousDoc, doc)) return doc
     await writeAudit(req.payload, req, {
       action,
       module,
@@ -153,11 +164,26 @@ export const auditAccountChange: CollectionAfterChangeHook = async ({ doc, previ
   }
   const permissions = changed('permissions')
   if (permissions) await accountEntry(req, doc, { action: 'account.permissions_changed', changes: permissions })
+  // The delegated "reset assigned users' passwords" permission and its list of accounts.
+  const delegation = diff(previousDoc, doc, ['canResetPasswords', 'passwordResetTargets'])
+  if (delegation) await accountEntry(req, doc, { action: 'account.permissions_changed', changes: delegation })
   const expiry = changed('accessExpiresAt')
   if (expiry) await accountEntry(req, doc, { action: 'account.expiry_changed', changes: expiry })
   const details = diff(previousDoc, doc, ACCOUNT_DETAILS)
   if (details) await accountEntry(req, doc, { action: 'account.updated', changes: details })
-  if (req.context?.passwordChanged) await accountEntry(req, doc, { action: 'auth.password_changed', module: 'auth' })
+  if (req.context?.presetApplied) {
+    await accountEntry(req, doc, { action: 'account.preset_applied', result: String(req.context.presetApplied) })
+  }
+  if (req.context?.passwordChanged) {
+    // Who set it (never the password itself); every other session was ended.
+    const setBy = String(req.context.passwordSetBy ?? 'self')
+    await accountEntry(req, doc, {
+      action: 'auth.password_changed',
+      module: 'auth',
+      result: setBy === 'self' ? 'Changed by the account owner' : setBy === 'delegate' ? 'Set by an assigned password manager' : 'Set by the Super Admin',
+      details: { setBy, otherSessionsEnded: true },
+    })
+  }
   return doc
 }
 

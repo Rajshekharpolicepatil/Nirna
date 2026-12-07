@@ -1,6 +1,6 @@
 import { APIError, type Access, type CollectionConfig, type Where } from 'payload'
 
-import { can, staffAccess } from '@/access/permissions'
+import { can, isTrashing, scopeThrough, staffAccess } from '@/access/permissions'
 import { isSuperAdmin } from '@/access/roles'
 import { auditRecord } from '@/hooks/auditTrail'
 
@@ -26,8 +26,7 @@ const MEETINGS = 'meetings' as const
 const MAX_BYTES = 4 * 1024 * 1024 // server uploads on Vercel are limited to 4.5 MB
 
 /** A scope filter on the project, written for this collection (`project.<field>`). */
-const via = (parent: 'project' | 'meeting') => (where: Where | boolean): Where | boolean =>
-  typeof where === 'boolean' ? where : (Object.fromEntries(Object.entries(where).map(([k, v]) => [`${parent}.${k}`, v])) as Where)
+const via = (parent: 'project' | 'meeting') => (where: Where | boolean): Where | boolean => scopeThrough(where, parent)
 const viaProject = via('project')
 const viaMeeting = via('meeting')
 
@@ -85,9 +84,15 @@ export const Documents: CollectionConfig = {
   access: {
     read,
     create: (({ req }) => (['create', 'edit'] as const).some((a) => [MODULE, FINANCE, MEETINGS].some((m) => can(req.user, m, a)))) as Access,
-    update: (({ req }) => (isSuperAdmin(req.user) ? true : staffDocs(req.user, ['edit']))) as Access,
-    delete: (({ req }) => (isSuperAdmin(req.user) ? true : staffDocs(req.user, ['delete']))) as Access,
+    // Moving a document to the Trash is an update in Payload: it needs Delete, not Edit.
+    update: (({ req, data }) =>
+      isSuperAdmin(req.user) ? true : staffDocs(req.user, isTrashing(data) ? ['delete'] : ['edit'])) as Access,
+    // Trash (spec §5): staff with Delete move documents to the Trash; restoring and deleting
+    // permanently (which also removes the file) are for the Super Admin.
+    delete: (({ req, data }) =>
+      isSuperAdmin(req.user) ? true : isTrashing(data) ? staffDocs(req.user, ['delete']) : false) as Access,
   },
+  trash: true,
   upload: {
     mimeTypes: ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'],
     // Never kept by browsers or shared caches: who may open a document can change (e.g. a project
@@ -100,7 +105,24 @@ export const Documents: CollectionConfig = {
   },
   hooks: {
     beforeChange: [
-      async ({ data, operation, req }) => {
+      async ({ data, operation, originalDoc, req }) => {
+        // Trash: restoring is for the Super Admin; moving to / from the Trash changes nothing else,
+        // so the attach rules below (which are about adding a file) do not apply.
+        const trashing = Boolean(data.deletedAt) && !originalDoc?.deletedAt
+        const restoring = Boolean(originalDoc?.deletedAt) && data.deletedAt === null
+        if (restoring && req.user && !isSuperAdmin(req.user)) {
+          throw new APIError('Only the Super Admin can restore documents from the Trash.', 403, undefined, true)
+        }
+        if (operation === 'update' && (trashing || restoring)) {
+          const others = Object.keys(data).filter(
+            // `url` / `thumbnailURL`: worked out by Payload when reading, not stored.
+            (k) => !['deletedAt', 'updatedAt', 'url', 'thumbnailURL'].includes(k) && JSON.stringify(data[k] ?? null) !== JSON.stringify(originalDoc?.[k] ?? null),
+          )
+          if (others.length && req.user && !isSuperAdmin(req.user)) {
+            throw new APIError('You can move this document to the Trash, but not change it at the same time.', 403, undefined, true)
+          }
+          if (!others.length) return data
+        }
         if (req.file && req.file.size > MAX_BYTES) {
           throw new APIError('Files can be at most 4 MB. Please reduce the PDF or photo size.', 413, undefined, true)
         }

@@ -37,7 +37,8 @@ const asResident = (r: Resident) => ({ overrideAccess: false as const, user: { .
 const PUBLIC = { overrideAccess: false as const, user: null }
 const grant = (scope: string, ...actions: string[]) => ({
   module: 'development-projects',
-  scope,
+  viewScope: scope,
+  modifyScope: scope,
   ...Object.fromEntries(['view', 'create', 'edit', 'publish', 'delete'].map((a) => [a, actions.includes(a)])),
 })
 async function makeUser(tag: string, role: User['role'], extra: Record<string, unknown> = {}) {
@@ -117,7 +118,7 @@ describe('who may do what', () => {
     const live = await payload.update({ collection: 'development-projects', id: p.id, locale: 'en', data: { _status: 'published' } as never, ...asUser(publisher) })
     expect(live._status).toBe('published')
 
-    const newsOnly = await makeUser('news', 'staff', { permissions: [{ module: 'news', scope: 'all', view: true, create: true, edit: true, publish: true, delete: false }] })
+    const newsOnly = await makeUser('news', 'staff', { permissions: [{ module: 'news', viewScope: 'all', modifyScope: 'all', view: true, create: true, edit: true, publish: true, delete: false }] })
     const reporter = await makeUser('reporter', 'reporter', { coverageLocation: 'nirna' })
     const resident = (await payload.create({ collection: 'residents', data: { email: `dp-res-${run}@test.local`, password: PASSWORD, name: 'Dev Resident', accountStatus: 'active', _verified: true } as never, disableVerificationEmail: true })) as Resident
     made.residents.push(resident.id)

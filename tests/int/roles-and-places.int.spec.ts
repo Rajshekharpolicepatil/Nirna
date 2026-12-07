@@ -21,7 +21,8 @@ const asUser = (u: User) => ({ overrideAccess: false as const, user: { ...u, col
 const asResident = (r: Resident) => ({ overrideAccess: false as const, user: { ...r, collection: 'residents' } as never })
 const grant = (module: string, scope: string, ...actions: string[]) => ({
   module,
-  scope,
+  viewScope: scope,
+  modifyScope: scope,
   ...Object.fromEntries(['view', 'create', 'edit', 'publish', 'delete'].map((a) => [a, actions.includes(a)])),
 })
 async function activeUser(tag: string, role: User['role'], extra: Record<string, unknown> = {}) {
@@ -65,8 +66,10 @@ describe('Super Admin adds a person (native admin flow, enforced on the server)'
       data: {
         email,
         name: 'New Places Editor',
-        // Whatever is typed here is thrown away: the person chooses their own password.
+        // "Email an invitation instead": whatever is typed is thrown away and the person chooses
+        // their own password from the link.
         password: 'temp',
+        sendInvitation: true,
         role: 'staff',
         permissions: [grant('places', 'all', 'view', 'create', 'edit')],
       } as never,
@@ -74,7 +77,7 @@ describe('Super Admin adds a person (native admin flow, enforced on the server)'
     })) as User
     made.users.push(created.id)
     expect(created).toMatchObject({ role: 'staff', accountStatus: 'invited' })
-    expect(created.permissions?.[0]).toMatchObject({ module: 'places', scope: 'all', view: true, create: true, edit: true, publish: false, delete: false })
+    expect(created.permissions?.[0]).toMatchObject({ module: 'places', viewScope: 'all', modifyScope: 'all', view: true, create: true, edit: true, publish: false, delete: false })
     // The invitation went to that person (and nobody else).
     await vi.waitFor(() => expect(sent.some((m) => m.to === email)).toBe(true), { timeout: 10_000 })
     // The typed temporary password does not work.

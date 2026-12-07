@@ -14,7 +14,7 @@ let admin: User
 const run = `p${Date.now().toString(36)}`
 const ids = { users: [] as number[], events: [] as number[], news: [] as number[], residents: [] as number[] }
 
-type Grant = { module: 'news' | 'events'; scope?: 'all' | 'assigned'; view?: boolean; create?: boolean; edit?: boolean; publish?: boolean; delete?: boolean }
+type Grant = { module: 'news' | 'events'; viewScope?: 'all' | 'assigned'; modifyScope?: 'all' | 'assigned'; view?: boolean; create?: boolean; edit?: boolean; publish?: boolean; delete?: boolean }
 
 const as = (user: unknown) => ({ overrideAccess: false as const, user: user as User })
 const reload = (id: number) => payload.findByID({ collection: 'users', id, depth: 0 })
@@ -28,7 +28,7 @@ async function staff(...grants: Grant[]) {
       name: `Staff ${ids.users.length}`,
       role: 'staff',
       accountStatus: 'active',
-      permissions: grants.map((g) => ({ scope: 'all', ...g })),
+      permissions: grants.map((g) => ({ viewScope: 'all', modifyScope: 'all', ...g })),
     } as never,
   })
   ids.users.push(u.id)
@@ -70,7 +70,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   for (const id of ids.news) await payload.delete({ collection: 'news', id, trash: true }).catch(() => undefined)
-  for (const id of ids.events) await payload.delete({ collection: 'events', id }).catch(() => undefined)
+  for (const id of ids.events) await payload.delete({ collection: 'events', id, trash: true }).catch(() => undefined)
   for (const id of ids.residents) await payload.delete({ collection: 'residents', id }).catch(() => undefined)
   for (const id of ids.users.reverse()) await payload.delete({ collection: 'users', id }).catch(() => undefined)
 })
@@ -118,11 +118,14 @@ describe('Test 2 — the five permissions are independent', () => {
     ).rejects.toThrow(/permission to edit/)
   })
 
-  it('Delete only: can delete, nothing else', async () => {
+  it('Delete only: can move to the Trash, nothing else (permanent deletion is for the Super Admin)', async () => {
     const s = await staff({ module: 'events', delete: true })
     const e = await event('published')
     await expect(payload.update({ collection: 'events', id: e.id, locale: 'en', data: { name: 'x' }, ...as(s) })).rejects.toThrow()
-    await expect(payload.delete({ collection: 'events', id: e.id, ...as(s) })).resolves.toMatchObject({ id: e.id })
+    await expect(payload.delete({ collection: 'events', id: e.id, ...as(s) })).rejects.toThrow()
+    await expect(
+      payload.update({ collection: 'events', id: e.id, data: { deletedAt: new Date().toISOString() } as never, ...as(s) }),
+    ).resolves.toMatchObject({ id: e.id })
   })
 
   it('a permission in one module gives nothing in another', async () => {
@@ -136,7 +139,7 @@ describe('Test 2 — the five permissions are independent', () => {
   it('changes by the Super Admin apply to the very next request', async () => {
     const s = await staff({ module: 'events', view: true })
     await expect(payload.create({ collection: 'events', locale: 'en', data: eventData(), draft: true, ...as(s) })).rejects.toThrow()
-    await payload.update({ collection: 'users', id: s.id, data: { permissions: [{ module: 'events', scope: 'all', view: true, create: true }] } as never, ...as(admin) })
+    await payload.update({ collection: 'users', id: s.id, data: { permissions: [{ module: 'events', viewScope: 'all', modifyScope: 'all', view: true, create: true }] } as never, ...as(admin) })
     const created = await payload.create({ collection: 'events', locale: 'en', data: eventData(), draft: true, ...as(await reload(s.id)) })
     ids.events.push(created.id)
     await payload.update({ collection: 'users', id: s.id, data: { permissions: [] } as never, ...as(admin) })
@@ -148,7 +151,7 @@ describe('Test 2 — the five permissions are independent', () => {
     await payload.update({
       collection: 'users',
       id: s.id,
-      data: { permissions: [{ module: 'events', scope: 'all', view: true, create: true, edit: true, publish: true, delete: true }], role: 'super-admin' } as never,
+      data: { permissions: [{ module: 'events', viewScope: 'all', modifyScope: 'all', view: true, create: true, edit: true, publish: true, delete: true }], role: 'super-admin' } as never,
       ...as(s),
     })
     const after = await reload(s.id)
@@ -159,7 +162,7 @@ describe('Test 2 — the five permissions are independent', () => {
 
 describe('Test 3 — record scopes', () => {
   it('Assigned records only: unassigned drafts are invisible and nothing unassigned can be changed', async () => {
-    const s = await staff({ module: 'events', scope: 'assigned', view: true, edit: true, delete: true })
+    const s = await staff({ module: 'events', viewScope: 'assigned', modifyScope: 'assigned', view: true, edit: true, delete: true })
     const mine = await event('draft', [s.id])
     const notMine = await event('draft')
     const notMinePublished = await event('published')
@@ -175,20 +178,20 @@ describe('Test 3 — record scopes', () => {
   })
 
   it('All records: every record in the module, still only with the switches held', async () => {
-    const s = await staff({ module: 'events', scope: 'all', view: true, edit: true })
+    const s = await staff({ module: 'events', viewScope: 'all', modifyScope: 'all', view: true, edit: true })
     const other = await event('draft')
     await expect(payload.findByID({ collection: 'events', id: other.id, draft: true, ...as(s) })).resolves.toMatchObject({ id: other.id })
     await expect(payload.delete({ collection: 'events', id: other.id, ...as(s) })).rejects.toThrow()
   })
 
   it('an assignment never grants a permission the person does not have', async () => {
-    const s = await staff({ module: 'events', scope: 'assigned', view: true })
+    const s = await staff({ module: 'events', viewScope: 'assigned', modifyScope: 'assigned', view: true })
     const assigned = await event('draft', [s.id])
     await expect(payload.update({ collection: 'events', id: assigned.id, locale: 'en', data: { name: 'x' }, draft: true, ...as(s) })).rejects.toThrow()
   })
 
   it('new records by an "assigned only" staff member are assigned to them; staff cannot assign', async () => {
-    const s = await staff({ module: 'events', scope: 'assigned', view: true, create: true, edit: true })
+    const s = await staff({ module: 'events', viewScope: 'assigned', modifyScope: 'assigned', view: true, create: true, edit: true })
     const other = await staff({ module: 'events', view: true })
     const created = await payload.create({ collection: 'events', locale: 'en', data: eventData({ assignedTo: [other.id] }), draft: true, ...as(s) })
     ids.events.push(created.id)
@@ -199,7 +202,7 @@ describe('Test 3 — record scopes', () => {
   })
 
   it('News scope works the same way', async () => {
-    const s = await staff({ module: 'news', scope: 'assigned', view: true, edit: true })
+    const s = await staff({ module: 'news', viewScope: 'assigned', modifyScope: 'assigned', view: true, edit: true })
     const mine = await article('draft', { assignedTo: [s.id] } as never)
     const notMine = await article('draft')
     await expect(payload.findByID({ collection: 'news', id: mine.id, ...as(s) })).resolves.toMatchObject({ id: mine.id })

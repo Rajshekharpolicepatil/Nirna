@@ -16,6 +16,7 @@ import { revalidateHooks } from '@/hooks/revalidateSite'
 import { sendAnnouncementNotices } from '@/lib/announcements/deliver'
 import { writeAudit } from '@/lib/audit'
 import { ANNOUNCEMENT_CATEGORIES, EMERGENCY_MAX_DAYS, isLive } from '@/lib/development/announcements'
+import { withContentWorkflow } from '@/lib/content/workflow'
 
 /**
  * Announcements and emergency alerts (Phase 3, Stage 3.5). Drafts until published; the public sees
@@ -102,7 +103,7 @@ const afterPublish: CollectionAfterChangeHook = async ({ doc, req }) => {
   return doc
 }
 
-export const Announcements: CollectionConfig = {
+export const Announcements: CollectionConfig = withContentWorkflow({
   slug: 'announcements',
   labels: { singular: 'Announcement', plural: 'Announcements' },
   admin: {
@@ -168,4 +169,4 @@ export const Announcements: CollectionConfig = {
     { name: 'internalNotes', type: 'textarea', access: { read: internal }, admin: { position: 'sidebar' } },
     assignedToField,
   ],
-}
+})

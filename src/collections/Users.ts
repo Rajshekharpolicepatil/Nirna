@@ -1,19 +1,25 @@
-import { APIError, type CollectionConfig, type PayloadRequest } from 'payload'
+import { APIError, type CollectionConfig, type PayloadRequest, type Where } from 'payload'
 
-import { superAdminFieldOnly, superAdminOnly, superAdminOrSelf } from '@/access'
+import { superAdminFieldOnly, superAdminOnly } from '@/access'
+import {
+  actsAsDelegateOn,
+  hiddenUnlessSuperAdminOrDelegate,
+  superAdminOrSelfField,
+  usersSelfOrDelegate,
+} from '@/access/accounts'
 import {
   accountStatuses,
   coverageLocations,
   DEFAULT_ROLE,
-  hiddenUnlessSuperAdmin,
   isPastExpiry,
   isReporter,
   isStaff,
   isSuperAdmin,
   roles,
 } from '@/access/roles'
-import { ACTIONS, DEPARTMENT_SCOPE_MODULES, MODULES, SCOPES } from '@/access/permissions'
 import { isInvitationCreate, randomSecret, sendInvitation } from '@/auth/invitations'
+import { permissionsField } from '@/fields/permissionFields'
+import { applyPresetRows } from '@/lib/accounts/presets'
 import { adminForgotPasswordEndpoint } from '@/auth/adminReset'
 import { currentPasswordField, enforcePasswordPolicy } from '@/auth/passwordPolicy'
 import { limitFailedLogins } from '@/auth/loginLimit'
@@ -51,13 +57,15 @@ export const Users: CollectionConfig = {
   slug: 'users',
   admin: {
     group: 'User Management',
-    hidden: hiddenUnlessSuperAdmin,
+    // Super Admin; password delegates see the accounts assigned to them.
+    hidden: hiddenUnlessSuperAdminOrDelegate,
     useAsTitle: 'email',
     defaultColumns: ['name', 'email', 'role', 'accountStatus', 'accessExpiresAt'],
+    listSearchableFields: ['name', 'email'],
     description:
-      'Super Admin, Panchayat Staff and News Reporters. When you add someone, type any temporary password — it is discarded. They receive an email invitation and choose their own password.',
+      'Super Admin, Panchayat Staff and News Reporters. When you add someone, the password you type is their password: share it with them directly (or tick “Email an invitation instead”). Saved passwords can never be shown, only replaced.',
     components: {
-      // Super Admin: resend invitation, password-reset email, sign out everywhere (the "⋮" menu).
+      // Super Admin: apply a preset, resend invitation, password-reset email, sign out everywhere.
       edit: { editMenuItems: ['/components/admin/users/AccountMenuItems#AccountMenuItems'] },
     },
   },
@@ -84,11 +92,13 @@ export const Users: CollectionConfig = {
     // their dashboard (everything else is hidden, and protected by access rules anyway).
     // Residents use the public site.
     admin: ({ req }) => isSuperAdmin(req.user) || isReporter(req.user) || isStaff(req.user),
-    read: superAdminOrSelf,
+    // Super Admin: everyone. Others: themselves, plus (password delegates) their assigned accounts,
+    // where every field except the password is read-only for them (field access + the hook below).
+    read: usersSelfOrDelegate,
     // Only Super Admin creates accounts (§8.1). The very first account is created through
     // Payload's first-user screen, which the hook below makes the Super Admin.
     create: superAdminOnly,
-    update: superAdminOrSelf,
+    update: usersSelfOrDelegate,
     delete: superAdminOnly,
     // Unlocking an account locked after wrong passwords: Super Admin only (Payload's default
     // would allow any signed-in account).
@@ -151,15 +161,48 @@ export const Users: CollectionConfig = {
           const { totalDocs } = await req.payload.count({ collection: 'users', req })
           // The very first account (Payload's first-user screen) becomes an active Super Admin.
           if (totalDocs === 0) return { ...data, role: 'super-admin', accountStatus: 'active' }
-          // Accounts the Super Admin creates (admin screen or API) are invited: whatever password
-          // was typed is replaced by an unknown random one, so nobody — the Super Admin included —
-          // ever knows it. The person chooses their own from the invitation email. (Server
-          // scripts without a signed-in user, e.g. the seed, keep what they set.)
-          if (await isInvitationCreate(req)) {
+          // A preset chosen on the new account, with no rows typed by hand: copy its role and rows.
+          const presetId = typeof data.permissionPreset === 'object' && data.permissionPreset ? data.permissionPreset.id : data.permissionPreset
+          if (presetId && isSuperAdmin(req.user) && !(data.permissions as unknown[] | undefined)?.length) {
+            const preset = await req.payload.findByID({ collection: 'permission-presets', id: presetId, depth: 0, req })
+            data.role = preset.role
+            data.permissions = preset.role === 'staff' ? applyPresetRows([], preset.permissions) : []
+          }
+          // "Email an invitation instead": the typed password is replaced by an unknown random one
+          // and the person chooses their own from the email. Otherwise the typed password is the
+          // password (shared with the person directly) and the account is active at once.
+          if (await isInvitationCreate(req, data)) {
             data.password = randomSecret()
             data.accountStatus = 'invited'
+          } else if (req.user && (!data.accountStatus || data.accountStatus === 'invited')) {
+            data.accountStatus = 'active'
           }
           return data
+        }
+        // A password delegate may set a new password on an assigned account — nothing else.
+        if (actsAsDelegateOn(req.user, originalDoc?.id)) {
+          if (originalDoc?.role === 'super-admin' || !data.password) {
+            throw new APIError('You can only set a new password for this account.', 403, undefined, true)
+          }
+          req.context.passwordSetBy = 'delegate'
+          // Every other value goes back to what is stored; only the password changes, and every
+          // session of that person ends.
+          const kept = Object.fromEntries(
+            Object.keys(data)
+              .filter((key) => key !== 'password')
+              .map((key) => [key, (originalDoc as Record<string, unknown>)[key]]),
+          )
+          return { ...kept, password: data.password, sessions: [] }
+        }
+        // A new password ends the other sessions: all of them when someone else sets it, every one
+        // but the current sign-in when you change your own.
+        if (data.password) {
+          const own = req.user?.collection === 'users' && String(req.user.id) === String(originalDoc?.id)
+          const currentSession = (req.user as { _sid?: string } | null)?._sid
+          data.sessions = own
+            ? ((originalDoc?.sessions ?? []) as { id?: string }[]).filter((s) => s.id === currentSession)
+            : []
+          req.context.passwordSetBy = own ? 'self' : isSuperAdmin(req.user) ? 'super-admin' : 'server'
         }
         // Leaving Active (suspended, expired, deactivated): end every session at once.
         if (
@@ -226,7 +269,32 @@ export const Users: CollectionConfig = {
     ],
   },
   fields: [
-    { name: 'name', type: 'text', required: true, maxLength: 120 },
+    {
+      name: 'name',
+      type: 'text',
+      required: true,
+      maxLength: 120,
+      // The person or the Super Admin (read-only for password delegates).
+      access: { update: superAdminOrSelfField },
+    },
+    {
+      // Section A: on a new account the typed password is the password, shared directly with the
+      // person. Tick this to email them a link to choose their own instead (the typed one is then
+      // thrown away). Not stored.
+      name: 'sendInvitation',
+      label: 'Email an invitation instead',
+      type: 'checkbox',
+      virtual: true,
+      defaultValue: false,
+      // Readable by the Super Admin so Payload shows it on the create form (it is never stored).
+      access: { create: superAdminFieldOnly, update: () => false, read: superAdminFieldOnly },
+      admin: {
+        // Payload makes virtual fields read-only unless this says otherwise.
+        readOnly: false,
+        condition: (data) => !data?.id,
+        description: 'Leave unticked to share the password above with the person yourself (it works at once). Tick to email them a link to choose their own password.',
+      },
+    },
     // Shown only on your own account; checked when you set a new password (auth/passwordPolicy.ts).
     currentPasswordField,
     // Phase 1 (K14): the sign-in email is changed by the Super Admin only (recorded in the Audit Log
@@ -247,7 +315,7 @@ export const Users: CollectionConfig = {
       name: 'accountStatus',
       type: 'select',
       required: true,
-      defaultValue: 'invited',
+      defaultValue: 'active',
       options: [...accountStatuses],
       index: true,
       // Users can never change their own status (§9, §10).
@@ -259,62 +327,57 @@ export const Users: CollectionConfig = {
       },
     },
     {
-      name: 'permissions',
-      label: 'Module permissions',
-      type: 'array',
-      labels: { singular: 'Module', plural: 'Modules' },
-      // The row heading shows the module and switches ("Events — View, Create").
-      // Only the Super Admin sets permissions; the person can see their own.
-      access: { create: superAdminFieldOnly, update: superAdminFieldOnly },
+      // Section B: a ready-made starting point. On a new account, choosing a preset (and adding no
+      // rows by hand) copies its role and rows when you save. On an existing account use
+      // ⋮ → “Apply permission preset”, which shows the change before saving it.
+      name: 'permissionPreset',
+      label: 'Permission preset',
+      type: 'relationship',
+      relationTo: 'permission-presets',
+      maxDepth: 0,
+      access: { read: superAdminFieldOnly, create: superAdminFieldOnly, update: () => false },
       admin: {
-        condition: (data) => data?.role === 'staff',
-        components: { RowLabel: '/components/admin/users/PermissionRowLabel#PermissionRowLabel' },
-        description:
-          'One row per module. Each switch is independent (Create does not include Edit, Edit does not include Publish). Changes apply at once.',
+        description: 'Optional. Fills the role and permissions for you; you can still change any switch afterwards (for this person only). “Custom” = leave empty and tick the switches yourself.',
       },
-      validate: (rows: unknown) => {
-        const list = (Array.isArray(rows) ? rows : []) as { module?: string; scope?: string }[]
-        const modules = list.map((r) => r?.module)
-        if (new Set(modules).size !== modules.length) return 'Each module can be listed only once.'
-        // "My department's records" exists only for Resident Services modules.
-        const wrong = list.find((r) => r?.scope === 'department' && !DEPARTMENT_SCOPE_MODULES.includes(r.module as never))
-        if (wrong) return "\"My department's records\" is only for Panchayat feedback, Project suggestions, Complaints, Development projects and Meetings."
-        // Financial records have no assignee or department: Finance works on all records or none.
-        if (list.some((r) => r?.module === 'finance' && r.scope !== 'all')) return 'Finance can only be given for "All records".'
-        return true
+    },
+    permissionsField({ withSelected: true, condition: (data) => data?.role === 'staff' }),
+    {
+      // Additional permission (spec §2B, §7): set new passwords for the accounts listed below only.
+      name: 'canResetPasswords',
+      label: "Can reset assigned users' passwords",
+      type: 'checkbox',
+      defaultValue: false,
+      access: { read: superAdminOrSelfField, create: superAdminFieldOnly, update: superAdminFieldOnly },
+      admin: {
+        condition: (data) => data?.role === 'staff' || data?.role === 'reporter',
+        description: 'They can set a new password for the accounts chosen below — never for a Super Admin or a resident. Every reset signs that person out everywhere and is recorded.',
       },
-      fields: [
-        {
-          type: 'row',
-          fields: [
-            {
-              name: 'module',
-              type: 'select',
-              required: true,
-              options: MODULES.map(({ label, value }) => ({ label, value })),
-              admin: { width: '50%' },
-            },
-            {
-              name: 'scope',
-              label: 'Records',
-              type: 'select',
-              required: true,
-              defaultValue: 'all',
-              options: [...SCOPES],
-              admin: { width: '50%' },
-            },
-          ],
-        },
-        {
-          type: 'row',
-          fields: ACTIONS.map((action) => ({
-            name: action,
-            type: 'checkbox' as const,
-            defaultValue: false,
-            admin: { width: '20%' },
-          })),
-        },
-      ],
+    },
+    {
+      name: 'passwordResetTargets',
+      label: 'Accounts they can reset',
+      type: 'relationship',
+      relationTo: 'users',
+      hasMany: true,
+      maxDepth: 0,
+      access: { read: superAdminOrSelfField, create: superAdminFieldOnly, update: superAdminFieldOnly },
+      filterOptions: ({ id }): Where => {
+        const notAdmin: Where = { role: { not_equals: 'super-admin' } }
+        return id ? { and: [notAdmin, { id: { not_equals: id } }] } : notAdmin
+      },
+      validate: async (value: unknown, { req, id }: { req: PayloadRequest; id?: number | string }) => {
+        const ids = (Array.isArray(value) ? value : []).map((v) => (typeof v === 'object' && v ? (v as { id: number }).id : v))
+        if (!ids.length) return true
+        if (id !== undefined && ids.some((v) => String(v) === String(id))) return 'Their own account cannot be in this list.'
+        const admins = await req.payload.count({
+          collection: 'users',
+          where: { and: [{ id: { in: ids } }, { role: { equals: 'super-admin' } }] },
+          overrideAccess: true,
+          req,
+        })
+        return admins.totalDocs ? 'Super Admin accounts cannot be reset by others.' : true
+      },
+      admin: { condition: (data) => Boolean(data?.canResetPasswords) },
     },
     statusChangeFields,
     lastLoginField,
@@ -356,7 +419,7 @@ export const Users: CollectionConfig = {
       relationTo: 'departments',
       admin: {
         position: 'sidebar',
-        description: 'For future department administrators. Not used for residents.',
+        description: "Their department. Used by the “My department's records” option in Module permissions.",
       },
       access: { create: superAdminFieldOnly, update: superAdminFieldOnly },
     },

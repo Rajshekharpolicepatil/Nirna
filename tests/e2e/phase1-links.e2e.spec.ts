@@ -181,7 +181,7 @@ test.describe('Phase 1 — admin "Current password" field (K2)', () => {
     }
   })
 
-  test('"Add user": a short temporary password is accepted and thrown away (invitation)', async ({ page }) => {
+  test('"Add user" with "Email an invitation instead": a short temporary password is accepted and thrown away', async ({ page }) => {
     const p = await getPayload({ config })
     const tag = `${test.info().project.name}-${run}`
     const me = { email: `pl-add-sa-${tag}@test.local`, password: 'Guava-terrace-57!Lm' }
@@ -199,6 +199,8 @@ test.describe('Phase 1 — admin "Current password" field (K2)', () => {
       await page.locator('#field-password').fill('abc')
       await page.locator('#field-confirm-password').fill('abc')
       await page.locator('#field-name').fill('Added Person')
+      // "Email an invitation instead": the typed password is thrown away.
+      await page.locator('#field-sendInvitation').check()
       // Staff (the default role, News Reporter, would also need a coverage area).
       await page.locator('#field-role').click()
       await page.getByRole('option', { name: 'Panchayat Staff' }).click()

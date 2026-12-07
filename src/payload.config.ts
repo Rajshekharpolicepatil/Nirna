@@ -39,6 +39,8 @@ import { Notifications } from './collections/Notifications'
 import { Pages } from './collections/Pages'
 import { Places } from './collections/Places'
 import { Residents } from './collections/Residents'
+import { ContentIndex } from './collections/ContentIndex'
+import { PermissionPresets } from './collections/PermissionPresets'
 import { Users } from './collections/Users'
 import { superAdminOnly } from './access'
 import { usesNewsAdmin } from './access/news'
@@ -202,8 +204,11 @@ export default buildConfig({
     AuditLog,
     // Moderation
     ContentSubmissions,
+    // Content Management (User Management spec §4)
+    ContentIndex,
     // Settings
     Users,
+    PermissionPresets,
     // Residents sign in on the public website only (never the admin panel).
     Residents,
     Notifications,

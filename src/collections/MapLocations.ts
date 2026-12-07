@@ -5,6 +5,7 @@ import { coordinateFields } from '@/fields'
 import { religiousCategories } from './Places'
 import { auditRecord } from '@/hooks/auditTrail'
 import { revalidateHooks } from '@/hooks/revalidateSite'
+import { withContentWorkflow } from '@/lib/content/workflow'
 
 /**
  * Map markers (requirements §11.6). Coordinates are required, and must be marked verified
@@ -13,7 +14,7 @@ import { revalidateHooks } from '@/hooks/revalidateSite'
 const map_locationsGuard = publishGuard('map-locations')
 const map_locationsAudit = auditRecord('map-locations', 'map-locations', 'name')
 
-export const MapLocations: CollectionConfig = {
+export const MapLocations: CollectionConfig = withContentWorkflow({
   slug: 'map-locations',
   admin: {
     group: 'Village',
@@ -64,4 +65,4 @@ export const MapLocations: CollectionConfig = {
     coordinateFields({ required: true, requireVerifiedToPublish: true }),
     assignedToField,
   ],
-}
+})

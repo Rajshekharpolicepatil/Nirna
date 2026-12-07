@@ -51,7 +51,7 @@ async function makeResident(tag: string, accountStatus: Resident['accountStatus'
 beforeAll(async () => {
   payload = await getPayload({ config: await config })
   superAdmin = await makeUser('super-admin', 'sa')
-  staff = await makeUser('staff', 'staff', { permissions: [{ module: 'events', scope: 'all', view: true, create: true }] })
+  staff = await makeUser('staff', 'staff', { permissions: [{ module: 'events', viewScope: 'all', modifyScope: 'all', view: true, create: true }] })
   reporter = await makeUser('reporter', 'rep', { coverageLocation: 'nirna' })
   resident = await makeResident('active')
 })

@@ -23,7 +23,7 @@ let quiet: Resident // switched the "Announcement" topic off (emergency cannot b
 
 const asUser = (u: User) => ({ overrideAccess: false as const, user: { ...u, collection: 'users' } as never })
 const PUBLIC = { overrideAccess: false as const, user: null }
-const grant = (...actions: string[]) => ({ module: 'announcements', scope: 'all', ...Object.fromEntries(['view', 'create', 'edit', 'publish', 'delete'].map((a) => [a, actions.includes(a)])) })
+const grant = (...actions: string[]) => ({ module: 'announcements', viewScope: 'all', modifyScope: 'all', ...Object.fromEntries(['view', 'create', 'edit', 'publish', 'delete'].map((a) => [a, actions.includes(a)])) })
 const hours = (n: number) => new Date(Date.now() + n * 3600_000).toISOString()
 async function makeUser(tag: string, role: User['role'], extra: Record<string, unknown> = {}) {
   const u = await payload.create({ collection: 'users', data: { email: `an-${tag}-${run}@test.local`, password: PASSWORD, name: `Ann ${tag}`, role, accountStatus: 'active', ...extra } as never })
@@ -78,7 +78,7 @@ describe('who may do what', () => {
     expect(a._status).toBe('draft')
     await expect(publish(a.id, {}, editor)).rejects.toThrow(/permission to publish/)
     expect((await publish(a.id)).issuedByRole).toBe('staff')
-    const newsOnly = await makeUser('news', 'staff', { permissions: [{ module: 'news', scope: 'all', view: true, create: true, edit: true, publish: true, delete: false }] })
+    const newsOnly = await makeUser('news', 'staff', { permissions: [{ module: 'news', viewScope: 'all', modifyScope: 'all', view: true, create: true, edit: true, publish: true, delete: false }] })
     for (const [who, opts] of [['staff without Announcements', asUser(newsOnly)], ['public', PUBLIC]] as const) {
       await expect(payload.create({ collection: 'announcements', data: { title: 'x', category: 'general' } as never, ...opts }), who).rejects.toThrow()
       await expect(payload.update({ collection: 'announcements', id: a.id, data: { title: 'changed' } as never, ...opts }), who).rejects.toThrow()

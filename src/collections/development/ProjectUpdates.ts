@@ -1,6 +1,6 @@
 import { APIError, type Access, type CollectionConfig, type Where } from 'payload'
 
-import { can, fieldNeeds, staffAccess } from '@/access/permissions'
+import { can, fieldNeeds, scopeThrough, staffAccess } from '@/access/permissions'
 import { isSuperAdmin } from '@/access/roles'
 import { auditRecord } from '@/hooks/auditTrail'
 import { revalidateHooks } from '@/hooks/revalidateSite'
@@ -11,8 +11,7 @@ import { revalidateHooks } from '@/hooks/revalidateSite'
  * Development projects → Edit, on projects within their scope.
  */
 const MODULE = 'development-projects' as const
-const viaProject = (where: Where | boolean): Where | boolean =>
-  typeof where === 'boolean' ? where : (Object.fromEntries(Object.entries(where).map(([k, v]) => [`project.${k}`, v])) as Where)
+const viaProject = (where: Where | boolean): Where | boolean => scopeThrough(where, 'project')
 const PUBLIC_UPDATES: Where = { and: [{ visibility: { equals: 'public' } }, { 'project._status': { equals: 'published' } }] }
 
 const read: Access = ({ req }) => {

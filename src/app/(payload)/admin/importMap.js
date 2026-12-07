@@ -22,6 +22,8 @@ import { MetaImageComponent as MetaImageComponent_a8a977ebc872c5d5ea7ee689724c08
 import { PreviewComponent as PreviewComponent_a8a977ebc872c5d5ea7ee689724c0860 } from '@payloadcms/plugin-seo/client'
 import { BoldFeatureClient as BoldFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { UnderlineFeatureClient as UnderlineFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
+import { RequestChangesMenuItem as RequestChangesMenuItem_4b4cfa651109ca3016cce4204e6ddaa1 } from '../../../components/admin/content/RequestChangesMenuItem'
+import { ReviewPublishButton as ReviewPublishButton_7affa638f9a456540039ec376721f6a8 } from '../../../components/admin/content/ReviewPublishButton'
 import { SyncNowButton as SyncNowButton_37c07f5599c7f2e1219fb8ac3c04bc17 } from '../../../components/admin/news/SyncNowButton'
 import { CurrentPasswordField as CurrentPasswordField_bd7d3d2b2705711afc4476c3bb96ef3f } from '../../../components/admin/users/CurrentPasswordField'
 import { PermissionRowLabel as PermissionRowLabel_5089e22ee6b56620a70e9c0db58b0a07 } from '../../../components/admin/users/PermissionRowLabel'
@@ -81,6 +83,8 @@ export const importMap = {
   "@payloadcms/plugin-seo/client#PreviewComponent": PreviewComponent_a8a977ebc872c5d5ea7ee689724c0860,
   "@payloadcms/richtext-lexical/client#BoldFeatureClient": BoldFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/richtext-lexical/client#UnderlineFeatureClient": UnderlineFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
+  "/components/admin/content/RequestChangesMenuItem#RequestChangesMenuItem": RequestChangesMenuItem_4b4cfa651109ca3016cce4204e6ddaa1,
+  "/components/admin/content/ReviewPublishButton#ReviewPublishButton": ReviewPublishButton_7affa638f9a456540039ec376721f6a8,
   "/components/admin/news/SyncNowButton#SyncNowButton": SyncNowButton_37c07f5599c7f2e1219fb8ac3c04bc17,
   "/components/admin/users/CurrentPasswordField#CurrentPasswordField": CurrentPasswordField_bd7d3d2b2705711afc4476c3bb96ef3f,
   "/components/admin/users/PermissionRowLabel#PermissionRowLabel": PermissionRowLabel_5089e22ee6b56620a70e9c0db58b0a07,

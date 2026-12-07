@@ -23,6 +23,7 @@ import {
   type MinutesStatus,
   quorumMet,
 } from '@/lib/development/meetings'
+import { withContentWorkflow } from '@/lib/content/workflow'
 
 /**
  * Gram Sabha and Panchayat meetings (Phase 3, Stage 3.4). A meeting is a draft until its notice is
@@ -131,7 +132,7 @@ const keepWithRecords: CollectionBeforeDeleteHook = async ({ id, req }) => {
   if (resolutions.totalDocs || documents.totalDocs) fail('Remove this meeting’s resolutions and documents first.', 409)
 }
 
-export const Meetings: CollectionConfig = {
+export const Meetings: CollectionConfig = withContentWorkflow({
   slug: 'meetings',
   labels: { singular: 'Meeting', plural: 'Gram Sabha and meetings' },
   admin: {
@@ -249,4 +250,4 @@ export const Meetings: CollectionConfig = {
     { name: 'internalNotes', type: 'textarea', access: { read: internal }, admin: { position: 'sidebar' } },
     assignedToField,
   ],
-}
+})

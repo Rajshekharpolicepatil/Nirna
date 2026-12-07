@@ -15,8 +15,9 @@ import { isStaff, isSuperAdmin } from './roles'
  *
  * - Super Admin: everything.
  * - Panchayat Staff: per MODULE, five independent switches (View, Create, Edit, Publish, Delete)
- *   and a scope (All records / Assigned records only), all set by the Super Admin on the staff
- *   account. Nothing implies anything else.
+ *   and two record scopes, all set by the Super Admin on the staff account: the records they may
+ *   SEE and the records they may CHANGE (All / Assigned / Selected / My department). Nothing
+ *   implies anything else.
  * - News Reporters: their fixed News rules (access/news.ts).
  * - Residents and the public: published content only.
  *
@@ -54,14 +55,37 @@ export const ACTIONS: readonly Action[] = ['view', 'create', 'edit', 'publish', 
 export const SCOPES = [
   { label: 'All records', value: 'all' },
   { label: 'Assigned records only', value: 'assigned' },
-  // Resident Services only (D5): records assigned to the staff member's own Department.
+  // Chosen on the account itself (a searchable list of the module's records). Records assigned to
+  // the person (e.g. ones they create) stay reachable too.
+  { label: 'Selected records', value: 'selected' },
+  // Resident Services, Development projects and Meetings: records of the person's own Department.
   { label: "My department's records", value: 'department' },
 ] as const
+
+export type Scope = (typeof SCOPES)[number]['value']
 
 /** Modules whose records carry an assigned department (the only ones the department scope fits). */
 export const DEPARTMENT_SCOPE_MODULES: readonly ModuleKey[] = ['feedback', 'project-suggestions', 'complaints', 'development-projects', 'meetings']
 
-type Grant = { module?: string | null; scope?: string | null } & Partial<Record<Action, boolean | null>>
+/** The collection behind a module (several Resident Services modules share one). */
+export const moduleCollection = (module: string | null | undefined): CollectionSlug | undefined =>
+  MODULES.find((m) => m.value === module)?.collection
+
+/** Every collection whose records can be picked as "Selected records" (Finance has none). */
+export const SELECTABLE_COLLECTIONS = [
+  ...new Set(MODULES.filter((m) => m.value !== 'finance').map((m) => m.collection)),
+] as CollectionSlug[]
+
+export type RecordRef = { relationTo?: string | null; value?: number | string | { id?: number | string } | null }
+
+export type Grant = {
+  module?: string | null
+  /** Records the person may SEE in this module. */
+  viewScope?: string | null
+  /** Records the person may CHANGE (Edit, Publish, Delete, new records): never wider than viewScope. */
+  modifyScope?: string | null
+  selectedRecords?: RecordRef[] | null
+} & Partial<Record<Action, boolean | null>>
 type MaybeAccount =
   | {
       id?: number | string
@@ -84,16 +108,35 @@ export function can(user: unknown, module: ModuleKey, action: Action): boolean {
   return Boolean(grantFor(user as MaybeAccount, module)?.[action])
 }
 
+/** IDs of a grant's selected records that belong to the module's own collection. */
+export function selectedIds(grant: Grant | undefined, module: string): (number | string)[] {
+  const collection = moduleCollection(module)
+  return (grant?.selectedRecords ?? [])
+    .filter((r) => r?.relationTo === collection)
+    .map((r) => (typeof r.value === 'object' && r.value ? r.value.id : r.value))
+    .filter((id): id is number | string => id !== undefined && id !== null)
+}
+
+/** Seeing (`view`) or changing (`modify`: Edit, Publish, Delete and new records). */
+export type ScopeKind = 'view' | 'modify'
+
 /**
- * The records a staff member may act on: all of them, only those assigned to them, or (Resident
- * Services only) those assigned to their department. `false` = none: a department scope without a
- * department on the account, or on a module that has no departments, gives nothing rather than all.
+ * The records a staff member may see or change: all of them, only those assigned to them, those
+ * selected on their account (plus any assigned to them, e.g. ones they created), or those of their
+ * department. `false` = none: a department scope without a department on the account, or on a
+ * module that has no departments, gives nothing rather than all.
  */
-export function scopeWhere(user: unknown, module: ModuleKey): Where | boolean {
+export function scopeWhere(user: unknown, module: ModuleKey, kind: ScopeKind = 'modify'): Where | boolean {
   if (isSuperAdmin(user as MaybeAccount)) return true
   const grant = grantFor(user as MaybeAccount, module)
-  if (grant?.scope === 'assigned') return { assignedTo: { equals: (user as { id: number }).id } }
-  if (grant?.scope === 'department') {
+  const scope = (kind === 'view' ? grant?.viewScope : grant?.modifyScope) ?? 'all'
+  const assigned: Where = { assignedTo: { equals: (user as { id: number }).id } }
+  if (scope === 'assigned') return assigned
+  if (scope === 'selected') {
+    const ids = selectedIds(grant, module)
+    return ids.length ? { or: [{ id: { in: ids } }, assigned] } : assigned
+  }
+  if (scope === 'department') {
     const dept = (user as MaybeAccount)?.department
     const deptId = typeof dept === 'object' && dept ? dept.id : dept
     if (!DEPARTMENT_SCOPE_MODULES.includes(module) || !deptId) return false
@@ -102,21 +145,48 @@ export function scopeWhere(user: unknown, module: ModuleKey): Where | boolean {
   return true
 }
 
-/**
- * The same record scope for a module's draft HISTORY (versions): there the fields live under
- * `version.` (e.g. `version.assignedTo`).
- */
-export function versionScopeWhere(user: unknown, module: ModuleKey): Where | boolean {
-  if (!can(user, module, 'view')) return false
-  const scoped = scopeWhere(user, module)
-  if (scoped === false) return false
-  // Any scope filter (assigned person, department), with its fields under `version.`.
-  return scoped === true ? true : (Object.fromEntries(Object.entries(scoped).map(([k, v]) => [`version.${k}`, v])) as Where)
+/** A record filter rewritten for the versions table: fields under `version.`, the record is `parent`. */
+function forVersions(where: Where): Where {
+  return Object.fromEntries(
+    Object.entries(where).map(([key, value]) =>
+      key === 'and' || key === 'or'
+        ? [key, (value as Where[]).map(forVersions)]
+        : [key === 'id' ? 'parent' : `version.${key}`, value],
+    ),
+  ) as Where
 }
 
-/** `can` + record scope, as a Payload access result (false, true or a filter). */
+/**
+ * A record scope applied through a relationship (project updates → `project`, resolutions →
+ * `meeting`): `assignedTo` → `project.assignedTo`, the record itself (`id`) → `project`.
+ */
+export function scopeThrough(where: Where | boolean, path: string): Where | boolean {
+  if (typeof where === 'boolean') return where
+  return Object.fromEntries(
+    Object.entries(where).map(([key, value]) =>
+      key === 'and' || key === 'or'
+        ? [key, (value as Where[]).map((w) => scopeThrough(w, path))]
+        : [key === 'id' ? path : `${path}.${key}`, value],
+    ),
+  ) as Where
+}
+
+/** The viewing scope for a module's draft HISTORY (versions). */
+export function versionScopeWhere(user: unknown, module: ModuleKey): Where | boolean {
+  if (!can(user, module, 'view')) return false
+  const scoped = scopeWhere(user, module, 'view')
+  if (scoped === false) return false
+  return scoped === true ? true : forVersions(scoped)
+}
+
+/**
+ * `can` + record scope, as a Payload access result (false, true or a filter). Asking only for View
+ * uses the viewing scope; any other action the (equal or narrower) modifying scope.
+ */
 export const staffAccess = (user: unknown, module: ModuleKey, ...actions: Action[]): boolean | Where =>
-  actions.some((a) => can(user, module, a)) ? scopeWhere(user, module) : false
+  actions.some((a) => can(user, module, a))
+    ? scopeWhere(user, module, actions.every((a) => a === 'view') ? 'view' : 'modify')
+    : false
 
 /** Field access: only accounts holding `action` in `module` (Super Admin always). */
 export const fieldNeeds =
@@ -152,15 +222,34 @@ export function moduleAccess(module: ModuleKey) {
     read,
     readVersions,
     create: (({ req }) => can(req.user, module, 'create')) as Access,
-    // Publishing is an update too; the publish rule itself is checked in `publishGuard`.
-    update: (({ req }) => staffAccess(req.user, module, 'edit', 'publish')) as Access,
-    delete: (({ req }) => staffAccess(req.user, module, 'delete')) as Access,
+    // Publishing is an update too; the publish rule itself is checked in `publishGuard`. Moving a
+    // record to the Trash is also an update in Payload: it needs Delete, not Edit.
+    update: (({ req, data }) =>
+      isTrashing(data) ? staffAccess(req.user, module, 'delete') : staffAccess(req.user, module, 'edit', 'publish')) as Access,
+    delete: trashOnlyDelete(module),
   }
 }
 
+/** Payload sets `deletedAt` on the data when a record is being moved to the Trash. */
+export const isTrashing = (data: unknown): boolean => Boolean((data as { deletedAt?: unknown } | undefined)?.deletedAt)
+
+/**
+ * Content Trash (spec §5). Payload runs both "move to Trash" and "delete permanently" through
+ * `delete` access, with `data.deletedAt` set only for the first. Staff with Delete may move records
+ * within their scope to the Trash; restoring and deleting permanently are for the Super Admin.
+ */
+export const trashOnlyDelete =
+  (module: ModuleKey): Access =>
+  ({ req, data }) => {
+    if (isSuperAdmin(req.user)) return true
+    return isTrashing(data) ? staffAccess(req.user, module, 'delete') : false
+  }
+
 /** Fields of a save that are not content (ignored when deciding whether content changed). */
 // `minutesStatus`: approving minutes is a Publish step (Meetings, decision D9), not an edit.
-const NON_CONTENT = new Set(['_status', 'status', 'updatedAt', 'createdAt', 'id', 'publishedAt', 'minutesStatus'])
+// `review…`: submitting for review / requesting changes is not an edit (set by the server).
+// `deletedAt`: moving to the Trash is checked on its own.
+const NON_CONTENT = new Set(['_status', 'status', 'updatedAt', 'createdAt', 'id', 'publishedAt', 'minutesStatus', 'reviewStatus', 'reviewRequestNote', 'reviewSubmittedBy', 'reviewSubmittedAt', 'deletedAt'])
 
 /** True when the save changes anything besides the publication status. */
 export function changesContent(data: Record<string, unknown>, original: Record<string, unknown> | undefined) {
@@ -189,6 +278,12 @@ export function publishGuard(module: ModuleKey): {
     },
     beforeChange: ({ data, originalDoc, operation, req }) => {
       const user = req.user
+      // Publishing (by anyone allowed to) settles any open review: the live page is now this version.
+      // (Moving to / restoring from the Trash and the review steps are checked before this hook, in
+      // lib/content/workflow.ts, and skip it.)
+      if (data._status === 'published' && !req.context.savingDraft) {
+        Object.assign(data, { reviewStatus: 'none', reviewRequestNote: null, reviewSubmittedBy: null, reviewSubmittedAt: null })
+      }
       if (!user || isSuperAdmin(user)) return data
       if (!isStaff(user)) return data // other roles never get this far (access rules)
       const publishing = data._status === 'published'

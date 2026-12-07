@@ -26,7 +26,7 @@ const rawResident = (id: number) =>
 async function invite(data: Partial<User>) {
   const u = await payload.create({
     collection: 'users',
-    data: { email: `${data.role}-${userIds.length}-${run}@test.local`, password: 'typed-by-admin-1A!', name: `Invited ${userIds.length}`, ...data } as User,
+    data: { email: `${data.role}-${userIds.length}-${run}@test.local`, password: 'typed-by-admin-1A!', name: `Invited ${userIds.length}`, sendInvitation: true, ...data } as User,
     ...asUser(admin),
   })
   userIds.push(u.id)

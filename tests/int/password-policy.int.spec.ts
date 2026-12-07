@@ -178,7 +178,7 @@ describe('Invited admin accounts: the temporary password is a throwaway, the rea
     for (const role of ['staff', 'reporter'] as const) {
       const invited = await payload.create({
         collection: 'users',
-        data: { email: `pp-inv-${role}-${run}@test.local`, password: 'abc', name: 'Invited Person', role, coverageLocation: 'nirna' } as never,
+        data: { email: `pp-inv-${role}-${run}@test.local`, password: 'abc', name: 'Invited Person', role, coverageLocation: 'nirna', sendInvitation: true } as never,
         overrideAccess: false,
         user: asUser(superAdmin),
       })
@@ -192,7 +192,7 @@ describe('Invited admin accounts: the temporary password is a throwaway, the rea
   it('the password the invited person sets from the link must meet the full rule', async () => {
     const invited = await payload.create({
       collection: 'users',
-      data: { email: `pp-inv-set-${run}@test.local`, password: 'x1', name: 'Invited Setter', role: 'staff' } as never,
+      data: { email: `pp-inv-set-${run}@test.local`, password: 'x1', name: 'Invited Setter', role: 'staff', sendInvitation: true } as never,
       overrideAccess: false,
       user: asUser(superAdmin),
     })

@@ -26,6 +26,7 @@ import { announcementTextsEn, announcementTextsKn } from './announcementTexts'
 import { DASHBOARD_TEXT_GROUP_KEYS } from '@/globals/DashboardTexts'
 import { dashboardTextsEn, dashboardTextsKn } from './dashboardTexts'
 import * as content from './content'
+import { ensureContentViews } from '@/lib/content/views'
 
 type Link = { url: string; label: content.L }
 
@@ -317,6 +318,9 @@ export async function seedInitialContent(
       }
       added.push(`${forList.length} ${list}`)
     }
+    // Content Management (User Management milestone): Pending review, Drafts, Changes requested…
+    const contentViews = await ensureContentViews(payload)
+    if (contentViews) added.push(`${contentViews} content-index`)
     log(added.length ? `✓ Saved views (${added.join(' · ')})` : '• Saved views already exist — skipped')
   }
 

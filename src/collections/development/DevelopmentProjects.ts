@@ -14,6 +14,7 @@ import {
   projectReference,
   type ProjectStatus,
 } from '@/lib/development/projects'
+import { withContentWorkflow } from '@/lib/content/workflow'
 
 /**
  * Village development projects (Phase 3, Stage 3.2). Drafts until published; the public sees
@@ -64,7 +65,7 @@ const projectRules: CollectionBeforeChangeHook = async ({ data, originalDoc, ope
   return data
 }
 
-export const DevelopmentProjects: CollectionConfig = {
+export const DevelopmentProjects: CollectionConfig = withContentWorkflow({
   slug: 'development-projects',
   labels: { singular: 'Development project', plural: 'Development projects' },
   admin: {
@@ -225,4 +226,4 @@ export const DevelopmentProjects: CollectionConfig = {
     },
     assignedToField,
   ],
-}
+})

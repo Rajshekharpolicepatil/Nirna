@@ -73,7 +73,7 @@ beforeAll(async () => {
       name: 'Feedback Officer',
       role: 'staff',
       accountStatus: 'active',
-      permissions: [{ module: 'feedback', scope: 'all', view: true, create: false, edit: true, publish: true, delete: false }],
+      permissions: [{ module: 'feedback', viewScope: 'all', modifyScope: 'all', view: true, create: false, edit: true, publish: true, delete: false }],
     } as never,
   })
   made.users.push(u.id)
@@ -86,7 +86,7 @@ beforeAll(async () => {
       name: 'Feedback Viewer',
       role: 'staff',
       accountStatus: 'active',
-      permissions: [{ module: 'feedback', scope: 'all', view: true, create: false, edit: false, publish: false, delete: false }],
+      permissions: [{ module: 'feedback', viewScope: 'all', modifyScope: 'all', view: true, create: false, edit: false, publish: false, delete: false }],
     } as never,
   })
   made.users.push(v.id)

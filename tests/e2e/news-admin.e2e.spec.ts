@@ -116,7 +116,7 @@ test.describe('News and reporters in Payload’s admin (Super Admin)', () => {
     await expect(page).toHaveURL(/\/admin\/collections\/news\?.*pending-review/)
   })
 
-  test('News list: the "Pending review" saved view, then approving (Status → Published)', async ({ page }) => {
+  test('News list: the "Pending review" saved view, then approving with Publish', async ({ page }) => {
     await signIn(page, admin)
     await page.goto(`${base}/admin/collections/news?locale=en`)
     await page.getByRole('button', { name: 'Select Preset' }).click()
@@ -130,8 +130,7 @@ test.describe('News and reporters in Payload’s admin (Super Admin)', () => {
     await expect(page).not.toHaveURL(/preset=/)
 
     await page.goto(`${base}/admin/collections/news/${external}?locale=en`)
-    await choose(page, 'status', 'Published')
-    await page.locator('#action-save').click()
+    await page.locator('#action-save').click() // Payload's Publish button (the Status field is read-only since Stage U3)
     await expect.poll(async () => (await statusOf(external))?.status).toBe('published')
     expect((await statusOf(external))?.author ?? null).toBeNull()
   })

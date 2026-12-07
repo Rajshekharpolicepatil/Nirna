@@ -42,22 +42,23 @@ beforeAll(async () => {
 })
 
 afterAll(async () => {
-  for (const id of ids.events) await payload.delete({ collection: 'events', id }).catch(() => undefined)
+  for (const id of ids.events) await payload.delete({ collection: 'events', id, trash: true }).catch(() => undefined)
   for (const id of ids.residents) await payload.delete({ collection: 'residents', id }).catch(() => undefined)
   for (const id of ids.users.reverse()) await payload.delete({ collection: 'users', id }).catch(() => undefined)
 })
 
 describe('Test 8 — correct actor, action, record, time and values', () => {
-  it('content: create, edit (with before/after), publish, delete — by the staff member who did it', async () => {
-    const s = await staff([{ module: 'events', scope: 'all', view: true, create: true, edit: true, publish: true, delete: true }])
+  it('content: create, edit (with before/after), publish, move to the Trash — by the staff member who did it', async () => {
+    const s = await staff([{ module: 'events', viewScope: 'all', modifyScope: 'all', view: true, create: true, edit: true, publish: true, delete: true }])
     const before = Date.now()
     const e = await payload.create({ collection: 'events', locale: 'en', data: { name: `Audited ${run}`, startDate: '2026-12-01T10:00:00.000Z' } as never, draft: true, ...as(s) })
     ids.events.push(e.id)
     await payload.update({ collection: 'events', id: e.id, locale: 'en', data: { name: `Audited renamed ${run}` }, draft: true, ...as(s) })
     await payload.update({ collection: 'events', id: e.id, locale: 'en', data: { _status: 'published' }, ...as(s) })
-    await payload.delete({ collection: 'events', id: e.id, ...as(s) })
+    // Staff "Delete" moves the record to the Trash (spec §5); deleting for good is the Super Admin's.
+    await payload.update({ collection: 'events', id: e.id, data: { deletedAt: new Date().toISOString() } as never, ...as(s) })
     const log = await forRecord('events', e.id)
-    expect(log.map((l) => l.action)).toEqual(['record.created', 'record.edited', 'record.published', 'record.deleted'])
+    expect(log.map((l) => l.action)).toEqual(['record.created', 'record.edited', 'record.published', 'record.trashed'])
     for (const l of log) {
       expect(l).toMatchObject({ actorType: 'user', actor: s.id, module: 'events', recordId: e.id })
       expect(new Date(l.createdAt).getTime()).toBeGreaterThanOrEqual(before - 1000)
@@ -66,7 +67,7 @@ describe('Test 8 — correct actor, action, record, time and values', () => {
   })
 
   it('the Super Admin working on a staff member’s assigned record is recorded as the Super Admin, with the assignment as context', async () => {
-    const s = await staff([{ module: 'events', scope: 'assigned', view: true, edit: true }])
+    const s = await staff([{ module: 'events', viewScope: 'assigned', modifyScope: 'assigned', view: true, edit: true }])
     const e = await payload.create({ collection: 'events', locale: 'en', data: { name: `Assigned ${run}`, startDate: '2026-12-01T10:00:00.000Z', assignedTo: [s.id] } as never, draft: true })
     ids.events.push(e.id)
     await payload.update({ collection: 'events', id: e.id, locale: 'en', data: { name: `By admin ${run}` }, draft: true, ...as(admin) })
@@ -78,11 +79,11 @@ describe('Test 8 — correct actor, action, record, time and values', () => {
   it('accounts: creation, invitation, permission, status (with reason) and expiry changes', async () => {
     const u = await payload.create({
       collection: 'users',
-      data: { email: `at-new-${run}@test.local`, password: 'Typed-by-admin-1', name: 'New Staff', role: 'staff' } as never,
+      data: { email: `at-new-${run}@test.local`, password: 'Typed-by-admin-1', name: 'New Staff', role: 'staff', sendInvitation: true } as never,
       ...as(admin),
     })
     ids.users.push(u.id)
-    await payload.update({ collection: 'users', id: u.id, data: { permissions: [{ module: 'news', scope: 'all', view: true }] } as never, ...as(admin) })
+    await payload.update({ collection: 'users', id: u.id, data: { permissions: [{ module: 'news', viewScope: 'all', modifyScope: 'all', view: true }] } as never, ...as(admin) })
     await payload.update({ collection: 'users', id: u.id, data: { accountStatus: 'suspended', statusChange: { reason: 'Audit test' } } as never, ...as(admin) })
     await payload.update({ collection: 'users', id: u.id, data: { accessExpiresAt: '2027-01-01T00:00:00.000Z' }, ...as(admin) })
     const log = await forRecord('users', u.id)
@@ -126,7 +127,7 @@ describe('Test 8 — correct actor, action, record, time and values', () => {
 
 describe('Test 8 — the trail is protected', () => {
   it('staff, reporters and residents cannot read it; nobody can change or delete entries through the API', async () => {
-    const s = await staff([{ module: 'news', scope: 'all', view: true, create: true, edit: true, publish: true, delete: true }])
+    const s = await staff([{ module: 'news', viewScope: 'all', modifyScope: 'all', view: true, create: true, edit: true, publish: true, delete: true }])
     const r = await payload.create({
       collection: 'residents',
       data: { email: `at-res2-${run}@test.local`, password: pw('r2'), name: 'R2', accountStatus: 'active', _verified: true } as never,

@@ -31,13 +31,17 @@ export const residentActionOf = (req: Req): ResidentServiceAction | undefined =>
 
 const userId = (user: unknown) => (user as { id: number }).id
 
-/** Add a path in front of every field of a scope filter (`assignedTo` → `submission.assignedTo`). */
+/**
+ * Add a path in front of every field of a scope filter (`assignedTo` → `submission.assignedTo`;
+ * `id` → `submission`).
+ */
 function prefixWhere(where: Where, prefix: string): Where {
   return Object.fromEntries(
     Object.entries(where).map(([key, value]) =>
       key === 'and' || key === 'or'
         ? [key, (value as Where[]).map((w) => prefixWhere(w, prefix))]
-        : [`${prefix}.${key}`, value],
+        : // The record itself ("Selected records") is the relationship field.
+          [key === 'id' ? prefix : `${prefix}.${key}`, value],
     ),
   ) as Where
 }
@@ -51,7 +55,7 @@ export function staffKindsWhere(user: unknown, actions: Action[], prefix?: strin
   const clauses: Where[] = []
   for (const kind of SUBMISSION_KINDS) {
     if (!actions.some((a) => can(user, kind.module, a))) continue
-    const scoped = scopeWhere(user, kind.module)
+    const scoped = scopeWhere(user, kind.module, actions.every((a) => a === 'view') ? 'view' : 'modify')
     if (scoped === false) continue
     const kindField = prefix ? `${prefix}.kind` : 'kind'
     const own: Where = { [kindField]: { equals: kind.value } }

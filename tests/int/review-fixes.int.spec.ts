@@ -39,7 +39,7 @@ afterAll(async () => {
 
 describe('Version history follows the record scope', () => {
   it('assigned-only staff see the history of assigned records only (News and Events), without errors', async () => {
-    const s = await user({ role: 'staff', permissions: [{ module: 'news', scope: 'assigned', view: true }, { module: 'events', scope: 'assigned', view: true }] })
+    const s = await user({ role: 'staff', permissions: [{ module: 'news', viewScope: 'assigned', modifyScope: 'assigned', view: true }, { module: 'events', viewScope: 'assigned', modifyScope: 'assigned', view: true }] })
     const mk = async (assignedTo: number[]) => {
       const n = await payload.create({ collection: 'news', locale: 'en', data: { title: `RF news ${run} ${assignedTo.length}`, category: 'village', coverageLocation: 'nirna', newsOrigin: 'admin', assignedTo } as never })
       ids.news.push(n.id)
@@ -68,7 +68,7 @@ describe('Version history follows the record scope', () => {
 
 describe('Delete without Edit', () => {
   it('moves News to the Trash but cannot change it on the way', async () => {
-    const s = await user({ role: 'staff', permissions: [{ module: 'news', scope: 'all', view: true, delete: true }] })
+    const s = await user({ role: 'staff', permissions: [{ module: 'news', viewScope: 'all', modifyScope: 'all', view: true, delete: true }] })
     const n = await payload.create({ collection: 'news', locale: 'en', data: { title: `RF keep ${run}`, category: 'village', coverageLocation: 'nirna', newsOrigin: 'admin' } as never })
     ids.news.push(n.id)
     await expect(

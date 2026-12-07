@@ -47,8 +47,8 @@ test.describe('Roles over real HTTP', () => {
       return u.id
     }
     await user({ ...acct.admin, name: 'RS Admin', role: 'super-admin' })
-    ids.creator = await user({ ...acct.creator, name: 'RS Creator', role: 'staff', permissions: [{ module: 'events', scope: 'all', view: true, create: true }] })
-    ids.assigned = await user({ ...acct.assigned, name: 'RS Assigned', role: 'staff', permissions: [{ module: 'events', scope: 'assigned', view: true, edit: true }] })
+    ids.creator = await user({ ...acct.creator, name: 'RS Creator', role: 'staff', permissions: [{ module: 'events', viewScope: 'all', modifyScope: 'all', view: true, create: true }] })
+    ids.assigned = await user({ ...acct.assigned, name: 'RS Assigned', role: 'staff', permissions: [{ module: 'events', viewScope: 'assigned', modifyScope: 'assigned', view: true, edit: true }] })
     for (const [key, who] of [['resident', acct.resident], ['resident2', acct.resident2]] as const) {
       const r = await payload.create({ collection: 'residents', data: { ...who, name: `RS ${key}`, accountStatus: 'active', _verified: true } as never })
       made.residents.push(r.id)
@@ -100,7 +100,7 @@ test.describe('Roles over real HTTP', () => {
     expect((await api.get(`${base}/api/residents`)).status()).toBe(403)
     // Cannot raise their own permissions or role.
     await api.patch(`${base}/api/users/${ids.creator}`, {
-      data: { role: 'super-admin', permissions: [{ module: 'events', scope: 'all', view: true, create: true, edit: true, publish: true, delete: true }] },
+      data: { role: 'super-admin', permissions: [{ module: 'events', viewScope: 'all', modifyScope: 'all', view: true, create: true, edit: true, publish: true, delete: true }] },
     })
     const me = await payload.findByID({ collection: 'users', id: ids.creator })
     expect(me.role).toBe('staff')
@@ -154,7 +154,7 @@ test.describe('Roles over real HTTP', () => {
     const back = await signIn('users', acct.assigned)
     expect((await back.get(`${base}/api/events/${ids.draftAssigned}?draft=true`)).status()).toBe(200)
     // Permissions were kept through the suspension.
-    expect((await payload.findByID({ collection: 'users', id: ids.assigned })).permissions?.[0]).toMatchObject({ module: 'events', scope: 'assigned', view: true, edit: true })
+    expect((await payload.findByID({ collection: 'users', id: ids.assigned })).permissions?.[0]).toMatchObject({ module: 'events', viewScope: 'assigned', modifyScope: 'assigned', view: true, edit: true })
     await api.dispose()
     await back.dispose()
   })
