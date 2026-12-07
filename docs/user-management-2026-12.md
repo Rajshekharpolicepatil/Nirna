@@ -135,7 +135,7 @@ Every step passed. Data was kept, and live pages were unchanged.
 - The unused Users `facility` field can be dropped once production is checked to hold no values in it.
 - The e2e homepage and Places tests need real Places in the local database (the seed creates none).
 
-## 8. Release steps (each one needs the owner's approval)
+## 8. Release steps (each one needs the owner's approval) (done 2026-12-07, see section 9)
 
 1. Rehearse on a Neon branch copied from production: migrate, dry-run the script, run the script, check the data.
    Then run the previous code on the migrated copy, then down and up again. Delete the branch afterwards.
@@ -152,3 +152,32 @@ Every step passed. Data was kept, and live pages were unchanged.
 - First choice: promote the previous deployment. The old code runs on the migrated database. Re-run the script
   before deploying the new code again.
 - Database: `pnpm migrate:down`, which was rehearsed. As a last resort, restore the backup branch.
+
+## 9. Release record (2026-12-07)
+
+- **Rehearsal (R1) on a Neon copy of production:**
+  - Migration 13.5 s; follow-up script dry run, real run and repeat OK; data consistent.
+  - The previous code (`20b20ce`) passed 9/9 checks on the migrated copy and 8/8 after `migrate:down`; up again OK.
+  - Found and fixed (`908a2fc`): the follow-up script now also repairs News saved by the previous code (newest
+    version not marked current).
+  - The rehearsal branch was deleted afterwards.
+- **Preview (R2):** the `preview` database was migrated, and Preview `dpl_A3uhWVsCSeuBF46vLfUrRnAr2aoB` (code
+  `908a2fc`) passed its checks: it reads only the Preview database, and `/api/news-sync` returns 401. The owner
+  gave the go.
+- **Production (R3), about 11:17–11:25 IST:**
+  1. Backup branch `backup-pre-user-management-2026-12-07` (`br-crimson-flower-b3bvz8xu`).
+  2. `pnpm migrate` (10.1 s).
+  3. `CONTENT_DRY_RUN=1 pnpm content:user-management` (matched the rehearsal), then the real run (5 views).
+  4. `vercel deploy --prod` of `908a2fc`: deployment `dpl_EheGnyNRoZKBEo2ugaJj2EyosfJ9` on nirna.vercel.app.
+  5. The script once more (nothing to repair).
+- **Smoke checks:**
+  - 13 pages answer 200.
+  - 63 live News and 9 Places, unchanged; sitemap 43 URLs, unchanged.
+  - Content Management and the presets return 403 to the public.
+- **Rollback:**
+  - Promote `dpl_9TqNVBAPkwLiAuGZdbiB3MEndZwp`. The old code runs on the migrated database. Run
+    `pnpm content:user-management` before deploying the new code again.
+  - Database: `pnpm migrate:down`, or restore the backup branch (which loses anything written after
+    2026-12-07 11:17 IST).
+- **Not done:** the branch is not pushed. GitHub `main` still holds old code and auto-deploys; reconciling it
+  needs the owner.
