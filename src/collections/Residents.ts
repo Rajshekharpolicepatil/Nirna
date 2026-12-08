@@ -9,6 +9,7 @@ import { authCookieSettings, RESIDENT_SIGNED_IN_STATUSES, residentAuthEndpoints 
 import { SESSION_SECONDS } from '@/auth/session'
 import { fill, renderEmail } from '@/email/layout'
 import { lastLoginField, stampStatusChange, statusChangeFields } from '@/fields/accountFields'
+import { isMissingRequired, nameFields, shown } from '@/fields/personFields'
 import {
   auditFailedAdminLogin,
   auditForgotPassword,
@@ -89,8 +90,8 @@ export const Residents: CollectionConfig = {
     group: 'User Management',
     hidden: hiddenUnlessSuperAdmin,
     useAsTitle: 'email',
-    defaultColumns: ['name', 'email', 'ward', 'accountStatus', 'createdAt'],
-    listSearchableFields: ['name', 'email', 'mobile'],
+    defaultColumns: ['name', 'lastName', 'email', 'ward', 'accountStatus', 'createdAt'],
+    listSearchableFields: ['name', 'lastName', 'email', 'mobile'],
     description: 'Villagers registered on the public website. They cannot open this admin panel.',
     components: {
       // Super Admin: resend verification, password-reset email, sign out everywhere (the "⋮" menu).
@@ -244,29 +245,27 @@ export const Residents: CollectionConfig = {
     ],
   },
   fields: [
-    {
-      name: 'name',
-      label: 'Full name',
-      type: 'text',
-      required: true,
-      maxLength: 120,
-      // Phase 1 (K5): no spreadsheet formulas, also through the API and the admin. (Only the formula
-      // characters are refused here, so names entered before stay editable.)
-      validate: (value: unknown) =>
-        typeof value === 'string' && startsLikeFormula(value) ? 'The name cannot start with = + - or @.' : true,
-    },
+    // First name (the existing `name` column, which held the full name) and Last name. Phase 1 (K5):
+    // no spreadsheet formulas, also through the API and the admin (fields/personFields.ts).
+    nameFields({ first: 'First name', last: 'Last name' }),
     {
       type: 'row',
       fields: [
         {
+          // Required at sign-up (the website checks it). Residents who registered before it was
+          // required keep an empty number until they add one; once given it cannot be removed.
           name: 'mobile',
+          label: 'Mobile number',
           type: 'text',
+          required: true,
           maxLength: 20,
-          admin: { width: '50%' },
-          validate: (value: unknown) =>
-            !value || (typeof value === 'string' && /^\+?[0-9 ]{10,15}$/.test(value.trim()))
-              ? true
-              : 'Enter a valid mobile number.',
+          admin: { width: '50%', condition: shown },
+          validate: ((value: unknown, ctx: Parameters<typeof isMissingRequired>[1]) =>
+            isMissingRequired(value, ctx)
+              ? 'This field is required.'
+              : !value || (typeof value === 'string' && /^\+?[0-9 ]{10,15}$/.test(value.trim()))
+                ? true
+                : 'Enter a valid mobile number.') as never,
         },
         {
           name: 'ward',

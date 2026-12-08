@@ -21,7 +21,8 @@ export const accountTextsEn: Texts = {
   register: {
     heading: 'Create a resident account',
     intro: 'Register to follow your requests and receive village updates. It is free.',
-    name: 'Full name',
+    name: 'First name',
+    lastName: 'Last name',
     email: 'Email address',
     mobile: 'Mobile number',
     ward: 'Ward',
@@ -106,7 +107,8 @@ export const accountTextsEn: Texts = {
   profile: {
     heading: 'Account settings',
     detailsHeading: 'My details',
-    name: 'Full name',
+    name: 'First name',
+    lastName: 'Last name',
     mobile: 'Mobile number',
     ward: 'Ward',
     language: 'Language for notifications and emails',
@@ -163,7 +165,7 @@ export const accountTextsEn: Texts = {
   messages: {
     invalid: 'Please correct the fields marked below.',
     required: 'Please fill in this field.',
-    nameInvalid: 'Enter your full name in letters (at least 2), for example Lakshmi Patil.',
+    nameInvalid: 'Enter your name in letters only, for example Lakshmi or Patil.',
     emailInvalid: 'Enter a valid email address, for example name@gmail.com.',
     mobileInvalid: 'Enter a 10-digit mobile number starting with 6, 7, 8 or 9, for example 98450 12345.',
     passwordTooShort: 'The password must have at least {min} characters.',
@@ -240,7 +242,8 @@ export const accountTextsKn: Texts = {
   register: {
     heading: 'ನಿವಾಸಿ ಖಾತೆ ತೆರೆಯಿರಿ',
     intro: 'ನಿಮ್ಮ ಮನವಿಗಳನ್ನು ಗಮನಿಸಲು ಮತ್ತು ಗ್ರಾಮದ ಮಾಹಿತಿ ಪಡೆಯಲು ನೋಂದಾಯಿಸಿ. ಇದು ಉಚಿತ.',
-    name: 'ಪೂರ್ಣ ಹೆಸರು',
+    name: 'ಮೊದಲ ಹೆಸರು',
+    lastName: 'ಕೊನೆಯ ಹೆಸರು',
     email: 'ಇಮೇಲ್ ವಿಳಾಸ',
     mobile: 'ಮೊಬೈಲ್ ಸಂಖ್ಯೆ',
     ward: 'ವಾರ್ಡ್',
@@ -325,7 +328,8 @@ export const accountTextsKn: Texts = {
   profile: {
     heading: 'ಖಾತೆ ಸೆಟ್ಟಿಂಗ್‌ಗಳು',
     detailsHeading: 'ನನ್ನ ವಿವರಗಳು',
-    name: 'ಪೂರ್ಣ ಹೆಸರು',
+    name: 'ಮೊದಲ ಹೆಸರು',
+    lastName: 'ಕೊನೆಯ ಹೆಸರು',
     mobile: 'ಮೊಬೈಲ್ ಸಂಖ್ಯೆ',
     ward: 'ವಾರ್ಡ್',
     language: 'ಸೂಚನೆಗಳು ಮತ್ತು ಇಮೇಲ್‌ಗಳ ಭಾಷೆ',
@@ -382,7 +386,7 @@ export const accountTextsKn: Texts = {
   messages: {
     invalid: 'ಕೆಳಗೆ ಗುರುತಿಸಿದ ಮಾಹಿತಿಯನ್ನು ಸರಿಪಡಿಸಿ.',
     required: 'ದಯವಿಟ್ಟು ಈ ಮಾಹಿತಿಯನ್ನು ತುಂಬಿ.',
-    nameInvalid: 'ನಿಮ್ಮ ಪೂರ್ಣ ಹೆಸರನ್ನು ಅಕ್ಷರಗಳಲ್ಲಿ (ಕನಿಷ್ಠ 2) ನಮೂದಿಸಿ, ಉದಾಹರಣೆಗೆ ಲಕ್ಷ್ಮಿ ಪಾಟೀಲ.',
+    nameInvalid: 'ನಿಮ್ಮ ಹೆಸರನ್ನು ಅಕ್ಷರಗಳಲ್ಲಿ ಮಾತ್ರ ನಮೂದಿಸಿ, ಉದಾಹರಣೆಗೆ ಲಕ್ಷ್ಮಿ ಅಥವಾ ಪಾಟೀಲ.',
     emailInvalid: 'ಸರಿಯಾದ ಇಮೇಲ್ ವಿಳಾಸ ನಮೂದಿಸಿ, ಉದಾಹರಣೆಗೆ name@gmail.com.',
     mobileInvalid: '6, 7, 8 ಅಥವಾ 9 ರಿಂದ ಆರಂಭವಾಗುವ 10 ಅಂಕಿಯ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ನಮೂದಿಸಿ, ಉದಾಹರಣೆಗೆ 98450 12345.',
     passwordTooShort: 'ಪಾಸ್‌ವರ್ಡ್‌ನಲ್ಲಿ ಕನಿಷ್ಠ {min} ಅಕ್ಷರಗಳಿರಬೇಕು.',
@@ -449,6 +453,8 @@ export const accountTextsKn: Texts = {
 export const accountTextsReplaced: Record<'en' | 'kn', Record<string, Record<string, string[]>>> = {
   en: {
     register: {
+      // "Full name" became First name + Last name (December 2026).
+      name: ['Full name'],
       passwordHelp: ['At least {min} characters.'],
       success: [
         'Thank you. Please check your email and open the link we sent to confirm your address. Your account works after that.',
@@ -457,10 +463,15 @@ export const accountTextsReplaced: Record<'en' | 'kn', Record<string, Record<str
     forgot: {
       success: ['If an account uses this address, a link to choose a new password is on its way. Please check your email.'],
     },
-    messages: { invalid: ['Please fill in the required fields correctly.'] },
+    profile: { name: ['Full name'] },
+    messages: {
+      invalid: ['Please fill in the required fields correctly.'],
+      nameInvalid: ['Enter your full name in letters (at least 2), for example Lakshmi Patil.'],
+    },
   },
   kn: {
     register: {
+      name: ['ಪೂರ್ಣ ಹೆಸರು'],
       passwordHelp: ['ಕನಿಷ್ಠ {min} ಅಕ್ಷರಗಳು.'],
       success: [
         'ಧನ್ಯವಾದಗಳು. ನಿಮ್ಮ ಇಮೇಲ್ ನೋಡಿ, ನಾವು ಕಳುಹಿಸಿದ ಲಿಂಕ್ ತೆರೆದು ವಿಳಾಸವನ್ನು ದೃಢೀಕರಿಸಿ. ಅದರ ನಂತರ ನಿಮ್ಮ ಖಾತೆ ಕಾರ್ಯನಿರ್ವಹಿಸುತ್ತದೆ.',
@@ -469,6 +480,10 @@ export const accountTextsReplaced: Record<'en' | 'kn', Record<string, Record<str
     forgot: {
       success: ['ಈ ವಿಳಾಸದಲ್ಲಿ ಖಾತೆ ಇದ್ದರೆ, ಹೊಸ ಪಾಸ್‌ವರ್ಡ್ ಆಯ್ಕೆಯ ಲಿಂಕ್ ಕಳುಹಿಸಲಾಗಿದೆ. ದಯವಿಟ್ಟು ಇಮೇಲ್ ನೋಡಿ.'],
     },
-    messages: { invalid: ['ದಯವಿಟ್ಟು ಅಗತ್ಯ ಮಾಹಿತಿಯನ್ನು ಸರಿಯಾಗಿ ತುಂಬಿ.'] },
+    profile: { name: ['ಪೂರ್ಣ ಹೆಸರು'] },
+    messages: {
+      invalid: ['ದಯವಿಟ್ಟು ಅಗತ್ಯ ಮಾಹಿತಿಯನ್ನು ಸರಿಯಾಗಿ ತುಂಬಿ.'],
+      nameInvalid: ['ನಿಮ್ಮ ಪೂರ್ಣ ಹೆಸರನ್ನು ಅಕ್ಷರಗಳಲ್ಲಿ (ಕನಿಷ್ಠ 2) ನಮೂದಿಸಿ, ಉದಾಹರಣೆಗೆ ಲಕ್ಷ್ಮಿ ಪಾಟೀಲ.'],
+    },
   },
 }

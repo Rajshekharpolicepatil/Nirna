@@ -4,8 +4,10 @@ import {
   botCheck,
   checkEmail,
   checkFieldRule,
+  checkLastName,
   checkMobile,
   checkName,
+  checkRequiredMobile,
   checkPassword,
   newPasswordErrors,
   normaliseMobile,
@@ -23,7 +25,8 @@ const form = (fields: Record<string, string>) => {
   return f
 }
 const good = {
-  name: 'Lakshmi Patil',
+  name: 'Lakshmi',
+  lastName: 'Patil',
   email: '  Lakshmi@Example.COM ',
   mobile: '+91 98450 12345',
   ward: 'Ward 2',
@@ -90,18 +93,30 @@ describe('registration form', () => {
     const r = parseRegistration(form(good), NOW)
     expect(r).toMatchObject({
       ok: true,
-      data: { email: 'lakshmi@example.com', name: 'Lakshmi Patil', mobile: '+919845012345', preferredLanguage: 'en' },
+      data: { email: 'lakshmi@example.com', name: 'Lakshmi', lastName: 'Patil', mobile: '+919845012345', preferredLanguage: 'en' },
     })
   })
 
-  it('mobile and ward are optional', () => {
-    const r = parseRegistration(form({ ...good, mobile: '', ward: '' }), NOW)
-    expect(r.ok && r.data).not.toHaveProperty('mobile')
+  it('first name, last name and mobile number are required; ward is optional', () => {
+    const r = parseRegistration(form({ ...good, name: '', lastName: ' ', mobile: '', ward: '' }), NOW)
+    expect(r).toEqual({ ok: false, reason: 'invalid', fields: { name: 'required', lastName: 'required', mobile: 'required' } })
+    const noWard = parseRegistration(form({ ...good, ward: '' }), NOW)
+    expect(noWard.ok && noWard.data).not.toHaveProperty('ward')
+  })
+
+  it('a last name may be a single initial; digits are refused', () => {
+    expect(checkLastName('K')).toBeNull()
+    expect(checkLastName('Police Patil')).toBeNull()
+    expect(checkLastName('ಪಾಟೀಲ')).toBeNull()
+    expect(checkLastName('123')).toBe('nameInvalid')
+    expect(checkRequiredMobile('')).toBe('required')
+    expect(checkRequiredMobile('12')).toBe('mobileInvalid')
+    expect(checkRequiredMobile('98450 12345')).toBeNull()
   })
 
   it('says which fields are wrong — all of them at once', () => {
     const r = parseRegistration(
-      form({ ...good, name: '12345', email: 'not-an-email', mobile: '12', password: '12345678', confirmPassword: 'x' }),
+      form({ ...good, name: '12345', lastName: '9', email: 'not-an-email', mobile: '12', password: '12345678', confirmPassword: 'x' }),
       NOW,
     )
     expect(r).toEqual({
@@ -109,6 +124,7 @@ describe('registration form', () => {
       reason: 'invalid',
       fields: {
         name: 'nameInvalid',
+        lastName: 'nameInvalid',
         email: 'emailInvalid',
         mobile: 'mobileInvalid',
         password: 'passwordCommon',

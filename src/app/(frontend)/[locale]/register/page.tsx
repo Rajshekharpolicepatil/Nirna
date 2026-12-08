@@ -30,9 +30,10 @@ export default async function RegisterPage({ params }: PageProps<'/[locale]/regi
         botCheck
         hidden={{ language: locale }}
         fields={[
-          { name: 'name', label: r.name ?? '', autoComplete: 'name', required: true, maxLength: 120, rule: 'name' },
+          { name: 'name', label: r.name ?? '', autoComplete: 'given-name', required: true, maxLength: 120, rule: 'name' },
+          { name: 'lastName', label: r.lastName ?? '', autoComplete: 'family-name', required: true, maxLength: 120, rule: 'lastName' },
           { name: 'email', label: r.email ?? '', type: 'email', autoComplete: 'email', required: true, maxLength: 254, rule: 'email' },
-          { name: 'mobile', label: r.mobile ?? '', type: 'tel', autoComplete: 'tel', optionalLabel: optional, maxLength: 20, rule: 'mobile' },
+          { name: 'mobile', label: r.mobile ?? '', type: 'tel', autoComplete: 'tel', required: true, maxLength: 20, rule: 'requiredMobile' },
           { name: 'ward', label: r.ward ?? '', optionalLabel: optional, maxLength: 60, rule: 'ward' },
           {
             name: 'password',

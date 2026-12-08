@@ -50,6 +50,7 @@ export type AccountMessage =
 /** Fields the account forms check. */
 export type FieldName =
   | 'name'
+  | 'lastName'
   | 'email'
   | 'mobile'
   | 'ward'
@@ -91,6 +92,13 @@ export function checkName(value: string): AccountMessage | null {
   return name.length <= NAME_MAX && letters >= 2 && NAME_RE.test(name) ? null : 'nameInvalid'
 }
 
+/** Last name: the same letters as a first name, but one letter is enough (an initial such as "K"). */
+export function checkLastName(value: string): AccountMessage | null {
+  const name = tidyText(value)
+  if (!name) return 'required'
+  return name.length <= NAME_MAX && NAME_RE.test(name) ? null : 'nameInvalid'
+}
+
 /** name@domain.tld — the usual characters, no spaces, no doubled or edge dots. */
 const EMAIL_RE =
   /^[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+)*@(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,}$/
@@ -115,6 +123,10 @@ export function normaliseMobile(value: string): string | null {
 
 export const checkMobile = (value: string): AccountMessage | null =>
   normaliseMobile(value) === null ? 'mobileInvalid' : null
+
+/** A mobile number that must be given (resident sign-up and details). */
+export const checkRequiredMobile = (value: string): AccountMessage | null =>
+  normaliseMobile(value) ? null : checkMobile(value) ?? 'required'
 
 /**
  * Would a spreadsheet read this as a formula? (= + - @, or a tab / line break before one.) Refused in
@@ -176,7 +188,16 @@ export const checkConfirmPassword = (value: string, password: string): AccountMe
   !value ? 'required' : value !== password ? 'passwordMismatch' : null
 
 /** How a form field is checked in the browser (same rules as on the server). */
-export type FieldRule = 'name' | 'email' | 'mobile' | 'ward' | 'newPassword' | 'confirmPassword' | 'required'
+export type FieldRule =
+  | 'name'
+  | 'lastName'
+  | 'email'
+  | 'mobile'
+  | 'requiredMobile'
+  | 'ward'
+  | 'newPassword'
+  | 'confirmPassword'
+  | 'required'
 
 type Values = { get(name: string): unknown }
 const str = (value: unknown) => (typeof value === 'string' ? value : '')
@@ -185,10 +206,14 @@ export function checkFieldRule(rule: FieldRule, value: string, values: Values): 
   switch (rule) {
     case 'name':
       return checkName(value)
+    case 'lastName':
+      return checkLastName(value)
     case 'email':
       return checkEmail(value)
     case 'mobile':
       return checkMobile(value)
+    case 'requiredMobile':
+      return checkRequiredMobile(value)
     case 'ward':
       return checkWard(value)
     case 'newPassword':
@@ -237,9 +262,11 @@ export function botCheck(form: FormData, now: number): 'robot' | 'retry' | null 
 }
 
 export type Registration = {
+  /** First name. */
   name: string
+  lastName: string
   email: string
-  mobile?: string
+  mobile: string
   ward?: string
   password: string
   preferredLanguage: 'kn' | 'en'
@@ -258,10 +285,12 @@ export function parseRegistration(form: FormData, now: number): RegistrationResu
   const errors: FieldErrors = {}
   const nameProblem = checkName(field(form, 'name'))
   if (nameProblem) errors.name = nameProblem
+  const lastNameProblem = checkLastName(field(form, 'lastName'))
+  if (lastNameProblem) errors.lastName = lastNameProblem
   const emailProblem = checkEmail(field(form, 'email'))
   if (emailProblem) errors.email = emailProblem
-  const mobile = normaliseMobile(field(form, 'mobile'))
-  if (mobile === null) errors.mobile = 'mobileInvalid'
+  const mobileProblem = checkRequiredMobile(field(form, 'mobile'))
+  if (mobileProblem) errors.mobile = mobileProblem
   const wardProblem = checkWard(field(form, 'ward'))
   if (wardProblem) errors.ward = wardProblem
   const name = tidyText(field(form, 'name'))
@@ -273,8 +302,9 @@ export function parseRegistration(form: FormData, now: number): RegistrationResu
     ok: true,
     data: {
       name,
+      lastName: tidyText(field(form, 'lastName')),
       email,
-      ...(mobile && { mobile }),
+      mobile: normaliseMobile(field(form, 'mobile'))!,
       ...(ward && { ward }),
       password: field(form, 'password'),
       preferredLanguage: form.get('language') === 'en' ? 'en' : 'kn',

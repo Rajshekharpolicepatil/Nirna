@@ -580,6 +580,7 @@ export interface Media {
 export interface User {
   id: number;
   name: string;
+  lastName?: string | null;
   /**
    * Leave unticked to share the password above with the person yourself (it works at once). Tick to email them a link to choose their own password.
    */
@@ -1297,6 +1298,7 @@ export interface ResidentSubmission {
 export interface Resident {
   id: number;
   name: string;
+  lastName?: string | null;
   mobile?: string | null;
   ward?: string | null;
   preferredLanguage: 'kn' | 'en';
@@ -5264,6 +5266,7 @@ export interface ContentIndexSelect<T extends boolean = true> {
  */
 export interface UsersSelect<T extends boolean = true> {
   name?: T;
+  lastName?: T;
   sendInvitation?: T;
   currentPassword?: T;
   role?: T;
@@ -5349,6 +5352,7 @@ export interface PermissionPresetsSelect<T extends boolean = true> {
  */
 export interface ResidentsSelect<T extends boolean = true> {
   name?: T;
+  lastName?: T;
   mobile?: T;
   ward?: T;
   preferredLanguage?: T;
@@ -5876,6 +5880,7 @@ export interface AccountText {
     heading?: string | null;
     intro?: string | null;
     name?: string | null;
+    lastName?: string | null;
     email?: string | null;
     mobile?: string | null;
     ward?: string | null;
@@ -6068,6 +6073,7 @@ export interface ResidentDashboardText {
     heading?: string | null;
     detailsHeading?: string | null;
     name?: string | null;
+    lastName?: string | null;
     mobile?: string | null;
     ward?: string | null;
     language?: string | null;
@@ -6883,6 +6889,7 @@ export interface AccountTextsSelect<T extends boolean = true> {
         heading?: T;
         intro?: T;
         name?: T;
+        lastName?: T;
         email?: T;
         mobile?: T;
         ward?: T;
@@ -7062,6 +7069,7 @@ export interface ResidentDashboardTextsSelect<T extends boolean = true> {
         heading?: T;
         detailsHeading?: T;
         name?: T;
+        lastName?: T;
         mobile?: T;
         ward?: T;
         language?: T;

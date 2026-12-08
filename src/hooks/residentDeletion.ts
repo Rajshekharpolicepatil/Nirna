@@ -22,7 +22,7 @@ const APPROVED_EMAIL = 'deletionApprovedEmail'
  * server code through `decideAccountDeletion`. One save does everything:
  *
  * - Reject → the account is Active again.
- * - Approve → the account is ANONYMISED, not removed: name, email, mobile, ward and any pending
+ * - Approve → the account is ANONYMISED, not removed: name, last name, email, mobile, ward and any pending
  *   email change are erased, the status becomes Deleted and every session ends (the next hook
  *   clears sessions for Deleted accounts). The record itself, and anything linked to it, stays
  *   for audit and legal retention without the personal details.
@@ -60,6 +60,7 @@ export const applyDeletionDecision: CollectionBeforeChangeHook = ({ context, dat
   }
   Object.assign(data, {
     name: 'Deleted resident',
+    lastName: null,
     email: `deleted-${originalDoc.id}-${randomBytes(4).toString('hex')}@deleted.invalid`,
     mobile: null,
     ward: null,

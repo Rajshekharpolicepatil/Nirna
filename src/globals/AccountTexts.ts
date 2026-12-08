@@ -49,7 +49,8 @@ export const ACCOUNT_TEXT_GROUPS = {
   register: [
     ['heading', 'Heading'],
     ['intro', 'Introduction', { long: true }],
-    ['name', 'Full name label'],
+    ['name', 'First name label'],
+    ['lastName', 'Last name label'],
     ['email', 'Email label'],
     ['mobile', 'Mobile number label'],
     ['ward', 'Ward label'],
@@ -132,7 +133,8 @@ export const ACCOUNT_TEXT_GROUPS = {
   profile: [
     ['heading', 'Heading'],
     ['detailsHeading', 'My details heading'],
-    ['name', 'Full name label'],
+    ['name', 'First name label'],
+    ['lastName', 'Last name label'],
     ['mobile', 'Mobile label'],
     ['ward', 'Ward label'],
     ['language', 'Notification language label'],

@@ -130,7 +130,7 @@ export const notePasswordChange: CollectionBeforeChangeHook = ({ data, operation
   return data
 }
 
-const ACCOUNT_DETAILS = ['name', 'email', 'coverageLocation', 'department', 'facility'] as const
+const ACCOUNT_DETAILS = ['name', 'lastName', 'email', 'coverageLocation', 'department', 'facility'] as const
 
 /** Account entries stay in the request's transaction (they may link to the account being saved). */
 type EntryBits = Omit<AuditEntry, 'module' | 'targetCollection' | 'recordId' | 'recordTitle'> & { module?: AuditModule }
@@ -201,7 +201,7 @@ export const auditAccountDelete: CollectionAfterDeleteHook = async ({ doc, req }
 
 // --- Residents ------------------------------------------------------------------------------------
 
-const RESIDENT_PROFILE = ['name', 'mobile', 'ward', 'preferredLanguage', 'notificationPreferences', 'emailUpdates'] as const
+const RESIDENT_PROFILE = ['name', 'lastName', 'mobile', 'ward', 'preferredLanguage', 'notificationPreferences', 'emailUpdates'] as const
 
 const residentEntry = (req: PayloadRequest, doc: Doc, e: EntryBits) =>
   writeAudit(

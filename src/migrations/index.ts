@@ -12,6 +12,7 @@ import * as migration_20261122_091737_religious_places_and_password_labels from 
 import * as migration_20261130_035358_phase3_panchayat_development from './20261130_035358_phase3_panchayat_development';
 import * as migration_20261201_044444_public_fixes from './20261201_044444_public_fixes';
 import * as migration_20261205_183638_user_management from './20261205_183638_user_management';
+import * as migration_20261207_061700_names_and_resident_mobile from './20261207_061700_names_and_resident_mobile';
 
 export const migrations = [
   {
@@ -82,6 +83,11 @@ export const migrations = [
   {
     up: migration_20261205_183638_user_management.up,
     down: migration_20261205_183638_user_management.down,
-    name: '20261205_183638_user_management'
+    name: '20261205_183638_user_management',
+  },
+  {
+    up: migration_20261207_061700_names_and_resident_mobile.up,
+    down: migration_20261207_061700_names_and_resident_mobile.down,
+    name: '20261207_061700_names_and_resident_mobile'
   },
 ];

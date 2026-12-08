@@ -27,6 +27,7 @@ import { limitPasswordResets, RESET_MIN_INTERVAL_MS } from '@/auth/resetLimit'
 import { authCookieSettings } from '@/auth/residentCookie'
 import { SESSION_SECONDS } from '@/auth/session'
 import { lastLoginField, stampStatusChange, statusChangeFields } from '@/fields/accountFields'
+import { nameFields } from '@/fields/personFields'
 import {
   auditAccountChange,
   auditAccountDelete,
@@ -60,8 +61,8 @@ export const Users: CollectionConfig = {
     // Super Admin; password delegates see the accounts assigned to them.
     hidden: hiddenUnlessSuperAdminOrDelegate,
     useAsTitle: 'email',
-    defaultColumns: ['name', 'email', 'role', 'accountStatus', 'accessExpiresAt'],
-    listSearchableFields: ['name', 'email'],
+    defaultColumns: ['name', 'lastName', 'email', 'role', 'accountStatus', 'accessExpiresAt'],
+    listSearchableFields: ['name', 'lastName', 'email'],
     description:
       'Super Admin, Panchayat Staff and News Reporters. When you add someone, the password you type is their password: share it with them directly (or tick “Email an invitation instead”). Saved passwords can never be shown, only replaced.',
     components: {
@@ -269,14 +270,9 @@ export const Users: CollectionConfig = {
     ],
   },
   fields: [
-    {
-      name: 'name',
-      type: 'text',
-      required: true,
-      maxLength: 120,
-      // The person or the Super Admin (read-only for password delegates).
-      access: { update: superAdminOrSelfField },
-    },
+    // Name and Last Name (fields/personFields.ts): the person or the Super Admin (read-only for
+    // password delegates). No mobile number on administrative accounts.
+    nameFields({ first: 'Name', last: 'Last Name', access: { update: superAdminOrSelfField } }),
     {
       // Section A: on a new account the typed password is the password, shared directly with the
       // person. Tick this to email them a link to choose their own instead (the typed one is then

@@ -125,6 +125,8 @@ export default buildConfig({
     components: {
       // Show / hide buttons on every admin password box (sign-in, invitations, change password).
       providers: ['/components/admin/PasswordReveal#PasswordReveal'],
+      // JioAICloud: a plain link at the end of the side navigation, opening in a new tab.
+      afterNavLinks: ['/components/admin/JioAICloudLink#JioAICloudLink'],
     },
     /**
      * Payload's own dashboard, made of widgets. Each person can rearrange, resize, add or remove

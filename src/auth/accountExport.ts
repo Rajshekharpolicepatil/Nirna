@@ -11,8 +11,8 @@ type ExportConfig = Exclude<ImportExportPluginConfig['collections'][number]['exp
  * passwords, hashes, tokens, sessions or internal keys — downloaded immediately and not stored.
  */
 export const EXPORT_COLUMNS = {
-  users: ['id', 'name', 'email', 'role', 'accountStatus', 'coverageLocation', 'accessExpiresAt', 'lastLoginAt', 'createdAt'],
-  residents: ['id', 'name', 'email', 'mobile', 'ward', 'preferredLanguage', 'accountStatus', 'lastLoginAt', 'createdAt'],
+  users: ['id', 'name', 'lastName', 'email', 'role', 'accountStatus', 'coverageLocation', 'accessExpiresAt', 'lastLoginAt', 'createdAt'],
+  residents: ['id', 'name', 'lastName', 'email', 'mobile', 'ward', 'preferredLanguage', 'accountStatus', 'lastLoginAt', 'createdAt'],
 } as const
 
 /**

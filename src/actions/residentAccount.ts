@@ -12,7 +12,9 @@ import {
   type AccountFormState,
   type AccountMessage,
   checkEmail,
+  checkLastName,
   checkName,
+  checkRequiredMobile,
   checkWard,
   type FieldErrors,
   hasErrors,
@@ -68,19 +70,23 @@ export async function updateProfile(_prev: AccountFormState, form: FormData): Pr
   const errors: FieldErrors = {}
   const nameProblem = checkName(str(form, 'name'))
   if (nameProblem) errors.name = nameProblem
-  const mobile = normaliseMobile(str(form, 'mobile'))
-  if (mobile === null) errors.mobile = 'mobileInvalid'
+  const lastNameProblem = checkLastName(str(form, 'lastName'))
+  if (lastNameProblem) errors.lastName = lastNameProblem
+  const mobileProblem = checkRequiredMobile(str(form, 'mobile'))
+  if (mobileProblem) errors.mobile = mobileProblem
   const wardProblem = checkWard(str(form, 'ward'))
   if (wardProblem) errors.ward = wardProblem
   if (hasErrors(errors)) return invalid(errors)
   const name = tidyText(str(form, 'name'))
+  const lastName = tidyText(str(form, 'lastName'))
+  const mobile = normaliseMobile(str(form, 'mobile'))
   const ward = tidyText(str(form, 'ward'))
   const language = form.get('preferredLanguage')
   try {
     await ctx.payload.update({
       collection: 'residents',
       id: ctx.resident.id,
-      data: { name, mobile: mobile || null, ward: ward || null, preferredLanguage: language === 'en' ? 'en' : 'kn' },
+      data: { name, lastName, mobile, ward: ward || null, preferredLanguage: language === 'en' ? 'en' : 'kn' },
       ...ctx.as,
     })
     refresh()

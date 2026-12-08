@@ -198,7 +198,8 @@ test.describe('Phase 1 — admin "Current password" field (K2)', () => {
       await page.locator('#field-email').fill(newEmail, { timeout: 60_000 })
       await page.locator('#field-password').fill('abc')
       await page.locator('#field-confirm-password').fill('abc')
-      await page.locator('#field-name').fill('Added Person')
+      await page.locator('#field-name').fill('Added')
+      await page.locator('#field-lastName').fill('Person')
       // "Email an invitation instead": the typed password is thrown away.
       await page.locator('#field-sendInvitation').check()
       // Staff (the default role, News Reporter, would also need a coverage area).

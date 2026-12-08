@@ -118,7 +118,7 @@ describe('Resident deletion requests', () => {
   })
 
   it('approving erases personal details, ends sessions, keeps the anonymous record', async () => {
-    const r = await resident({ mobile: '9845012345', ward: 'Ward 4' } as never)
+    const r = await resident({ lastName: 'Patil', mobile: '9845012345', ward: 'Ward 4' } as never)
     const n = ids.residents.length - 1
     await payload.login({ collection: 'residents', data: { email: r.email, password: pw(`r${n}`) } })
     await requestAccountDeletion(payload, r.id, 'Please delete my data, my phone is 98450')
@@ -126,6 +126,7 @@ describe('Resident deletion requests', () => {
     const after = await payload.findByID({ collection: 'residents', id: r.id })
     expect(after).toMatchObject({ name: 'Deleted resident', accountStatus: 'deleted' })
     expect(after.email).not.toBe(r.email)
+    expect(after.lastName ?? null).toBeNull()
     expect(after.mobile ?? null).toBeNull()
     expect(after.ward ?? null).toBeNull()
     expect(after.deletionRequest?.reason ?? null).toBeNull()

@@ -44,25 +44,28 @@ test.describe('Account forms: validation and messages', () => {
     await page.goto(`${base}/en/register`)
     await page.getByRole('button', { name: 'Create account' }).click()
     await expect(alertOf(page)).toContainText('Please correct the fields marked below.')
-    for (const field of ['name', 'email', 'password', 'confirmPassword']) {
+    // First name, last name and mobile number are required; the ward is optional.
+    for (const field of ['name', 'lastName', 'email', 'mobile', 'password', 'confirmPassword']) {
       await expect(errorOf(page, field), field).toHaveText('Please fill in this field.')
     }
-    await expect(errorOf(page, 'mobile')).toHaveCount(0) // optional
+    await expect(errorOf(page, 'ward')).toHaveCount(0)
     await expect(page.locator('[name="name"]')).toBeFocused()
 
     await page.locator('[name="name"]').fill('12345')
+    await page.locator('[name="lastName"]').fill('9')
     await page.locator('[name="email"]').fill('gmail.com')
     await page.locator('[name="mobile"]').fill('0000000000')
     await page.locator('[name="password"]').fill('12345678')
     await page.locator('[name="confirmPassword"]').fill('12345679')
-    await expect(errorOf(page, 'name')).toContainText('Enter your full name in letters')
+    await expect(errorOf(page, 'name')).toContainText('Enter your name in letters')
+    await expect(errorOf(page, 'lastName')).toContainText('Enter your name in letters')
     await expect(errorOf(page, 'email')).toContainText('Enter a valid email address')
     await expect(errorOf(page, 'mobile')).toContainText('10-digit mobile number')
     await expect(errorOf(page, 'password')).toContainText('too easy to guess')
     await expect(errorOf(page, 'confirmPassword')).toHaveText('The two passwords do not match.')
 
     // Fixed fields lose their message at once.
-    await page.locator('[name="name"]').fill('Lakshmi Patil')
+    await page.locator('[name="name"]').fill('Lakshmi')
     await expect(errorOf(page, 'name')).toHaveCount(0)
     await expect(page.locator('[name="name"]')).not.toHaveAttribute('aria-invalid', 'true')
   })
@@ -77,7 +80,10 @@ test.describe('Account forms: validation and messages', () => {
 
   test('register: a too-quick (autofilled) form is asked to be sent again, then the account is created', async ({ page }) => {
     await page.goto(`${base}/en/register`)
-    await page.locator('[name="name"]').fill('New Resident')
+    await expect(page.getByLabel('First name')).toBeVisible()
+    await expect(page.getByLabel('Last name')).toBeVisible()
+    await page.locator('[name="name"]').fill('New')
+    await page.locator('[name="lastName"]').fill('Resident')
     await page.locator('[name="email"]').fill(`AF-New-${run}@Test.Local`)
     await page.locator('[name="mobile"]').fill('98450 12345')
     await page.locator('[name="password"]').fill('Green fields 2026')
@@ -90,7 +96,7 @@ test.describe('Account forms: validation and messages', () => {
     await send.click()
     await expect(statusOf(page)).toContainText('Please check your email')
     const saved = await payload.find({ collection: 'residents', where: { email: { equals: `af-new-${run}@test.local` } } })
-    expect(saved.docs[0]).toMatchObject({ name: 'New Resident', mobile: '+919845012345', accountStatus: 'pending-verification' })
+    expect(saved.docs[0]).toMatchObject({ name: 'New', lastName: 'Resident', mobile: '+919845012345', accountStatus: 'pending-verification' })
   })
 
   test('forgot password: shows the address typed, the same for every address, with the next steps', async ({ page }) => {
