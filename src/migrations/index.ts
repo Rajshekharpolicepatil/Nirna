@@ -14,6 +14,7 @@ import * as migration_20261201_044444_public_fixes from './20261201_044444_publi
 import * as migration_20261205_183638_user_management from './20261205_183638_user_management';
 import * as migration_20261207_061700_names_and_resident_mobile from './20261207_061700_names_and_resident_mobile';
 import * as migration_20261211_043205_permission_sets_pages_village_profile from './20261211_043205_permission_sets_pages_village_profile';
+import * as migration_20261211_090439_roles_their_records from './20261211_090439_roles_their_records';
 
 export const migrations = [
   {
@@ -94,6 +95,11 @@ export const migrations = [
   {
     up: migration_20261211_043205_permission_sets_pages_village_profile.up,
     down: migration_20261211_043205_permission_sets_pages_village_profile.down,
-    name: '20261211_043205_permission_sets_pages_village_profile'
+    name: '20261211_043205_permission_sets_pages_village_profile',
+  },
+  {
+    up: migration_20261211_090439_roles_their_records.up,
+    down: migration_20261211_090439_roles_their_records.down,
+    name: '20261211_090439_roles_their_records'
   },
 ];

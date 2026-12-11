@@ -106,7 +106,7 @@ export function permissionsField({
       {
         type: 'row',
         fields: [
-          scopeField('viewScope', 'Records they can see', 'For View.'),
+          scopeField('viewScope', 'Records they can see', 'For View. "Their records" = the records picked under "Their records" on the account.'),
           scopeField('modifyScope', 'Records they can change', 'For Create, Edit, Publish and Delete. If seeing is limited, this must be the same.'),
         ],
       },
@@ -142,10 +142,9 @@ export function permissionsField({
               // Offer only this row's module.
               filterOptions: ({ relationTo, siblingData }) =>
                 relationTo === moduleCollection((siblingData as Grant | undefined)?.module),
-              admin: {
-                condition: (_data, sibling) => sibling?.viewScope === 'selected' || sibling?.modifyScope === 'selected',
-                description: 'Search and tick the records this person works on. Records assigned to them stay included.',
-              },
+              // Replaced by "Their records" on the account (one list for every Role and row). Records
+              // picked here before still count; not shown any more.
+              admin: { hidden: true },
             },
           ] satisfies Field[])
         : []),

@@ -7,7 +7,7 @@ import type {
   PayloadRequest,
 } from 'payload'
 
-import { ACTIONS, type Grant, MODULES, SCOPES } from '@/access/permissions'
+import { ACTIONS, type Grant, moduleCollection, MODULES, type RecordRef, SCOPES } from '@/access/permissions'
 
 /**
  * A staff member's FINAL permissions: the rows of every permission set they have (linked: editing a
@@ -18,12 +18,24 @@ import { ACTIONS, type Grant, MODULES, SCOPES } from '@/access/permissions'
  */
 
 type Ref = number | string | { id?: number | string } | null | undefined
-type AccountShape = { role?: unknown; permissions?: unknown; permissionSets?: unknown }
+type AccountShape = { role?: unknown; permissions?: unknown; permissionSets?: unknown; workRecords?: unknown }
 
 const idOf = (ref: Ref) => (typeof ref === 'object' && ref ? ref.id : ref)
 
-/** A row reduced to what the checks read, tagged with where it came from (for the summary). */
-function cleanRow(row: Grant, from: string): Grant & { from: string } {
+/** "Their records" on the account, as { relationTo, value: id }. */
+function recordRefs(value: unknown): RecordRef[] {
+  return (Array.isArray(value) ? value : [])
+    .map((r) => r as { relationTo?: string; value?: Ref })
+    .filter((r) => r && typeof r.relationTo === 'string')
+    .map((r) => ({ relationTo: r.relationTo, value: idOf(r.value) ?? null }) as RecordRef)
+}
+
+/**
+ * A row reduced to what the checks read, tagged with where it came from (for the summary). A row
+ * set to "Selected records" works on the account's "Their records" of that module (plus any records
+ * picked on the row itself, from before "Their records" existed).
+ */
+function cleanRow(row: Grant, from: string, theirRecords: RecordRef[] = []): Grant & { from: string } {
   const clean: Grant & { from: string } = {
     module: row.module,
     viewScope: row.viewScope ?? 'all',
@@ -31,9 +43,14 @@ function cleanRow(row: Grant, from: string): Grant & { from: string } {
     from,
   }
   for (const action of ACTIONS) clean[action] = Boolean(row[action])
-  if (row.selectedRecords?.length) {
-    clean.selectedRecords = row.selectedRecords.map((r) => ({ relationTo: r.relationTo, value: idOf(r.value as Ref) ?? null }))
+  const picked: RecordRef[] = (row.selectedRecords ?? []).map((r) => ({ relationTo: r.relationTo, value: idOf(r.value as Ref) ?? null }) as RecordRef)
+  if (clean.viewScope === 'selected' || clean.modifyScope === 'selected') {
+    const collection = moduleCollection(row.module)
+    for (const r of theirRecords) {
+      if (r.relationTo === collection && !picked.some((p) => p.relationTo === r.relationTo && String(p.value) === String(r.value))) picked.push(r)
+    }
   }
+  if (picked.length) clean.selectedRecords = picked
   return clean
 }
 
@@ -43,6 +60,7 @@ export async function computeEffectivePermissions(
   req?: PayloadRequest,
 ): Promise<Grant[]> {
   if (account.role !== 'staff') return []
+  const theirRecords = recordRefs(account.workRecords)
   const setIds = (Array.isArray(account.permissionSets) ? account.permissionSets : [])
     .map((s) => idOf(s as Ref))
     .filter((id): id is number | string => id !== undefined && id !== null)
@@ -63,10 +81,10 @@ export async function computeEffectivePermissions(
   // A set made for another role (e.g. News Reporter) gives a staff member nothing.
   for (const set of sets) {
     if (set.role !== 'staff') continue
-    for (const row of (set.permissions ?? []) as Grant[]) rows.push(cleanRow(row, `Set: ${set.name}`))
+    for (const row of (set.permissions ?? []) as Grant[]) rows.push(cleanRow(row, `Role: ${set.name}`, theirRecords))
   }
   for (const row of (Array.isArray(account.permissions) ? account.permissions : []) as Grant[]) {
-    rows.push(cleanRow(row, 'This person'))
+    rows.push(cleanRow(row, 'This person', theirRecords))
   }
   return rows
 }
@@ -77,7 +95,7 @@ export const rebuildEffectivePermissions: FieldHook = async ({ siblingData, orig
     siblingData && key in siblingData ? siblingData[key] : (originalDoc as AccountShape | undefined)?.[key]
   return computeEffectivePermissions(
     req.payload,
-    { role: pick('role'), permissions: pick('permissions'), permissionSets: pick('permissionSets') },
+    { role: pick('role'), permissions: pick('permissions'), permissionSets: pick('permissionSets'), workRecords: pick('workRecords') },
     req,
   )
 }
@@ -130,11 +148,17 @@ export const updateAccountsAfterSetDeleted: CollectionAfterDeleteHook = async ({
   return doc
 }
 
-const scopeLabel = (value: unknown) => SCOPES.find((s) => s.value === value)?.label ?? 'All records'
+const scopeLabel = (value: unknown, rows: Grant[] = []) => {
+  if (value === 'selected') {
+    const count = new Set(rows.flatMap((r) => (r.selectedRecords ?? []).map((s) => `${s.relationTo}:${String(idOf(s.value as Ref))}`))).size
+    return count ? `Their records (${count})` : 'Their records (none picked yet)'
+  }
+  return SCOPES.find((s) => s.value === value)?.label ?? 'All records'
+}
 
 /**
  * One readable line per module of the final permissions, e.g.
- * "News: View, Create, Edit — All records (from Set: School Staff, This person)".
+ * "News: View, Create, Edit — All records (from Role: School Staff, This person)".
  */
 export function summarisePermissions(rows: unknown): string {
   const list = (Array.isArray(rows) ? rows : []) as (Grant & { from?: string })[]
@@ -144,9 +168,9 @@ export function summarisePermissions(rows: unknown): string {
     const mine = list.filter((r) => r.module === area.value)
     if (!mine.length) continue
     const on = ACTIONS.filter((a) => mine.some((r) => r[a])).map((a) => a[0]!.toUpperCase() + a.slice(1))
-    const sees = [...new Set(mine.filter((r) => r.view).map((r) => scopeLabel(r.viewScope)))]
+    const sees = [...new Set(mine.filter((r) => r.view).map((r) => scopeLabel(r.viewScope, mine)))]
     const changes = [
-      ...new Set(mine.filter((r) => r.create || r.edit || r.publish || r.delete).map((r) => scopeLabel(r.modifyScope))),
+      ...new Set(mine.filter((r) => r.create || r.edit || r.publish || r.delete).map((r) => scopeLabel(r.modifyScope, mine))),
     ]
     const scope =
       sees.join(' + ') === changes.join(' + ') || !changes.length

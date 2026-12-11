@@ -88,7 +88,7 @@ describe('Permission sets', () => {
     expect(can(u, 'meetings', 'view')).toBe(false)
     // The read-only summary on the account says where each permission comes from.
     const shown = (await payload.findByID({ collection: 'users', id: u.id, depth: 0, ...as(admin) })) as User & { permissionSummary?: string }
-    expect(shown.permissionSummary).toContain(`News: View, Create — All records (from Set: News desk ${run})`)
+    expect(shown.permissionSummary).toContain(`News: View, Create — All records (from Role: News desk ${run})`)
     expect(shown.permissionSummary).toContain('Announcements and emergency alerts: View — All records (from This person)')
   })
 
@@ -126,9 +126,12 @@ describe('Permission sets', () => {
     expect(all.totalDocs).toBe(3)
   })
 
-  it('the final permissions cannot be written directly, and a set for another role cannot be chosen', async () => {
+  it('the final permissions cannot be written directly; a reporter-type set gives a staff member nothing; the old Super Admin preset cannot be chosen', async () => {
     const reporterSet = await set('Reporter set', [row('meetings', { view: true })], 'reporter')
-    await expect(staff({ permissionSets: [reporterSet.id] })).rejects.toThrow(/Permission sets/)
+    const withReporterSet = await staff({ permissionSets: [reporterSet.id] })
+    expect(can(withReporterSet, 'meetings', 'view')).toBe(false)
+    const superPreset = await set('Super preset', [], 'super-admin')
+    await expect(staff({ permissionSets: [superPreset.id] })).rejects.toThrow(/Roles/)
     const u = await staff({})
     await payload.update({
       collection: 'users',

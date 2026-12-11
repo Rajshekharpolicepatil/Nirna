@@ -1,32 +1,39 @@
-import type { CollectionConfig } from 'payload'
+import type { Access, CollectionConfig } from 'payload'
 
 import { superAdminOnly } from '@/access'
-import { hiddenUnlessSuperAdmin, roles } from '@/access/roles'
+import { hiddenUnlessSuperAdmin, isSuperAdmin, roles } from '@/access/roles'
 import { permissionsField } from '@/fields/permissionFields'
 import { noteAccountsOfSet, updateAccountsAfterSetDeleted, updateAccountsOfSet } from '@/lib/accounts/effectivePermissions'
 
 /**
- * Permission sets (User Management spec §2B, December 2026 update): named bundles of module
- * permissions (Panchayat Staff, School Staff, Hospital Staff…). A staff account can have SEVERAL
- * sets plus extra rows of its own; sets are LINKED, so editing one here changes everyone who has
- * it at once (lib/accounts/effectivePermissions.ts). Super Admin only.
+ * Roles (User Management spec §2B, December 2026 update; stored as "permission presets"): named
+ * bundles of module permissions (Panchayat Staff, School Staff, Hospital Staff…) that the Super
+ * Admin creates and edits. An account can have SEVERAL Roles plus extra rows of its own; Roles are
+ * LINKED, so editing one here changes everyone who has it at once
+ * (lib/accounts/effectivePermissions.ts). "News Reporter" is built in (fixed reporter rules, no
+ * rows) and cannot be deleted. The old "Super Admin" preset is not listed: Super Admin is a tick box
+ * on the account. Super Admin only.
  */
+const listedRoles: Access = ({ req }) => isSuperAdmin(req.user) && { role: { not_equals: 'super-admin' } }
+const ownRoles: Access = ({ req }) => isSuperAdmin(req.user) && { role: { equals: 'staff' } }
+
 export const PermissionPresets: CollectionConfig = {
   slug: 'permission-presets',
-  labels: { singular: 'Permission preset', plural: 'Permission presets' },
+  labels: { singular: 'Role', plural: 'Roles' },
   admin: {
     group: 'User Management',
     hidden: hiddenUnlessSuperAdmin,
     useAsTitle: 'name',
-    defaultColumns: ['name', 'role', 'description'],
+    defaultColumns: ['name', 'description', 'updatedAt'],
     description:
-      'Ready-made permission sets for Panchayat Staff accounts. Give a person one or more sets on their account. Changing a set here changes everyone who has it, at once.',
+      'Create a Role for each kind of work (Panchayat office, School, Hospital…) and switch on what it may do. Give people one or more Roles on their account. Changing a Role here changes everyone who has it, at once. News Reporter is built in.',
   },
   access: {
-    read: superAdminOnly,
+    read: listedRoles,
     create: superAdminOnly,
-    update: superAdminOnly,
-    delete: superAdminOnly,
+    update: listedRoles,
+    // The built-in News Reporter Role stays.
+    delete: ownRoles,
   },
   hooks: {
     afterChange: [updateAccountsOfSet],
@@ -42,8 +49,15 @@ export const PermissionPresets: CollectionConfig = {
       required: true,
       defaultValue: 'staff',
       options: [...roles],
-      admin: { description: 'The role the account gets. Module rows apply to Panchayat Staff accounts only.' },
+      // "staff" for every Role made here; "reporter" only for the built-in News Reporter Role.
+      admin: { hidden: true },
     },
-    permissionsField({ withSelected: false, condition: (data) => data?.role === 'staff' }),
+    permissionsField({
+      withSelected: false,
+      condition: (data) => data?.role !== 'reporter' && data?.role !== 'super-admin',
+      label: 'Permissions in this Role',
+      description:
+        'One row per module; each switch is independent (Create does not include Edit, Edit does not include Publish). "Their records" = the school, hospital… picked on each person\'s account.',
+    }),
   ],
 }

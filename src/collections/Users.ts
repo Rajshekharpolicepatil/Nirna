@@ -1,5 +1,7 @@
 import { APIError, type CollectionConfig, type PayloadRequest, type Where } from 'payload'
 import { rebuildEffectivePermissions, summarisePermissions } from '@/lib/accounts/effectivePermissions'
+import { deriveAccountRole, keepReporterRole, REPORTER_SUMMARY } from '@/lib/accounts/accountRoles'
+import { SELECTABLE_COLLECTIONS } from '@/access/permissions'
 
 import { superAdminFieldOnly, superAdminOnly } from '@/access'
 import {
@@ -107,6 +109,8 @@ export const Users: CollectionConfig = {
     unlock: superAdminOnly,
   },
   hooks: {
+    // The account's role from the form: "Super Admin (full access)" and the Roles chosen.
+    beforeValidate: [deriveAccountRole],
     // Too many failed sign-ins from one network address: refused for 15 minutes.
     beforeOperation: [limitFailedLogins, limitPasswordResets, enforcePasswordPolicy],
     beforeLogin: [
@@ -158,6 +162,7 @@ export const Users: CollectionConfig = {
     beforeChange: [
       notePasswordChange,
       stampStatusChange,
+      keepReporterRole,
       async ({ data, operation, originalDoc, req }) => {
         if (operation === 'create') {
           const { totalDocs } = await req.payload.count({ collection: 'users', req })
@@ -306,7 +311,24 @@ export const Users: CollectionConfig = {
       saveToJWT: true,
       // Users can never set or change their own role (§9, §10).
       access: { create: superAdminFieldOnly, update: superAdminFieldOnly },
-      admin: { position: 'sidebar' },
+      // Not chosen by hand any more: worked out on save from "Super Admin (full access)" and the
+      // Roles chosen below (lib/accounts/accountRoles.ts). Kept, because every access rule reads it.
+      admin: { hidden: true },
+    },
+    {
+      // Super Admin: a tick box instead of a role. Not stored; shown from (and saved into) `role`.
+      name: 'fullAccess',
+      label: 'Super Admin (full access)',
+      type: 'checkbox',
+      virtual: true,
+      // No default: "not sent" must differ from "unticked" (lib/accounts/accountRoles.ts).
+      access: { read: superAdminOrSelfField, create: superAdminFieldOnly, update: superAdminFieldOnly },
+      admin: {
+        // Payload makes virtual fields read-only unless this says otherwise.
+        readOnly: false,
+        description: 'Can do everything, including accounts. Leave unticked and choose Roles below for everyone else.',
+      },
+      hooks: { afterRead: [({ siblingData }) => siblingData?.role === 'super-admin'] },
     },
     {
       name: 'accountStatus',
@@ -341,25 +363,56 @@ export const Users: CollectionConfig = {
       // Several sets at once (e.g. School Staff + Announcements). LINKED: editing a set in
       // "Permission presets" changes everyone who has it, at once (lib/accounts/effectivePermissions.ts).
       name: 'permissionSets',
-      label: 'Permission sets',
+      label: 'Roles',
       type: 'relationship',
       relationTo: 'permission-presets',
       hasMany: true,
       maxDepth: 0,
-      filterOptions: { role: { equals: 'staff' } },
+      filterOptions: { role: { in: ['staff', 'reporter'] } },
+      // Our own check instead of Payload's: someone saving their own account cannot read the Roles
+      // list, and only the Super Admin (or the server) chooses Roles anyway (field access).
+      validate: async (value: unknown, { req }: { req: PayloadRequest }) => {
+        if (req.user && !isSuperAdmin(req.user)) return true
+        const chosen = [...new Set((Array.isArray(value) ? value : []).map((v) => String(typeof v === 'object' && v ? (v as { id: unknown }).id : v)))]
+        if (!chosen.length) return true
+        const found = await req.payload.count({
+          collection: 'permission-presets',
+          where: { and: [{ id: { in: chosen } }, { role: { in: ['staff', 'reporter'] } }] },
+          overrideAccess: true,
+          req,
+        })
+        return found.totalDocs === chosen.length ? true : 'Choose Roles from User Management → Roles.'
+      },
       access: { read: superAdminOrSelfField, create: superAdminFieldOnly, update: superAdminFieldOnly },
       admin: {
-        condition: (data) => data?.role === 'staff',
+        condition: (data) => !data?.fullAccess,
         description:
-          'Choose one or more ready-made sets (from User Management → Permission presets). Linked: when you change a set, everyone who has it gets the change at once. Add anything extra for this person only below.',
+          'Choose one or more Roles (made under User Management → Roles). Linked: when you change a Role, everyone who has it gets the change at once. "News Reporter" is built in and is used on its own.',
+      },
+    },
+    {
+      // "Selected records" (spec §2B): WHICH records this person works on. Roles say what someone may
+      // do; this list says where, for every Role or extra row set to "Selected records".
+      name: 'workRecords',
+      label: 'Their records',
+      type: 'relationship',
+      relationTo: SELECTABLE_COLLECTIONS,
+      hasMany: true,
+      // Ids only when the account is loaded (they are checked on every request).
+      maxDepth: 0,
+      access: { read: superAdminOrSelfField, create: superAdminFieldOnly, update: superAdminFieldOnly },
+      admin: {
+        condition: (data) => !data?.fullAccess,
+        description:
+          'The school, hospital, place, project… this person looks after. Used wherever a Role or extra permission is set to "Their records". Records assigned to them are always included.',
       },
     },
     permissionsField({
       withSelected: true,
-      condition: (data) => data?.role === 'staff',
+      condition: (data) => !data?.fullAccess,
       label: 'Extra permissions (this person only)',
       description:
-        'Optional: single permissions for this person, on top of their sets. One row per module; each switch is independent (Create does not include Edit, Edit does not include Publish). Changes apply at once.',
+        'Optional: single permissions for this person, on top of their Roles. One row per module; each switch is independent (Create does not include Edit, Edit does not include Publish). "Their records" means the records picked under "Their records" above. Changes apply at once.',
     }),
     {
       // Sets + extra rows, as every permission check reads them. Never taken from input: rebuilt on
@@ -372,19 +425,21 @@ export const Users: CollectionConfig = {
     },
     {
       name: 'permissionSummary',
-      label: 'Final permissions (sets + extra)',
+      label: 'Final permissions (Roles + extra)',
       type: 'textarea',
       virtual: true,
       access: { read: superAdminOrSelfField, create: () => false, update: () => false },
       admin: {
         readOnly: true,
-        condition: (data) => data?.role === 'staff',
-        description: 'What this person can do in total, worked out from their sets and extra permissions when last saved.',
+        condition: (data) => !data?.fullAccess,
+        description: 'What this person can do in total, worked out from their Roles and extra permissions when last saved.',
       },
       hooks: {
         afterRead: [
           ({ siblingData }) =>
-            summarisePermissions(Array.isArray(siblingData?.effectivePermissions) ? siblingData.effectivePermissions : siblingData?.permissions),
+            siblingData?.role === 'reporter'
+              ? REPORTER_SUMMARY
+              : summarisePermissions(Array.isArray(siblingData?.effectivePermissions) ? siblingData.effectivePermissions : siblingData?.permissions),
         ],
       },
     },
@@ -396,7 +451,7 @@ export const Users: CollectionConfig = {
       defaultValue: false,
       access: { read: superAdminOrSelfField, create: superAdminFieldOnly, update: superAdminFieldOnly },
       admin: {
-        condition: (data) => data?.role === 'staff' || data?.role === 'reporter',
+        condition: (data) => !data?.fullAccess,
         description: 'They can set a new password for the accounts chosen below — never for a Super Admin or a resident. Every reset signs that person out everywhere and is recorded.',
       },
     },
@@ -454,8 +509,8 @@ export const Users: CollectionConfig = {
       access: { create: superAdminFieldOnly, update: superAdminFieldOnly },
       admin: {
         position: 'sidebar',
-        description: 'Area this reporter covers.',
-        condition: (data) => data?.role === 'reporter',
+        description: 'Only for the News Reporter Role: the area this reporter covers.',
+        condition: (data) => !data?.fullAccess,
       },
       validate: (value: unknown, { siblingData }: { siblingData: Record<string, unknown> }) =>
         siblingData?.role === 'reporter' && !value ? 'Choose the area this reporter covers.' : true,
@@ -510,7 +565,7 @@ export const Users: CollectionConfig = {
       admin: {
         allowCreate: false,
         defaultColumns: ['title', 'status', 'coverageLocation', 'publishedAt', 'updatedAt'],
-        condition: (data) => data?.role === 'reporter' || data?.role === 'staff',
+        condition: (data) => !data?.fullAccess,
         description: 'News articles written by this person. Deleted ones are in the News Trash.',
       },
     },

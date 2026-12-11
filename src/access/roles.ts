@@ -4,14 +4,17 @@
  */
 export const roles = [
   { label: 'Super Admin', value: 'super-admin' },
-  { label: 'Panchayat Staff', value: 'staff' },
+  { label: 'Staff', value: 'staff' },
   { label: 'News Reporter', value: 'reporter' },
 ] as const
 
 export type Role = (typeof roles)[number]['value']
 
-/** New accounts made by the Super Admin default to the least-privileged admin role. */
-export const DEFAULT_ROLE: Role = 'reporter'
+/**
+ * New accounts default to Staff: with no Roles a staff account can do nothing, and the account form
+ * works the role out from the Roles chosen (lib/accounts/accountRoles.ts).
+ */
+export const DEFAULT_ROLE: Role = 'staff'
 
 /**
  * Account statuses (requirements §10). Only `active` may do anything.

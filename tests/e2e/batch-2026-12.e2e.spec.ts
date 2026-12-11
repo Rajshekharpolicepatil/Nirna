@@ -7,7 +7,7 @@ import config from '../../src/payload.config.js'
  * December 2026 batch (LOCAL test server and database):
  * - "Get Directions" on a place page when its location was entered as a Map Location;
  * - the Places overview list has its directions icons;
- * - the account form: Permission sets, Extra permissions, and the Final permissions summary;
+ * - the account form: Roles, Their records, Extra permissions, and the Final permissions summary;
  * - a staff member given "Website pages" sees Pages in the admin.
  */
 const base = process.env.E2E_BASE_URL || 'http://localhost:3100'
@@ -83,11 +83,11 @@ test.describe('Get Directions', () => {
   })
 })
 
-test.describe('Permission sets on the account form', () => {
+test.describe('Roles on the account form', () => {
   test.describe.configure({ mode: 'serial', timeout: 180_000 })
   test.skip(({ isMobile }) => isMobile, 'The admin is checked on desktop.')
 
-  test('Permission sets, Extra permissions and the Final permissions summary', async ({ page }) => {
+  test('Roles, Their records, Extra permissions and the Final permissions summary', async ({ page }) => {
     const sa = await account('sa', { role: 'super-admin' })
     const set = await payload.create({
       collection: 'permission-presets',
@@ -104,10 +104,11 @@ test.describe('Permission sets on the account form', () => {
     await signIn(page, sa)
     await page.goto(`${base}/admin/collections/users/${staffId}`)
     await expect(page.locator('#field-permissionSets')).toBeVisible({ timeout: 60_000 })
-    await expect(page.locator('label[for="field-permissionSets"]')).toContainText('Permission sets')
+    await expect(page.locator('label[for="field-permissionSets"]')).toContainText('Roles')
+    await expect(page.locator('label[for="field-workRecords"]')).toContainText('Their records')
     await expect(page.getByText('Extra permissions (this person only)').first()).toBeVisible()
     const summary = page.locator('#field-permissionSummary')
-    await expect(summary).toHaveValue(/Website pages: View, Create, Edit — All records \(from Set: Batch set/)
+    await expect(summary).toHaveValue(/Website pages: View, Create, Edit — All records \(from Role: Batch set/)
     await expect(summary).toHaveValue(/Village profile: View, Edit — All records \(from This person\)/)
     // The old "Apply permission preset" menu item is gone.
     await page.locator('.doc-controls__popup button, button[aria-label="More options"]').first().click().catch(() => undefined)

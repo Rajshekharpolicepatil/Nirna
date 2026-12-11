@@ -60,9 +60,9 @@ export const ACTIONS: readonly Action[] = ['view', 'create', 'edit', 'publish', 
 export const SCOPES = [
   { label: 'All records', value: 'all' },
   { label: 'Assigned records only', value: 'assigned' },
-  // Chosen on the account itself (a searchable list of the module's records). Records assigned to
-  // the person (e.g. ones they create) stay reachable too.
-  { label: 'Selected records', value: 'selected' },
+  // The records in "Their records" on the account (the school, hospital… the person looks after).
+  // Records assigned to the person (e.g. ones they create) stay reachable too.
+  { label: 'Their records (chosen on the account)', value: 'selected' },
   // Resident Services, Development projects and Meetings: records of the person's own Department.
   { label: "My department's records", value: 'department' },
 ] as const

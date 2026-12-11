@@ -63,8 +63,11 @@ test.describe('Admin accounts: Name, Last Name; JioAICloud', () => {
     // "Email an invitation instead": the typed password is thrown away (otherwise it must meet the policy).
     await page.locator('#field-sendInvitation').check()
     await page.locator('#field-name').fill('Lakshmi')
-    await page.locator('#field-role').click()
-    await page.getByRole('option', { name: 'Panchayat Staff' }).click()
+    // No Role menu any more: the Super Admin tick box, Roles and Their records are on the form.
+    await expect(page.locator('#field-role')).toBeHidden()
+    await expect(page.locator('#field-fullAccess')).toBeVisible()
+    await expect(page.locator('#field-permissionSets')).toBeVisible()
+    await expect(page.locator('#field-workRecords')).toBeVisible()
     // Last Name left empty: not saved.
     await page.getByRole('button', { name: 'Save' }).first().click()
     await expect(page.locator('.field-type.text', { has: page.locator('#field-lastName') })).toHaveClass(/error/, { timeout: 30_000 })

@@ -202,9 +202,7 @@ test.describe('Phase 1 — admin "Current password" field (K2)', () => {
       await page.locator('#field-lastName').fill('Person')
       // "Email an invitation instead": the typed password is thrown away.
       await page.locator('#field-sendInvitation').check()
-      // Staff (the default role, News Reporter, would also need a coverage area).
-      await page.locator('#field-role').click()
-      await page.getByRole('option', { name: 'Panchayat Staff' }).click()
+      // No Super Admin tick and no Roles: a Staff account (December 2026: no Role menu any more).
       await page.getByRole('button', { name: 'Save' }).first().click()
       await expect(page).toHaveURL(/\/admin\/collections\/users\/\d+/, { timeout: 60_000 })
       const added = (await p.find({ collection: 'users', where: { email: { equals: newEmail } } })).docs[0]

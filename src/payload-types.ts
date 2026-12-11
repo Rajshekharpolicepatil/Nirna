@@ -591,16 +591,63 @@ export interface User {
   currentPassword?: string | null;
   role: 'super-admin' | 'staff' | 'reporter';
   /**
+   * Can do everything, including accounts. Leave unticked and choose Roles below for everyone else.
+   */
+  fullAccess?: boolean | null;
+  /**
    * Only Active accounts can do anything. Suspending ends the person’s sessions at once; their articles and history are kept.
    */
   accountStatus: 'invited' | 'active' | 'suspended' | 'expired' | 'deactivated';
   permissionPreset?: (number | null) | PermissionPreset;
   /**
-   * Choose one or more ready-made sets (from User Management → Permission presets). Linked: when you change a set, everyone who has it gets the change at once. Add anything extra for this person only below.
+   * Choose one or more Roles (made under User Management → Roles). Linked: when you change a Role, everyone who has it gets the change at once. "News Reporter" is built in and is used on its own.
    */
   permissionSets?: (number | PermissionPreset)[] | null;
   /**
-   * Optional: single permissions for this person, on top of their sets. One row per module; each switch is independent (Create does not include Edit, Edit does not include Publish). Changes apply at once.
+   * The school, hospital, place, project… this person looks after. Used wherever a Role or extra permission is set to "Their records". Records assigned to them are always included.
+   */
+  workRecords?:
+    | (
+        | {
+            relationTo: 'news';
+            value: number | News;
+          }
+        | {
+            relationTo: 'events';
+            value: number | Event;
+          }
+        | {
+            relationTo: 'places';
+            value: number | Place;
+          }
+        | {
+            relationTo: 'facilities';
+            value: number | Facility;
+          }
+        | {
+            relationTo: 'map-locations';
+            value: number | MapLocation;
+          }
+        | {
+            relationTo: 'resident-submissions';
+            value: number | ResidentSubmission;
+          }
+        | {
+            relationTo: 'development-projects';
+            value: number | DevelopmentProject;
+          }
+        | {
+            relationTo: 'meetings';
+            value: number | Meeting;
+          }
+        | {
+            relationTo: 'announcements';
+            value: number | Announcement;
+          }
+      )[]
+    | null;
+  /**
+   * Optional: single permissions for this person, on top of their Roles. One row per module; each switch is independent (Create does not include Edit, Edit does not include Publish). "Their records" means the records picked under "Their records" above. Changes apply at once.
    */
   permissions?:
     | {
@@ -625,7 +672,7 @@ export interface User {
         publish?: boolean | null;
         delete?: boolean | null;
         /**
-         * For View.
+         * For View. "Their records" = the records picked under "Their records" on the account.
          */
         viewScope: 'all' | 'assigned' | 'selected' | 'department';
         /**
@@ -633,9 +680,6 @@ export interface User {
          */
         modifyScope: 'all' | 'assigned' | 'selected' | 'department';
         scope?: ('all' | 'assigned' | 'department') | null;
-        /**
-         * Search and tick the records this person works on. Records assigned to them stay included.
-         */
         selectedRecords?:
           | (
               | {
@@ -689,7 +733,7 @@ export interface User {
     | boolean
     | null;
   /**
-   * What this person can do in total, worked out from their sets and extra permissions when last saved.
+   * What this person can do in total, worked out from their Roles and extra permissions when last saved.
    */
   permissionSummary?: string | null;
   /**
@@ -712,7 +756,7 @@ export interface User {
   accessExpiresAt?: string | null;
   invitationSentAt?: string | null;
   /**
-   * Area this reporter covers.
+   * Only for the News Reporter Role: the area this reporter covers.
    */
   coverageLocation?: ('nirna' | 'bidar' | 'karnataka' | 'india' | 'all') | null;
   /**
@@ -760,7 +804,7 @@ export interface User {
   collection: 'users';
 }
 /**
- * Ready-made permission sets for Panchayat Staff accounts. Give a person one or more sets on their account. Changing a set here changes everyone who has it, at once.
+ * Create a Role for each kind of work (Panchayat office, School, Hospital…) and switch on what it may do. Give people one or more Roles on their account. Changing a Role here changes everyone who has it, at once. News Reporter is built in.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "permission-presets".
@@ -769,12 +813,9 @@ export interface PermissionPreset {
   id: number;
   name: string;
   description?: string | null;
-  /**
-   * The role the account gets. Module rows apply to Panchayat Staff accounts only.
-   */
   role: 'super-admin' | 'staff' | 'reporter';
   /**
-   * One row per module. Each switch is independent (Create does not include Edit, Edit does not include Publish). Changes apply at once.
+   * One row per module; each switch is independent (Create does not include Edit, Edit does not include Publish). "Their records" = the school, hospital… picked on each person's account.
    */
   permissions?:
     | {
@@ -799,7 +840,7 @@ export interface PermissionPreset {
         publish?: boolean | null;
         delete?: boolean | null;
         /**
-         * For View.
+         * For View. "Their records" = the records picked under "Their records" on the account.
          */
         viewScope: 'all' | 'assigned' | 'selected' | 'department';
         /**
@@ -5288,9 +5329,11 @@ export interface UsersSelect<T extends boolean = true> {
   sendInvitation?: T;
   currentPassword?: T;
   role?: T;
+  fullAccess?: T;
   accountStatus?: T;
   permissionPreset?: T;
   permissionSets?: T;
+  workRecords?: T;
   permissions?:
     | T
     | {

@@ -56,13 +56,13 @@ export const DEFAULT_PRESETS: PresetDefinition[] = [
   },
   {
     name: 'School Staff',
-    description: 'Looks after their own school page. Pick the school under Facilities → Selected records.',
+    description: 'Looks after their own school page. Pick the school under “Their records” on the account.',
     role: 'staff',
     permissions: [row('facilities', { view: true, create: true, edit: true }, 'selected')],
   },
   {
     name: 'Hospital Staff',
-    description: 'Looks after their own hospital or clinic page. Pick it under Facilities → Selected records.',
+    description: 'Looks after their own hospital or clinic page. Pick it under “Their records” on the account.',
     role: 'staff',
     permissions: [row('facilities', { view: true, create: true, edit: true }, 'selected')],
   },
