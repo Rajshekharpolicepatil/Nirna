@@ -1,4 +1,5 @@
 import { APIError, type CollectionConfig, type PayloadRequest, type Where } from 'payload'
+import { rebuildEffectivePermissions, summarisePermissions } from '@/lib/accounts/effectivePermissions'
 
 import { superAdminFieldOnly, superAdminOnly } from '@/access'
 import {
@@ -332,11 +333,61 @@ export const Users: CollectionConfig = {
       relationTo: 'permission-presets',
       maxDepth: 0,
       access: { read: superAdminFieldOnly, create: superAdminFieldOnly, update: () => false },
+      // Replaced by "Permission sets" below (linked, several at once). Kept for accounts made
+      // before; not shown.
+      admin: { hidden: true },
+    },
+    {
+      // Several sets at once (e.g. School Staff + Announcements). LINKED: editing a set in
+      // "Permission presets" changes everyone who has it, at once (lib/accounts/effectivePermissions.ts).
+      name: 'permissionSets',
+      label: 'Permission sets',
+      type: 'relationship',
+      relationTo: 'permission-presets',
+      hasMany: true,
+      maxDepth: 0,
+      filterOptions: { role: { equals: 'staff' } },
+      access: { read: superAdminOrSelfField, create: superAdminFieldOnly, update: superAdminFieldOnly },
       admin: {
-        description: 'Optional. Fills the role and permissions for you; you can still change any switch afterwards (for this person only). “Custom” = leave empty and tick the switches yourself.',
+        condition: (data) => data?.role === 'staff',
+        description:
+          'Choose one or more ready-made sets (from User Management → Permission presets). Linked: when you change a set, everyone who has it gets the change at once. Add anything extra for this person only below.',
       },
     },
-    permissionsField({ withSelected: true, condition: (data) => data?.role === 'staff' }),
+    permissionsField({
+      withSelected: true,
+      condition: (data) => data?.role === 'staff',
+      label: 'Extra permissions (this person only)',
+      description:
+        'Optional: single permissions for this person, on top of their sets. One row per module; each switch is independent (Create does not include Edit, Edit does not include Publish). Changes apply at once.',
+    }),
+    {
+      // Sets + extra rows, as every permission check reads them. Never taken from input: rebuilt on
+      // every save, and when one of the person's sets changes.
+      name: 'effectivePermissions',
+      type: 'json',
+      access: { read: superAdminOrSelfField, create: () => false, update: () => false },
+      admin: { hidden: true },
+      hooks: { beforeChange: [rebuildEffectivePermissions] },
+    },
+    {
+      name: 'permissionSummary',
+      label: 'Final permissions (sets + extra)',
+      type: 'textarea',
+      virtual: true,
+      access: { read: superAdminOrSelfField, create: () => false, update: () => false },
+      admin: {
+        readOnly: true,
+        condition: (data) => data?.role === 'staff',
+        description: 'What this person can do in total, worked out from their sets and extra permissions when last saved.',
+      },
+      hooks: {
+        afterRead: [
+          ({ siblingData }) =>
+            summarisePermissions(Array.isArray(siblingData?.effectivePermissions) ? siblingData.effectivePermissions : siblingData?.permissions),
+        ],
+      },
+    },
     {
       // Additional permission (spec §2B, §7): set new passwords for the accounts listed below only.
       name: 'canResetPasswords',

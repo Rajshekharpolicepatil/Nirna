@@ -1,7 +1,6 @@
 import type { CollectionConfig } from 'payload'
-import { hiddenUnlessSuperAdmin } from '@/access/roles'
+import { hiddenUnlessModule, moduleAccess, publishGuard } from '@/access/permissions'
 
-import { publishedOrSuperAdmin, superAdminOnly } from '@/access'
 import { pageBlocks } from '@/blocks'
 import { reservedSlug, seoFields, slugField } from '@/fields'
 import { ACCOUNT_PAGE_SLUGS } from '@/auth/paths'
@@ -12,25 +11,28 @@ import { previewAdmin } from '@/utilities/generatePreviewPath'
  * Website pages built from blocks. The page with slug "home" is the homepage (/kn, /en);
  * every other page is served at /<locale>/<slug>.
  */
+const pagesGuard = publishGuard('pages')
+
 export const Pages: CollectionConfig = {
   slug: 'pages',
   admin: {
     ...previewAdmin('pages'),
     group: 'Website',
-    hidden: hiddenUnlessSuperAdmin,
+    // Super Admin, and Panchayat Staff given "Website pages" (access/permissions.ts).
+    hidden: hiddenUnlessModule('pages'),
     useAsTitle: 'title',
     defaultColumns: ['title', 'slug', '_status', 'updatedAt'],
   },
   versions: { drafts: true, maxPerDoc: 30 },
-  access: {
-    read: publishedOrSuperAdmin,
-    // Draft history: Super Admin only (Payload's default would allow any signed-in account).
-    readVersions: superAdminOnly,
-    create: superAdminOnly,
-    update: superAdminOnly,
-    delete: superAdminOnly,
+  // The public sees published pages. Staff with "Website pages": View sees drafts and history,
+  // Create/Edit save drafts, only Publish puts a change live (publishGuard). Deleting a page stays
+  // with the Super Admin (pages have no Trash for staff to use).
+  access: moduleAccess('pages'),
+  hooks: {
+    ...revalidateHooks,
+    beforeOperation: [pagesGuard.beforeOperation],
+    beforeChange: [pagesGuard.beforeChange],
   },
-  hooks: revalidateHooks,
   fields: [
     { name: 'title', type: 'text', required: true, localized: true },
     // Addresses used by the account pages (sign in, register…) cannot be taken by a page.

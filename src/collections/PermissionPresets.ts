@@ -3,12 +3,13 @@ import type { CollectionConfig } from 'payload'
 import { superAdminOnly } from '@/access'
 import { hiddenUnlessSuperAdmin, roles } from '@/access/roles'
 import { permissionsField } from '@/fields/permissionFields'
+import { noteAccountsOfSet, updateAccountsAfterSetDeleted, updateAccountsOfSet } from '@/lib/accounts/effectivePermissions'
 
 /**
- * Permission presets (User Management spec §2B): ready-made starting points for new accounts
- * (Panchayat Staff, School Staff, Hospital Staff…). Applying one COPIES its rows onto the account,
- * where the Super Admin can still add or remove switches; editing a preset later never changes
- * accounts it was already applied to. Super Admin only.
+ * Permission sets (User Management spec §2B, December 2026 update): named bundles of module
+ * permissions (Panchayat Staff, School Staff, Hospital Staff…). A staff account can have SEVERAL
+ * sets plus extra rows of its own; sets are LINKED, so editing one here changes everyone who has
+ * it at once (lib/accounts/effectivePermissions.ts). Super Admin only.
  */
 export const PermissionPresets: CollectionConfig = {
   slug: 'permission-presets',
@@ -19,13 +20,18 @@ export const PermissionPresets: CollectionConfig = {
     useAsTitle: 'name',
     defaultColumns: ['name', 'role', 'description'],
     description:
-      'Starting points for new accounts. Applying a preset copies its permissions onto that one account; changing a preset here does not change existing accounts.',
+      'Ready-made permission sets for Panchayat Staff accounts. Give a person one or more sets on their account. Changing a set here changes everyone who has it, at once.',
   },
   access: {
     read: superAdminOnly,
     create: superAdminOnly,
     update: superAdminOnly,
     delete: superAdminOnly,
+  },
+  hooks: {
+    afterChange: [updateAccountsOfSet],
+    beforeDelete: [noteAccountsOfSet],
+    afterDelete: [updateAccountsAfterSetDeleted],
   },
   fields: [
     { name: 'name', type: 'text', required: true, unique: true, maxLength: 80 },

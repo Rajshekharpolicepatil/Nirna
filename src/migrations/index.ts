@@ -13,6 +13,7 @@ import * as migration_20261130_035358_phase3_panchayat_development from './20261
 import * as migration_20261201_044444_public_fixes from './20261201_044444_public_fixes';
 import * as migration_20261205_183638_user_management from './20261205_183638_user_management';
 import * as migration_20261207_061700_names_and_resident_mobile from './20261207_061700_names_and_resident_mobile';
+import * as migration_20261211_043205_permission_sets_pages_village_profile from './20261211_043205_permission_sets_pages_village_profile';
 
 export const migrations = [
   {
@@ -88,6 +89,11 @@ export const migrations = [
   {
     up: migration_20261207_061700_names_and_resident_mobile.up,
     down: migration_20261207_061700_names_and_resident_mobile.down,
-    name: '20261207_061700_names_and_resident_mobile'
+    name: '20261207_061700_names_and_resident_mobile',
+  },
+  {
+    up: migration_20261211_043205_permission_sets_pages_village_profile.up,
+    down: migration_20261211_043205_permission_sets_pages_village_profile.down,
+    name: '20261211_043205_permission_sets_pages_village_profile'
   },
 ];

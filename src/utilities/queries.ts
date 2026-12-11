@@ -310,6 +310,31 @@ export const getVerifiedFacilities = cache(async (locale: Locale) => {
   return result.docs
 })
 
+/**
+ * Verified coordinates of a Place/Facility's PUBLISHED map location (publishing one requires
+ * verified coordinates). Detail pages fall back to these when the Place/Facility has none of its
+ * own, so "Get Directions" shows wherever the village map shows the marker.
+ */
+export const getMapLocationCoords = cache(
+  async (collection: 'places' | 'facilities', id: number): Promise<[number, number] | undefined> => {
+    const field = collection === 'places' ? 'place' : 'facility'
+    const result = await (
+      await getPayloadClient()
+    ).find({
+      collection: 'map-locations',
+      where: { [field]: { equals: id }, coordinatesVerified: { equals: true } },
+      depth: 0,
+      limit: 1,
+      sort: '-updatedAt',
+      // coordinatesVerified too: the coordinates are only readable alongside it (field access).
+      select: { latitude: true, longitude: true, coordinatesVerified: true },
+      ...publicQuery,
+    })
+    const loc = result.docs[0]
+    return loc && loc.latitude != null && loc.longitude != null ? [loc.latitude, loc.longitude] : undefined
+  },
+)
+
 /** Minimal fields for counting map markers (homepage card): depth 0, no photos. */
 export const getMapPointRefs = cache(async (locale: Locale) => {
   const payload = await getPayloadClient()

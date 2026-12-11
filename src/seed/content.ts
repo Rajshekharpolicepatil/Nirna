@@ -770,6 +770,8 @@ export const placesPage = {
           en: 'Verified locations will appear on the map soon.',
         },
         viewDetailsLabel: { kn: 'ವಿವರಗಳನ್ನು ನೋಡಿ', en: 'View Details' },
+        // Same as the other section maps: without it the list had no "Get Directions" icons.
+        directionsLabel: { kn: 'ದಾರಿ ತೋರಿಸಿ', en: 'Get Directions' },
         ...categoryLabels,
       },
       cta: customLink('/map', { kn: 'ಗ್ರಾಮ ನಕ್ಷೆ ತೆರೆಯಿರಿ', en: 'Open Village Map' }),

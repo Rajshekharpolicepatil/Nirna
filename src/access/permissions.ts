@@ -46,7 +46,12 @@ export const MODULES = [
   { value: 'meetings', label: 'Gram Sabha and meetings', collection: 'meetings' },
   // Announcements and emergency alerts. Emergency alerts need Publish even to draft.
   { value: 'announcements', label: 'Announcements and emergency alerts', collection: 'announcements' },
-] as const satisfies readonly { value: string; label: string; collection: CollectionSlug }[]
+  // Website pages (Home, About, Contact…). "All records" only; staff may move nothing to the Trash
+  // (pages have none) and only the Super Admin deletes a page.
+  { value: 'pages', label: 'Website pages', collection: 'pages' },
+  // The one Village Profile form (facts, population, contact). View and Edit only; saved live.
+  { value: 'village-profile', label: 'Village profile', collection: undefined },
+] as const satisfies readonly { value: string; label: string; collection: CollectionSlug | undefined }[]
 
 export type ModuleKey = (typeof MODULES)[number]['value']
 export type Action = 'view' | 'create' | 'edit' | 'publish' | 'delete'
@@ -64,6 +69,9 @@ export const SCOPES = [
 
 export type Scope = (typeof SCOPES)[number]['value']
 
+/** Modules that only work on "All records" (no assignee, department or record picking). */
+export const ALL_RECORDS_ONLY_MODULES: readonly ModuleKey[] = ['finance', 'pages', 'village-profile']
+
 /** Modules whose records carry an assigned department (the only ones the department scope fits). */
 export const DEPARTMENT_SCOPE_MODULES: readonly ModuleKey[] = ['feedback', 'project-suggestions', 'complaints', 'development-projects', 'meetings']
 
@@ -73,7 +81,11 @@ export const moduleCollection = (module: string | null | undefined): CollectionS
 
 /** Every collection whose records can be picked as "Selected records" (Finance has none). */
 export const SELECTABLE_COLLECTIONS = [
-  ...new Set(MODULES.filter((m) => m.value !== 'finance').map((m) => m.collection)),
+  ...new Set(
+    MODULES.filter((m) => !ALL_RECORDS_ONLY_MODULES.includes(m.value))
+      .map((m) => m.collection)
+      .filter((c): c is NonNullable<typeof c> => Boolean(c)),
+  ),
 ] as CollectionSlug[]
 
 export type RecordRef = { relationTo?: string | null; value?: number | string | { id?: number | string } | null }
@@ -93,19 +105,33 @@ type MaybeAccount =
       role?: string | null
       accountStatus?: string | null
       permissions?: Grant[] | null
+      /** Rows of the person's permission sets plus their own rows (kept up to date by hooks). */
+      effectivePermissions?: unknown
       department?: number | { id?: number } | null
     }
   | null
   | undefined
 
-/** The staff member's grant for a module (undefined = no access to that module). */
-const grantFor = (user: MaybeAccount, module: ModuleKey): Grant | undefined =>
-  isStaff(user) ? (user!.permissions ?? []).find((g) => g?.module === module) : undefined
+/**
+ * Every permission row that applies to a staff member: the rows of all their permission sets
+ * (linked, so a change to a set applies to everyone who has it) plus their own extra rows. Stored
+ * on the account as `effectivePermissions`; accounts saved before permission sets existed have
+ * only their own rows.
+ */
+export function grantRows(user: unknown): Grant[] {
+  const account = user as MaybeAccount
+  if (!isStaff(account)) return []
+  const effective = account!.effectivePermissions
+  return (Array.isArray(effective) ? (effective as Grant[]) : (account!.permissions ?? [])).filter(Boolean)
+}
 
-/** May this account do `action` in `module` at all (before record scope)? */
+/** The staff member's rows for one module (empty = no access to that module). */
+const grantsFor = (user: unknown, module: ModuleKey): Grant[] => grantRows(user).filter((g) => g?.module === module)
+
+/** May this account do `action` in `module` at all (before record scope)? Any of their rows counts. */
 export function can(user: unknown, module: ModuleKey, action: Action): boolean {
   if (isSuperAdmin(user as MaybeAccount)) return true
-  return Boolean(grantFor(user as MaybeAccount, module)?.[action])
+  return grantsFor(user, module).some((g) => Boolean(g?.[action]))
 }
 
 /** IDs of a grant's selected records that belong to the module's own collection. */
@@ -128,7 +154,24 @@ export type ScopeKind = 'view' | 'modify'
  */
 export function scopeWhere(user: unknown, module: ModuleKey, kind: ScopeKind = 'modify'): Where | boolean {
   if (isSuperAdmin(user as MaybeAccount)) return true
-  const grant = grantFor(user as MaybeAccount, module)
+  if (ALL_RECORDS_ONLY_MODULES.includes(module)) return true
+  const rows = grantsFor(user, module)
+  // With several rows (several permission sets, or a set plus own rows), the person gets the
+  // records of EVERY row that gives the switch in question: seeing comes from rows with View,
+  // changing from rows with Create, Edit, Publish or Delete.
+  const relevant = rows.filter((g) => (kind === 'view' ? g.view : g.create || g.edit || g.publish || g.delete))
+  const wheres: Where[] = []
+  for (const grant of relevant.length ? relevant : rows) {
+    const one = rowScopeWhere(user, module, grant, kind)
+    if (one === true) return true
+    if (one !== false) wheres.push(one)
+  }
+  if (!wheres.length) return rows.length ? false : true
+  return wheres.length === 1 ? wheres[0]! : { or: wheres }
+}
+
+/** One row's records (see `scopeWhere`). */
+function rowScopeWhere(user: unknown, module: ModuleKey, grant: Grant, kind: ScopeKind): Where | boolean {
   const scope = (kind === 'view' ? grant?.viewScope : grant?.modifyScope) ?? 'all'
   const assigned: Where = { assignedTo: { equals: (user as { id: number }).id } }
   if (scope === 'assigned') return assigned
@@ -195,9 +238,7 @@ export const fieldNeeds =
     can(req.user, module, action)
 
 /** Staff with Create or Edit in any module may add photos to the shared Media Library. */
-export const staffCanUpload = (user: unknown): boolean =>
-  isStaff(user as MaybeAccount) &&
-  ((user as MaybeAccount)!.permissions ?? []).some((g) => g?.create || g?.edit)
+export const staffCanUpload = (user: unknown): boolean => grantRows(user).some((g) => g?.create || g?.edit)
 
 // ---------------------------------------------------------------------------------------------
 // Collections that use Payload drafts (`_status`): Events, Places, Facilities, Map Locations.

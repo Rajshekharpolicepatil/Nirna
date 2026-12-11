@@ -594,12 +594,13 @@ export interface User {
    * Only Active accounts can do anything. Suspending ends the person’s sessions at once; their articles and history are kept.
    */
   accountStatus: 'invited' | 'active' | 'suspended' | 'expired' | 'deactivated';
-  /**
-   * Optional. Fills the role and permissions for you; you can still change any switch afterwards (for this person only). “Custom” = leave empty and tick the switches yourself.
-   */
   permissionPreset?: (number | null) | PermissionPreset;
   /**
-   * One row per module. Each switch is independent (Create does not include Edit, Edit does not include Publish). Changes apply at once.
+   * Choose one or more ready-made sets (from User Management → Permission presets). Linked: when you change a set, everyone who has it gets the change at once. Add anything extra for this person only below.
+   */
+  permissionSets?: (number | PermissionPreset)[] | null;
+  /**
+   * Optional: single permissions for this person, on top of their sets. One row per module; each switch is independent (Create does not include Edit, Edit does not include Publish). Changes apply at once.
    */
   permissions?:
     | {
@@ -615,7 +616,9 @@ export interface User {
           | 'development-projects'
           | 'finance'
           | 'meetings'
-          | 'announcements';
+          | 'announcements'
+          | 'pages'
+          | 'village-profile';
         view?: boolean | null;
         create?: boolean | null;
         edit?: boolean | null;
@@ -676,6 +679,19 @@ export interface User {
         id?: string | null;
       }[]
     | null;
+  effectivePermissions?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  /**
+   * What this person can do in total, worked out from their sets and extra permissions when last saved.
+   */
+  permissionSummary?: string | null;
   /**
    * They can set a new password for the accounts chosen below — never for a Super Admin or a resident. Every reset signs that person out everywhere and is recorded.
    */
@@ -744,7 +760,7 @@ export interface User {
   collection: 'users';
 }
 /**
- * Starting points for new accounts. Applying a preset copies its permissions onto that one account; changing a preset here does not change existing accounts.
+ * Ready-made permission sets for Panchayat Staff accounts. Give a person one or more sets on their account. Changing a set here changes everyone who has it, at once.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "permission-presets".
@@ -774,7 +790,9 @@ export interface PermissionPreset {
           | 'development-projects'
           | 'finance'
           | 'meetings'
-          | 'announcements';
+          | 'announcements'
+          | 'pages'
+          | 'village-profile';
         view?: boolean | null;
         create?: boolean | null;
         edit?: boolean | null;
@@ -5272,6 +5290,7 @@ export interface UsersSelect<T extends boolean = true> {
   role?: T;
   accountStatus?: T;
   permissionPreset?: T;
+  permissionSets?: T;
   permissions?:
     | T
     | {
@@ -5287,6 +5306,8 @@ export interface UsersSelect<T extends boolean = true> {
         selectedRecords?: T;
         id?: T;
       };
+  effectivePermissions?: T;
+  permissionSummary?: T;
   canResetPasswords?: T;
   passwordResetTargets?: T;
   statusChange?:

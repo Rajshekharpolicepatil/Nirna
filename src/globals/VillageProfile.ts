@@ -1,7 +1,7 @@
 import type { GlobalConfig } from 'payload'
-import { hiddenUnlessSuperAdmin } from '@/access/roles'
+import { can, hiddenUnlessModule } from '@/access/permissions'
 
-import { anyone, superAdminOnly } from '@/access'
+import { anyone } from '@/access'
 import { coordinateFields, wholeNumber } from '@/fields'
 import { revalidateGlobalAfterChange } from '@/hooks/revalidateSite'
 import { shownWhenVerified } from '@/access/fieldRead'
@@ -16,8 +16,9 @@ const contactVerified = shownWhenVerified('contactVerified')
 export const VillageProfile: GlobalConfig = {
   slug: 'village-profile',
   label: 'Village Profile',
-  admin: { group: 'Village', hidden: hiddenUnlessSuperAdmin },
-  access: { read: anyone, update: superAdminOnly },
+  // Super Admin, and Panchayat Staff given "Village profile" → Edit (saved straight to the site).
+  admin: { group: 'Village', hidden: hiddenUnlessModule('village-profile') },
+  access: { read: anyone, update: ({ req }) => can(req.user, 'village-profile', 'edit') },
   hooks: { afterChange: [revalidateGlobalAfterChange] },
   fields: [
     {

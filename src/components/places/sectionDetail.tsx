@@ -14,6 +14,7 @@ import { resolveImage } from '@/utilities/media'
 import {
   getDocBySlug,
   getDocNames,
+  getMapLocationCoords,
   getNamedLocales,
   getPageBySlug,
   getRelatedEntries,
@@ -50,6 +51,7 @@ function toEntry(
   collection: Section['collection'],
   labels: DetailLabels,
   altName?: string,
+  mapCoords?: [number, number],
 ): DetailEntry {
   const sections: DetailEntry['sections'] = []
   const lists: DetailEntry['lists'] = []
@@ -95,7 +97,7 @@ function toEntry(
     coords:
       doc.coordinatesVerified && doc.latitude != null && doc.longitude != null
         ? [doc.latitude, doc.longitude]
-        : undefined,
+        : mapCoords,
     verified: doc.verificationStatus === 'verified',
     lastReviewed: doc.lastReviewed ?? undefined,
   }
@@ -135,10 +137,13 @@ export async function SectionDetailPage({
   if (!doc) notFound()
 
   const other = otherLocale(locale)
-  const [page, settings, siblings] = await Promise.all([
+  const ownCoords = doc.coordinatesVerified && doc.latitude != null && doc.longitude != null
+  const [page, settings, siblings, mapCoords] = await Promise.all([
     getPageBySlug(section.sectionPage, locale),
     getSiteSettings(locale),
     getRelatedEntries(section.collection, section.categories, doc.id, locale, RELATED_LIMIT),
+    // Coordinates entered on a Map Location instead of the Place/Facility itself.
+    ownCoords ? undefined : getMapLocationCoords(section.collection, doc.id),
   ])
   const related = (siblings as Doc[]).filter((d) => d.name)
   const altNames = await getDocNames(section.collection, other, [
@@ -170,7 +175,7 @@ export async function SectionDetailPage({
         ]}
       />
       <LocationDetail
-        entry={toEntry(doc, section.collection, labels, altNames.get(doc.id))}
+        entry={toEntry(doc, section.collection, labels, altNames.get(doc.id), mapCoords)}
         altNameLang={localeTags[other]}
         related={related.map((d) => ({
           key: String(d.id),

@@ -4,6 +4,7 @@ import { superAdminFieldOnly } from '@/access'
 import { superAdminOrSelfField } from '@/access/accounts'
 import {
   ACTIONS,
+  ALL_RECORDS_ONLY_MODULES,
   DEPARTMENT_SCOPE_MODULES,
   type Grant,
   moduleCollection,
@@ -30,8 +31,12 @@ export function validatePermissionRows(rows: unknown, { withSelected }: { withSe
     if ((view === 'department' || modify === 'department') && !DEPARTMENT_SCOPE_MODULES.includes(r.module as never)) {
       return "\"My department's records\" is only for Panchayat feedback, Project suggestions, Complaints, Development projects and Meetings."
     }
-    // Financial records have no assignee or department: Finance works on all records or none.
-    if (r?.module === 'finance' && (view !== 'all' || modify !== 'all')) return 'Finance can only be given for "All records".'
+    // Financial records, website pages and the Village profile have no assignee or department:
+    // they work on all records or none.
+    if (ALL_RECORDS_ONLY_MODULES.includes(r?.module as never) && (view !== 'all' || modify !== 'all')) {
+      // Short name ("Finance", not "Finance (draft and submit only)").
+      return `${label.replace(/ \(.*\)$/, '')} can only be given for "All records".`
+    }
     // You can only change records you can see: when seeing is limited, changing uses the same limit.
     if (view !== 'all' && modify !== view) {
       return `${label}: when "Records they can see" is limited, "Records they can change" must be the same.`
@@ -57,10 +62,20 @@ const scopeField = (name: 'viewScope' | 'modifyScope', label: string, descriptio
   admin: { width: '50%', description },
 })
 
-export function permissionsField({ withSelected, condition }: { withSelected: boolean; condition?: (data: Record<string, unknown>) => boolean }): ArrayField {
+export function permissionsField({
+  withSelected,
+  condition,
+  label = 'Module permissions',
+  description = 'One row per module. Each switch is independent (Create does not include Edit, Edit does not include Publish). Changes apply at once.',
+}: {
+  withSelected: boolean
+  condition?: (data: Record<string, unknown>) => boolean
+  label?: string
+  description?: string
+}): ArrayField {
   return {
     name: 'permissions',
-    label: 'Module permissions',
+    label,
     type: 'array',
     labels: { singular: 'Module', plural: 'Modules' },
     // Only the Super Admin sets permissions; the person can see their own (a password delegate
@@ -69,8 +84,7 @@ export function permissionsField({ withSelected, condition }: { withSelected: bo
     admin: {
       condition: condition ? (data) => condition(data) : undefined,
       components: { RowLabel: '/components/admin/users/PermissionRowLabel#PermissionRowLabel' },
-      description:
-        'One row per module. Each switch is independent (Create does not include Edit, Edit does not include Publish). Changes apply at once.',
+      description,
     },
     validate: (rows: unknown) => validatePermissionRows(rows, { withSelected }),
     fields: [

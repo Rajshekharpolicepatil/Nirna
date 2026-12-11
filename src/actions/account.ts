@@ -125,7 +125,10 @@ export async function registerResident(
       overrideAccess: true,
     })
     return { status: 'ok' }
-  } catch {
+  } catch (err) {
+    // Logged (without the form's contents) so a failure can be traced; the visitor sees the
+    // general message.
+    console.error('[register] resident registration failed:', (err as Error)?.name, (err as Error)?.message, (err as { data?: unknown })?.data ?? '')
     return fail('error')
   }
 }
