@@ -1,6 +1,7 @@
 import { getPayload, type Payload } from 'payload'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
+import { theirRecordCollections } from '@/lib/accounts/accountRoles'
 import type { User } from '@/payload-types'
 import config from '@/payload.config'
 
@@ -142,6 +143,22 @@ describe('Their records', () => {
       ...as(admin),
     })
     await payload.update({ collection: 'places', id: other.id, data: { name: `Other renamed ${run}` } as never, draft: true, ...as(await reload(u.id)) })
+  })
+})
+
+describe('Their records list', () => {
+  it('offers only the kinds of records the chosen Roles and extra rows use with "Their records"', async () => {
+    const temples = await role('Temple list', [row('places', { view: true, edit: true }, 'selected')])
+    const office = await role('Office list', [row('events', { view: true, create: true })])
+    const req = { payload } as never
+    expect([...(await theirRecordCollections(req, { permissionSets: [] }))]).toEqual([])
+    expect([...(await theirRecordCollections(req, { permissionSets: [office.id] }))]).toEqual([])
+    expect([...(await theirRecordCollections(req, { permissionSets: [temples.id, office.id] }))]).toEqual(['places'])
+    const both = await theirRecordCollections(req, {
+      permissionSets: [{ id: temples.id }],
+      permissions: [row('development-projects', { view: true }, 'selected')],
+    })
+    expect([...both].sort()).toEqual(['development-projects', 'places'])
   })
 })
 

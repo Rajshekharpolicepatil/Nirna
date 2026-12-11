@@ -52,11 +52,12 @@ import { QueryPresetsGroupByField as QueryPresetsGroupByField_2b8867833a34864a02
 import { JioAICloudLink as JioAICloudLink_8b8e01890dd91052902b168362fc4b10 } from '../../../components/admin/JioAICloudLink'
 import { PasswordReveal as PasswordReveal_655eb28e21bff48b103452f82d4670db } from '../../../components/admin/PasswordReveal'
 import { ImportExportProvider as ImportExportProvider_cdf7e044479f899a31f804427d568b36 } from '@payloadcms/plugin-import-export/rsc'
+import { VercelBlobClientUploadHandler as VercelBlobClientUploadHandler_16c82c5e25f430251a3e3ba57219ff4e } from '@payloadcms/storage-vercel-blob/client'
 import { AccountsWidget as AccountsWidget_27efea8e09ff23d5bed92948e5f0f512 } from '../../../components/admin/widgets/AccountsWidget'
 import { NewsWidget as NewsWidget_c97f3f74127088034d25c07c212245c0 } from '../../../components/admin/widgets/NewsWidget'
+import { StorageWidget as StorageWidget_15e25c18e09793f48edc002b09ff81f8 } from '../../../components/admin/widgets/StorageWidget'
 import { MyArticlesWidget as MyArticlesWidget_cbd813826709274a8bfb7067cad075a2 } from '../../../components/admin/widgets/MyArticlesWidget'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
-import { VercelBlobClientUploadHandler as VercelBlobClientUploadHandler_16c82c5e25f430251a3e3ba57219ff4e } from '@payloadcms/storage-vercel-blob/client'
 
 /** @type import('payload').ImportMap */
 export const importMap = {
@@ -114,9 +115,10 @@ export const importMap = {
   "/components/admin/JioAICloudLink#JioAICloudLink": JioAICloudLink_8b8e01890dd91052902b168362fc4b10,
   "/components/admin/PasswordReveal#PasswordReveal": PasswordReveal_655eb28e21bff48b103452f82d4670db,
   "@payloadcms/plugin-import-export/rsc#ImportExportProvider": ImportExportProvider_cdf7e044479f899a31f804427d568b36,
+  "@payloadcms/storage-vercel-blob/client#VercelBlobClientUploadHandler": VercelBlobClientUploadHandler_16c82c5e25f430251a3e3ba57219ff4e,
   "/components/admin/widgets/AccountsWidget#AccountsWidget": AccountsWidget_27efea8e09ff23d5bed92948e5f0f512,
   "/components/admin/widgets/NewsWidget#NewsWidget": NewsWidget_c97f3f74127088034d25c07c212245c0,
+  "/components/admin/widgets/StorageWidget#StorageWidget": StorageWidget_15e25c18e09793f48edc002b09ff81f8,
   "/components/admin/widgets/MyArticlesWidget#MyArticlesWidget": MyArticlesWidget_cbd813826709274a8bfb7067cad075a2,
-  "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1,
-  "@payloadcms/storage-vercel-blob/client#VercelBlobClientUploadHandler": VercelBlobClientUploadHandler_16c82c5e25f430251a3e3ba57219ff4e
+  "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1
 }

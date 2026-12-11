@@ -1,4 +1,5 @@
 import { postgresAdapter } from '@payloadcms/db-postgres'
+import { withAdminPickerNames } from './hooks/adminPickerNames'
 import { nodemailerAdapter } from '@payloadcms/email-nodemailer'
 import { importExportPlugin } from '@payloadcms/plugin-import-export'
 import { seoPlugin } from '@payloadcms/plugin-seo'
@@ -148,6 +149,12 @@ export default buildConfig({
           minWidth: 'medium',
         },
         {
+          slug: 'storage',
+          label: 'Storage (Super Admin)',
+          Component: '/components/admin/widgets/StorageWidget#StorageWidget',
+          minWidth: 'medium',
+        },
+        {
           slug: 'my-articles',
           label: 'My articles (News Reporters)',
           Component: '/components/admin/widgets/MyArticlesWidget#MyArticlesWidget',
@@ -160,6 +167,7 @@ export default buildConfig({
           return [
             { widgetSlug: 'accounts', width: 'full' },
             { widgetSlug: 'news-overview', width: 'full' },
+            { widgetSlug: 'storage', width: 'full' },
             collections,
           ]
         }
@@ -214,7 +222,7 @@ export default buildConfig({
     // Residents sign in on the public website only (never the admin panel).
     Residents,
     Notifications,
-  ],
+  ].map(withAdminPickerNames),
   // Saved list views ("Panchayat Staff", "Suspended"…) on Users and Residents — Super Admin only.
   /**
    * Saved list views (Payload query presets). The Super Admin manages all of them and shares

@@ -1,5 +1,6 @@
 import { APIError, type CollectionBeforeChangeHook, type CollectionBeforeValidateHook, type PayloadRequest } from 'payload'
 
+import { moduleCollection } from '@/access/permissions'
 import { isSuperAdmin } from '@/access/roles'
 
 /**
@@ -88,4 +89,35 @@ export const keepReporterRole: CollectionBeforeChangeHook = async ({ data, origi
   if (!reporter.length || current.some((id) => reporter.some((r) => String(r) === String(id)))) return data
   data.permissionSets = [reporter[0]]
   return data
+}
+
+/**
+ * "Their records" offers only the kinds of records the person's Roles and extra permissions use
+ * with "Their records" (a School Staff Role → Facilities; nothing else). Read from the form as it
+ * is being filled in, so choosing another Role changes the list at once.
+ */
+export async function theirRecordCollections(req: PayloadRequest, data: Record<string, unknown> | undefined): Promise<Set<string>> {
+  const wanted = new Set<string>()
+  const add = (rows: unknown) => {
+    for (const row of (Array.isArray(rows) ? rows : []) as { module?: string; viewScope?: string; modifyScope?: string }[]) {
+      if (row?.viewScope !== 'selected' && row?.modifyScope !== 'selected') continue
+      const collection = moduleCollection(row.module)
+      if (collection) wanted.add(collection)
+    }
+  }
+  add(data?.permissions)
+  const chosen = ids(data?.permissionSets)
+  if (chosen.length) {
+    const { docs } = await req.payload.find({
+      collection: 'permission-presets',
+      where: { and: [{ id: { in: chosen } }, { role: { equals: 'staff' } }] },
+      depth: 0,
+      limit: chosen.length,
+      pagination: false,
+      overrideAccess: true,
+      req,
+    })
+    for (const role of docs) add(role.permissions)
+  }
+  return wanted
 }

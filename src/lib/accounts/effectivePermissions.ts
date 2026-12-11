@@ -101,7 +101,7 @@ export const rebuildEffectivePermissions: FieldHook = async ({ siblingData, orig
 }
 
 /** Rebuild the final permissions of the given accounts (after one of their sets changed). */
-async function rebuildAccounts(req: PayloadRequest, ids: (number | string)[]) {
+export async function rebuildAccounts(req: PayloadRequest, ids: (number | string)[]) {
   for (const id of ids) {
     const account = await req.payload.findByID({ collection: 'users', id, depth: 0, overrideAccess: true, req })
     const effectivePermissions = await computeEffectivePermissions(req.payload, account, req)
@@ -110,7 +110,7 @@ async function rebuildAccounts(req: PayloadRequest, ids: (number | string)[]) {
   }
 }
 
-const accountsWithSet = async (req: PayloadRequest, setId: number | string) =>
+export const accountsWithSet = async (req: PayloadRequest, setId: number | string) =>
   (
     await req.payload.find({
       collection: 'users',

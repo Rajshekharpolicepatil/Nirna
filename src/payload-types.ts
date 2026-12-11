@@ -211,6 +211,7 @@ export interface Config {
   widgets: {
     accounts: AccountsWidget;
     'news-overview': NewsOverviewWidget;
+    storage: StorageWidget;
     'my-articles': MyArticlesWidget;
     collections: CollectionsWidget;
   };
@@ -604,7 +605,7 @@ export interface User {
    */
   permissionSets?: (number | PermissionPreset)[] | null;
   /**
-   * The school, hospital, place, project… this person looks after. Used wherever a Role or extra permission is set to "Their records". Records assigned to them are always included.
+   * The school, hospital, place, project… this person looks after. Only the kinds of records their Roles use with "Their records" are offered (choose the Roles first, then save once if the list is empty). Records assigned to them are always included.
    */
   workRecords?:
     | (
@@ -736,6 +737,10 @@ export interface User {
    * What this person can do in total, worked out from their Roles and extra permissions when last saved.
    */
   permissionSummary?: string | null;
+  /**
+   * Optional: the JioAICloud folder this person works in. It appears as “My JioAICloud folder” in their admin menu and opens in a new tab.
+   */
+  jioAiCloudLink?: string | null;
   /**
    * They can set a new password for the accounts chosen below — never for a Super Admin or a resident. Every reset signs that person out everywhere and is recorded.
    */
@@ -5351,6 +5356,7 @@ export interface UsersSelect<T extends boolean = true> {
       };
   effectivePermissions?: T;
   permissionSummary?: T;
+  jioAiCloudLink?: T;
   canResetPasswords?: T;
   passwordResetTargets?: T;
   statusChange?:
@@ -7756,6 +7762,16 @@ export interface AccountsWidget {
  * via the `definition` "news-overview_widget".
  */
 export interface NewsOverviewWidget {
+  data?: {
+    [k: string]: unknown;
+  };
+  width: 'medium' | 'large' | 'x-large' | 'full';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "storage_widget".
+ */
+export interface StorageWidget {
   data?: {
     [k: string]: unknown;
   };

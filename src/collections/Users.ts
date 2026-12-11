@@ -1,6 +1,6 @@
 import { APIError, type CollectionConfig, type PayloadRequest, type Where } from 'payload'
 import { rebuildEffectivePermissions, summarisePermissions } from '@/lib/accounts/effectivePermissions'
-import { deriveAccountRole, keepReporterRole, REPORTER_SUMMARY } from '@/lib/accounts/accountRoles'
+import { deriveAccountRole, keepReporterRole, REPORTER_SUMMARY, theirRecordCollections } from '@/lib/accounts/accountRoles'
 import { SELECTABLE_COLLECTIONS } from '@/access/permissions'
 
 import { superAdminFieldOnly, superAdminOnly } from '@/access'
@@ -401,10 +401,15 @@ export const Users: CollectionConfig = {
       // Ids only when the account is loaded (they are checked on every request).
       maxDepth: 0,
       access: { read: superAdminOrSelfField, create: superAdminFieldOnly, update: superAdminFieldOnly },
+      // Offer only the kinds of records this person's Roles / extra rows use with "Their records".
+      filterOptions: async ({ relationTo, data, req }) => (await theirRecordCollections(req, data)).has(relationTo),
+      // Saving is not limited by that list: records kept from an earlier Role do no harm (they only
+      // count for modules set to "Their records").
+      validate: () => true,
       admin: {
         condition: (data) => !data?.fullAccess,
         description:
-          'The school, hospital, place, project… this person looks after. Used wherever a Role or extra permission is set to "Their records". Records assigned to them are always included.',
+          'The school, hospital, place, project… this person looks after. Only the kinds of records their Roles use with "Their records" are offered (choose the Roles first, then save once if the list is empty). Records assigned to them are always included.',
       },
     },
     permissionsField({
@@ -441,6 +446,27 @@ export const Users: CollectionConfig = {
               ? REPORTER_SUMMARY
               : summarisePermissions(Array.isArray(siblingData?.effectivePermissions) ? siblingData.effectivePermissions : siblingData?.permissions),
         ],
+      },
+    },
+    {
+      // December 2026: this person's own JioAICloud folder (shared files), opened from the admin
+      // navigation in a new tab. Only a link: nothing is fetched from or sent to JioAICloud.
+      name: 'jioAiCloudLink',
+      label: 'JioAICloud folder link',
+      type: 'text',
+      maxLength: 500,
+      access: { read: superAdminOrSelfField, create: superAdminFieldOnly, update: superAdminOrSelfField },
+      validate: (value: unknown) => {
+        if (value === null || value === undefined || value === '') return true
+        try {
+          return new URL(String(value)).protocol === 'https:' ? true : 'Paste the full link, starting with https://'
+        } catch {
+          return 'Paste the full link, starting with https://'
+        }
+      },
+      admin: {
+        placeholder: 'https://www.jioaicloud.com/…',
+        description: 'Optional: the JioAICloud folder this person works in. It appears as “My JioAICloud folder” in their admin menu and opens in a new tab.',
       },
     },
     {

@@ -113,18 +113,18 @@ describe('Permission presets (spec §2B)', () => {
     ids.users.push(u.id)
     expect(u.role).toBe('staff')
     expect(u.permissions).toHaveLength(1)
-    expect(u.permissions?.[0]).toMatchObject({ module: 'facilities', viewScope: 'selected', modifyScope: 'selected', view: true, create: true, edit: true, publish: false, delete: false })
+    expect(u.permissions?.[0]).toMatchObject({ module: 'places', viewScope: 'selected', modifyScope: 'selected', view: true, create: true, edit: true, publish: false, delete: false })
   })
 
   it('applying a preset replaces the rows but keeps records already selected for the same module', () => {
     const previous = [
-      { module: 'facilities', viewScope: 'selected', modifyScope: 'selected', view: true, selectedRecords: [{ relationTo: 'facilities', value: 7 }] },
+      { module: 'places', viewScope: 'selected', modifyScope: 'selected', view: true, selectedRecords: [{ relationTo: 'places', value: 7 }] },
       { module: 'news', viewScope: 'all', modifyScope: 'all', view: true, publish: true },
     ]
     const school = DEFAULT_PRESETS.find((p) => p.name === 'School Staff')!
     const final = applyPresetRows(previous, school.permissions)
     expect(final).toHaveLength(1)
-    expect(final[0]).toMatchObject({ module: 'facilities', edit: true, selectedRecords: [{ relationTo: 'facilities', value: 7 }] })
+    expect(final[0]).toMatchObject({ module: 'places', edit: true, selectedRecords: [{ relationTo: 'places', value: 7 }] })
     expect(describeRows(final)[0]).toContain('1 selected')
   })
 
