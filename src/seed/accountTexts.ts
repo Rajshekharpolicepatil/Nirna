@@ -103,6 +103,10 @@ export const accountTextsEn: Texts = {
     complaintsText: 'Report problems such as water supply, roads or street lights, and follow what happens.',
     feedbackText: 'Tell the Panchayat what is working well and what needs attention.',
     suggestionsText: 'Suggest projects that would help the village.',
+    jioAiCloudHeading: 'JioAICloud',
+    jioAiCloudText: 'Keep your photos and documents safe in your Jio cloud storage. Sign in with your own Jio account.',
+    jioAiCloudOpen: 'Open JioAICloud',
+    newTab: '(opens in a new tab)',
   },
   profile: {
     heading: 'Account settings',
@@ -324,6 +328,10 @@ export const accountTextsKn: Texts = {
     complaintsText: 'ನೀರು ಪೂರೈಕೆ, ರಸ್ತೆ, ಬೀದಿ ದೀಪಗಳಂತಹ ಸಮಸ್ಯೆಗಳನ್ನು ತಿಳಿಸಿ ಮತ್ತು ಅವುಗಳ ಪ್ರಗತಿಯನ್ನು ನೋಡಿ.',
     feedbackText: 'ಯಾವುದು ಚೆನ್ನಾಗಿ ನಡೆಯುತ್ತಿದೆ, ಯಾವುದಕ್ಕೆ ಗಮನ ಬೇಕು ಎಂದು ಪಂಚಾಯಿತಿಗೆ ತಿಳಿಸಿ.',
     suggestionsText: 'ಗ್ರಾಮಕ್ಕೆ ಉಪಯುಕ್ತವಾಗುವ ಯೋಜನೆಗಳನ್ನು ಸೂಚಿಸಿ.',
+    jioAiCloudHeading: 'ಜಿಯೋ AI ಕ್ಲೌಡ್ (JioAICloud)',
+    jioAiCloudText: 'ನಿಮ್ಮ ಫೋಟೋಗಳು ಮತ್ತು ದಾಖಲೆಗಳನ್ನು ಜಿಯೋ ಕ್ಲೌಡ್ ಸಂಗ್ರಹದಲ್ಲಿ ಸುರಕ್ಷಿತವಾಗಿಡಿ. ನಿಮ್ಮ ಸ್ವಂತ ಜಿಯೋ ಖಾತೆಯಿಂದ ಲಾಗಿನ್ ಮಾಡಿ.',
+    jioAiCloudOpen: 'JioAICloud ತೆರೆಯಿರಿ',
+    newTab: '(ಹೊಸ ಟ್ಯಾಬ್‌ನಲ್ಲಿ ತೆರೆಯುತ್ತದೆ)',
   },
   profile: {
     heading: 'ಖಾತೆ ಸೆಟ್ಟಿಂಗ್‌ಗಳು',

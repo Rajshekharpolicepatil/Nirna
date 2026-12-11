@@ -129,6 +129,11 @@ export const ACCOUNT_TEXT_GROUPS = {
     ['complaintsText', 'Complaints — short description', { long: true }],
     ['feedbackText', 'Panchayat feedback — short description', { long: true }],
     ['suggestionsText', 'Project suggestions — short description', { long: true }],
+    // December 2026: JioAICloud card (opens jioaicloud.com in a new tab). Leave the heading empty to hide it.
+    ['jioAiCloudHeading', 'JioAICloud card: heading (empty = card hidden)'],
+    ['jioAiCloudText', 'JioAICloud card: short description', { long: true }],
+    ['jioAiCloudOpen', 'JioAICloud card: link text'],
+    ['newTab', 'Read aloud after links that open in a new tab'],
   ],
   profile: [
     ['heading', 'Heading'],

@@ -3,6 +3,7 @@ import { notFound, redirect } from 'next/navigation'
 
 import { cancelDeletion, markAllNotificationsRead } from '@/actions/residentAccount'
 import { accountHref } from '@/auth/paths'
+import { JIOAICLOUD_URL } from '@/components/admin/JioAICloudLink'
 import { getSignedInResident } from '@/auth/residentSession'
 import {
   accountMetadata,
@@ -250,7 +251,7 @@ export default async function ResidentDashboardPage({
           <h2 id="village-services" className="mb-3 font-heading text-xl font-bold text-primary">
             {a.servicesHeading}
           </h2>
-          <ul className="grid gap-3 md:grid-cols-3">
+          <ul className={`grid gap-3 md:grid-cols-3 ${a.jioAiCloudHeading ? 'xl:grid-cols-4' : ''}`}>
             {services.map((service) =>
               service.href ? (
                 <li key={service.icon}>
@@ -292,6 +293,34 @@ export default async function ResidentDashboardPage({
                   {service.text && <p className="text-sm text-ink-muted">{service.text}</p>}
                 </li>
               ),
+            )}
+            {/* JioAICloud: a plain link to jioaicloud.com in a new tab (residents sign in with their
+                own Jio account; nothing is shared with it). Hidden when the CMS heading is empty. */}
+            {a.jioAiCloudHeading && (
+              <li>
+                <a
+                  href={JIOAICLOUD_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  id="resident-jioaicloud"
+                  className="flex h-full flex-col gap-2 rounded-2xl border border-primary/30 bg-surface p-4 transition-colors hover:border-primary hover:bg-primary-soft/40"
+                >
+                  <span className="flex items-center justify-between gap-2">
+                    <span className="grid size-10 place-items-center rounded-xl bg-primary-soft text-primary">
+                      <Icon name="cloud" className="size-5" />
+                    </span>
+                    {a.jioAiCloudOpen && (
+                      <span className="inline-flex items-center gap-1 text-sm font-semibold text-primary">
+                        {a.jioAiCloudOpen}
+                        <span aria-hidden="true">↗</span>
+                      </span>
+                    )}
+                  </span>
+                  <span className="font-semibold text-ink">{a.jioAiCloudHeading}</span>
+                  {a.jioAiCloudText && <span className="text-sm text-ink-muted">{a.jioAiCloudText}</span>}
+                  {a.newTab && <span className="sr-only">{a.newTab}</span>}
+                </a>
+              </li>
             )}
           </ul>
         </section>

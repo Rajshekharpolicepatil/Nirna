@@ -131,6 +131,7 @@ const paths = {
   grid: line('M4 4h7v7H4zm9 0h7v7h-7zM4 13h7v7H4zm9 0h7v7h-7z'),
   globe: line('M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c2.4 2.5 3.6 5.5 3.6 9s-1.2 6.5-3.6 9c-2.4-2.5-3.6-5.5-3.6-9S9.6 5.5 12 3z'),
   account: line('M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 4.5a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM6.5 18c1.2-2 3.2-3 5.5-3s4.3 1 5.5 3'),
+  cloud: line('M7 18.5h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.5 9.6 4.5 4.5 0 0 0 7 18.5z'),
 } as const
 
 export type IconName = keyof typeof paths

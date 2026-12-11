@@ -6138,6 +6138,10 @@ export interface ResidentDashboardText {
     complaintsText?: string | null;
     feedbackText?: string | null;
     suggestionsText?: string | null;
+    jioAiCloudHeading?: string | null;
+    jioAiCloudText?: string | null;
+    jioAiCloudOpen?: string | null;
+    newTab?: string | null;
   };
   profile?: {
     heading?: string | null;
@@ -7132,6 +7136,10 @@ export interface ResidentDashboardTextsSelect<T extends boolean = true> {
         complaintsText?: T;
         feedbackText?: T;
         suggestionsText?: T;
+        jioAiCloudHeading?: T;
+        jioAiCloudText?: T;
+        jioAiCloudOpen?: T;
+        newTab?: T;
       };
   profile?:
     | T
