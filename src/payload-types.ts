@@ -284,6 +284,7 @@ export interface Page {
         | MapPreviewBlock
         | EducationHealthBlock
         | LatestNewsBlock
+        | VillagePrideBlock
         | DevelopmentPreviewBlock
         | ResidentServicesBlock
         | PageHeroBlock
@@ -299,6 +300,7 @@ export interface Page {
         | CategoryMapBlock
         | SuggestBoxBlock
         | NewsPortalBlock
+        | AchieversListBlock
         | UpcomingEventsBlock
       )[]
     | null;
@@ -385,6 +387,18 @@ export interface News {
    * Short description for cards and search results.
    */
   summary?: string | null;
+  /**
+   * Who achieved what. The photo is taken from the Image tab.
+   */
+  achievement?: {
+    achieverName?: string | null;
+    award?: string | null;
+    field?:
+      | ('education' | 'sports' | 'agriculture' | 'arts' | 'government-job' | 'defence' | 'social-service' | 'other')
+      | null;
+    level?: ('village' | 'taluk' | 'district' | 'state' | 'national' | 'international') | null;
+    year?: number | null;
+  };
   /**
    * External items: leave empty unless the source explicitly permits full text.
    */
@@ -475,7 +489,16 @@ export interface News {
    * Only “Published” is visible on the website. Changes with Publish, Unpublish and Delete.
    */
   status: 'draft' | 'published' | 'unpublished' | 'pending-review' | 'deleted' | 'archived';
-  category: 'village' | 'education' | 'healthcare' | 'development' | 'government' | 'culture' | 'sports' | 'other';
+  category:
+    | 'village'
+    | 'education'
+    | 'healthcare'
+    | 'development'
+    | 'government'
+    | 'culture'
+    | 'sports'
+    | 'achievement'
+    | 'other';
   /**
    * Reporters can choose only areas within their own coverage.
    */
@@ -1629,7 +1652,18 @@ export interface NewsSource {
    */
   coverageLocations?: ('nirna' | 'bidar' | 'karnataka' | 'india')[] | null;
   defaultCategory?:
-    ('village' | 'education' | 'healthcare' | 'development' | 'government' | 'culture' | 'sports' | 'other') | null;
+    | (
+        | 'village'
+        | 'education'
+        | 'healthcare'
+        | 'development'
+        | 'government'
+        | 'culture'
+        | 'sports'
+        | 'achievement'
+        | 'other'
+      )
+    | null;
   /**
    * Language the source publishes in.
    */
@@ -2478,6 +2512,45 @@ export interface LatestNewsBlock {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "VillagePrideBlock".
+ */
+export interface VillagePrideBlock {
+  heading?: string | null;
+  subheading?: string | null;
+  limit?: number | null;
+  cta?: {
+    type?: ('reference' | 'custom') | null;
+    newTab?: boolean | null;
+    reference?:
+      | ({
+          relationTo: 'pages';
+          value: number | Page;
+        } | null)
+      | ({
+          relationTo: 'news';
+          value: number | News;
+        } | null)
+      | ({
+          relationTo: 'events';
+          value: number | Event;
+        } | null)
+      | ({
+          relationTo: 'places';
+          value: number | Place;
+        } | null)
+      | ({
+          relationTo: 'facilities';
+          value: number | Facility;
+        } | null);
+    url?: string | null;
+    label?: string | null;
+  };
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'villagePride';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "DevelopmentPreviewBlock".
  */
 export interface DevelopmentPreviewBlock {
@@ -3279,6 +3352,8 @@ export interface NewsPortalBlock {
   cultureLabel?: string | null;
   sportsLabel?: string | null;
   otherLabel?: string | null;
+  achievementLabel?: string | null;
+  showLocationFilters?: boolean | null;
   featuredHeading?: string | null;
   latestHeading?: string | null;
   announcementsHeading?: string | null;
@@ -3355,6 +3430,47 @@ export interface NewsPortalBlock {
   id?: string | null;
   blockName?: string | null;
   blockType: 'newsPortal';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "AchieversListBlock".
+ */
+export interface AchieversListBlock {
+  allFieldsLabel?: string | null;
+  allYearsLabel?: string | null;
+  /**
+   * Read aloud for the year filter, e.g. "Year"
+   */
+  yearLabel?: string | null;
+  educationLabel?: string | null;
+  sportsLabel?: string | null;
+  agricultureLabel?: string | null;
+  artsLabel?: string | null;
+  governmentJobLabel?: string | null;
+  defenceLabel?: string | null;
+  socialServiceLabel?: string | null;
+  otherLabel?: string | null;
+  villageLevel?: string | null;
+  talukLevel?: string | null;
+  districtLevel?: string | null;
+  stateLevel?: string | null;
+  nationalLevel?: string | null;
+  internationalLevel?: string | null;
+  /**
+   * Shown while no achievement has been published.
+   */
+  emptyText?: string | null;
+  noResultsText?: string | null;
+  previousLabel?: string | null;
+  nextLabel?: string | null;
+  /**
+   * e.g. "Page {page} of {total}"
+   */
+  pageLabel?: string | null;
+  pageSize?: number | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'achieversList';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -3986,6 +4102,7 @@ export interface PagesSelect<T extends boolean = true> {
         mapPreview?: T | MapPreviewBlockSelect<T>;
         educationHealth?: T | EducationHealthBlockSelect<T>;
         latestNews?: T | LatestNewsBlockSelect<T>;
+        villagePride?: T | VillagePrideBlockSelect<T>;
         developmentPreview?: T | DevelopmentPreviewBlockSelect<T>;
         residentServices?: T | ResidentServicesBlockSelect<T>;
         pageHero?: T | PageHeroBlockSelect<T>;
@@ -4001,6 +4118,7 @@ export interface PagesSelect<T extends boolean = true> {
         categoryMap?: T | CategoryMapBlockSelect<T>;
         suggestBox?: T | SuggestBoxBlockSelect<T>;
         newsPortal?: T | NewsPortalBlockSelect<T>;
+        achieversList?: T | AchieversListBlockSelect<T>;
         upcomingEvents?: T | UpcomingEventsBlockSelect<T>;
       };
   seo?:
@@ -4148,6 +4266,26 @@ export interface LatestNewsBlockSelect<T extends boolean = true> {
   subheading?: T;
   limit?: T;
   emptyText?: T;
+  cta?:
+    | T
+    | {
+        type?: T;
+        newTab?: T;
+        reference?: T;
+        url?: T;
+        label?: T;
+      };
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "VillagePrideBlock_select".
+ */
+export interface VillagePrideBlockSelect<T extends boolean = true> {
+  heading?: T;
+  subheading?: T;
+  limit?: T;
   cta?:
     | T
     | {
@@ -4563,6 +4701,8 @@ export interface NewsPortalBlockSelect<T extends boolean = true> {
   cultureLabel?: T;
   sportsLabel?: T;
   otherLabel?: T;
+  achievementLabel?: T;
+  showLocationFilters?: T;
   featuredHeading?: T;
   latestHeading?: T;
   announcementsHeading?: T;
@@ -4599,6 +4739,37 @@ export interface NewsPortalBlockSelect<T extends boolean = true> {
         readInOtherLabel?: T;
         unavailableText?: T;
       };
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "AchieversListBlock_select".
+ */
+export interface AchieversListBlockSelect<T extends boolean = true> {
+  allFieldsLabel?: T;
+  allYearsLabel?: T;
+  yearLabel?: T;
+  educationLabel?: T;
+  sportsLabel?: T;
+  agricultureLabel?: T;
+  artsLabel?: T;
+  governmentJobLabel?: T;
+  defenceLabel?: T;
+  socialServiceLabel?: T;
+  otherLabel?: T;
+  villageLevel?: T;
+  talukLevel?: T;
+  districtLevel?: T;
+  stateLevel?: T;
+  nationalLevel?: T;
+  internationalLevel?: T;
+  emptyText?: T;
+  noResultsText?: T;
+  previousLabel?: T;
+  nextLabel?: T;
+  pageLabel?: T;
+  pageSize?: T;
   id?: T;
   blockName?: T;
 }
@@ -4770,6 +4941,15 @@ export interface DepartmentsSelect<T extends boolean = true> {
 export interface NewsSelect<T extends boolean = true> {
   title?: T;
   summary?: T;
+  achievement?:
+    | T
+    | {
+        achieverName?: T;
+        award?: T;
+        field?: T;
+        level?: T;
+        year?: T;
+      };
   content?: T;
   featuredImage?: T;
   imageCaption?: T;

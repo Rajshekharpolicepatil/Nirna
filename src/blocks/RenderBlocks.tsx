@@ -4,6 +4,7 @@ import { Container } from '@/components/shared/Container'
 import type { Page } from '@/payload-types'
 
 import { AboutBlockComponent } from './About/Component'
+import { AchieversListBlockComponent } from './AchieversList/Component'
 import { CategoryCardsBlockComponent } from './CategoryCards/Component'
 import { CategoryIntroBlockComponent } from './CategoryIntro/Component'
 import { CategoryMapBlockComponent } from './CategoryMap/Component'
@@ -26,6 +27,7 @@ import type { BlockContext } from './shared'
 import { UpcomingEventsBlockComponent } from './UpcomingEvents/Component'
 import { VillageIntroBlockComponent } from './VillageIntro/Component'
 import { VillageMapBlockComponent } from './VillageMap/Component'
+import { VillagePrideBlockComponent } from './VillagePride/Component'
 import { VillageStatsBlockComponent } from './VillageStats/Component'
 
 type LayoutBlock = NonNullable<Page['layout']>[number]
@@ -91,6 +93,10 @@ function renderBlock(block: LayoutBlock, ctx: BlockContext): ReactNode {
       return <CategoryMapBlockComponent block={block} {...ctx} />
     case 'residentServices':
       return <ResidentServicesBlockComponent block={block} {...ctx} />
+    case 'achieversList':
+      return <AchieversListBlockComponent block={block} {...ctx} />
+    case 'villagePride':
+      return <VillagePrideBlockComponent block={block} {...ctx} />
     default: {
       const unknown: never = block
       return unknown

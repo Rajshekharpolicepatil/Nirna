@@ -180,12 +180,12 @@ describe('Scheduled endpoint /api/news-sync', () => {
     }
   })
 
-  it('accepts the right secret and runs (with the test source disabled: nothing fetched)', async () => {
+  it('accepts the right secret and runs the daily jobs; outside news stays off unless NEWS_SYNC_ENABLED=true', async () => {
     process.env.CRON_SECRET = `test-secret-${run}-0123456789`
     await payload.update({ collection: 'news-sources', id: sourceId, data: { enabled: false } })
     const res = await call(`Bearer ${process.env.CRON_SECRET}`)
     expect(res.status).toBe(200)
-    expect(await res.json()).toMatchObject({ accounts: { expired: expect.any(Number) }, news: { status: 'success', sources: 0 } })
+    expect(await res.json()).toMatchObject({ accounts: { expired: expect.any(Number) }, news: { status: 'off' } })
     await payload.update({ collection: 'news-sources', id: sourceId, data: { enabled: true } })
   })
 })

@@ -2,9 +2,16 @@ import type { Payload, PayloadRequest } from 'payload'
 
 import type { Locale } from '../i18n/config'
 
-import { ACCOUNT_EMAIL_GROUPS, ACCOUNT_PAGE_GROUPS, DASHBOARD_GROUPS } from '../globals/AccountTexts'
+import {
+  ACCOUNT_EMAIL_GROUPS,
+  ACCOUNT_PAGE_GROUPS,
+  DASHBOARD_GROUPS,
+} from '../globals/AccountTexts'
 
-import { RESIDENT_COMPLAINTS_GROUPS, RESIDENT_SERVICES_GROUPS } from '../globals/ResidentServicesTexts'
+import {
+  RESIDENT_COMPLAINTS_GROUPS,
+  RESIDENT_SERVICES_GROUPS,
+} from '../globals/ResidentServicesTexts'
 
 import { accountTextsEn, accountTextsKn, accountTextsReplaced } from './accountTexts'
 import {
@@ -27,6 +34,7 @@ import { DASHBOARD_TEXT_GROUP_KEYS } from '@/globals/DashboardTexts'
 import { dashboardTextsEn, dashboardTextsKn } from './dashboardTexts'
 import * as content from './content'
 import { ensureContentViews } from '@/lib/content/views'
+import { applyVillageUpdates } from './updates/villageUpdates'
 
 type Link = { url: string; label: content.L }
 
@@ -127,16 +135,30 @@ export async function seedInitialContent(
   {
     const filled: string[] = []
     for (const locale of locales) {
-      const current = await payload.findGlobal({ slug: 'header', locale, fallbackLocale: false, depth: 0 })
+      const current = await payload.findGlobal({
+        slug: 'header',
+        locale,
+        fallbackLocale: false,
+        depth: 0,
+      })
       const labels = content.headerAccount[locale]
       const missing = Object.fromEntries(
         Object.entries(labels).filter(([key]) => !current.account?.[key as keyof typeof labels]),
       )
       if (!Object.keys(missing).length) continue
-      await payload.updateGlobal({ slug: 'header', locale, context, data: { account: { ...current.account, ...missing } } })
+      await payload.updateGlobal({
+        slug: 'header',
+        locale,
+        context,
+        data: { account: { ...current.account, ...missing } },
+      })
       filled.push(locale)
     }
-    log(filled.length ? `✓ Header sign-in button labels (${filled.join(', ')})` : '• Header sign-in button labels already filled — skipped')
+    log(
+      filled.length
+        ? `✓ Header sign-in button labels (${filled.join(', ')})`
+        : '• Header sign-in button labels already filled — skipped',
+    )
   }
 
   // --- Footer ----------------------------------------------------------------------------
@@ -195,25 +217,35 @@ export async function seedInitialContent(
       ['account-texts', [...ACCOUNT_PAGE_GROUPS, ...ACCOUNT_EMAIL_GROUPS]],
       ['resident-dashboard-texts', DASHBOARD_GROUPS],
     ] as const) {
-      const current = (await payload.findGlobal({ slug, locale, fallbackLocale: false })) as unknown as Record<
-        string,
-        Record<string, unknown> | undefined
-      >
+      const current = (await payload.findGlobal({
+        slug,
+        locale,
+        fallbackLocale: false,
+      })) as unknown as Record<string, Record<string, unknown> | undefined>
       const update: Record<string, Record<string, string>> = {}
       for (const group of groups as readonly string[]) {
         for (const [key, text] of Object.entries(data[group] ?? {})) {
           const now = current[group]?.[key]
           const replaced = accountTextsReplaced[locale][group]?.[key] ?? []
-          if (!now || (typeof now === 'string' && replaced.includes(now))) (update[group] ??= {})[key] = text
+          if (!now || (typeof now === 'string' && replaced.includes(now)))
+            (update[group] ??= {})[key] = text
         }
       }
       if (Object.keys(update).length) {
         await payload.updateGlobal({ slug, locale, context, data: update as never })
-        filledGroups.push(`${locale}: ${Object.entries(update).map(([g, t]) => `${g} (${Object.keys(t).length})`).join(', ')}`)
+        filledGroups.push(
+          `${locale}: ${Object.entries(update)
+            .map(([g, t]) => `${g} (${Object.keys(t).length})`)
+            .join(', ')}`,
+        )
       }
     }
   }
-  log(filledGroups.length ? `✓ Account Texts (${filledGroups.join(' · ')})` : '• Account Texts already filled — skipped')
+  log(
+    filledGroups.length
+      ? `✓ Account Texts (${filledGroups.join(' · ')})`
+      : '• Account Texts already filled — skipped',
+  )
 
   // --- Resident Services Texts (Phase 2): fill empty texts only --------------------------------------
   const filledServices: string[] = []
@@ -235,10 +267,11 @@ export async function seedInitialContent(
     ['dashboard-texts', 'en', dashboardTextsEn, DASHBOARD_TEXT_GROUP_KEYS],
     ['dashboard-texts', 'kn', dashboardTextsKn, DASHBOARD_TEXT_GROUP_KEYS],
   ] as const) {
-    const current = (await payload.findGlobal({ slug, locale, fallbackLocale: false })) as unknown as Record<
-      string,
-      Record<string, unknown> | undefined
-    >
+    const current = (await payload.findGlobal({
+      slug,
+      locale,
+      fallbackLocale: false,
+    })) as unknown as Record<string, Record<string, unknown> | undefined>
     const update: Record<string, Record<string, string>> = {}
     for (const group of groups as readonly string[]) {
       for (const [key, text] of Object.entries(data[group] ?? {})) {
@@ -247,56 +280,208 @@ export async function seedInitialContent(
     }
     if (Object.keys(update).length) {
       await payload.updateGlobal({ slug, locale, context, data: update as never })
-      filledServices.push(`${slug} ${locale}: ${Object.values(update).reduce((n, t) => n + Object.keys(t).length, 0)}`)
+      filledServices.push(
+        `${slug} ${locale}: ${Object.values(update).reduce((n, t) => n + Object.keys(t).length, 0)}`,
+      )
     }
   }
-  log(filledServices.length ? `✓ Resident Services Texts (${filledServices.join(' · ')})` : '• Resident Services Texts already filled — skipped')
+  log(
+    filledServices.length
+      ? `✓ Resident Services Texts (${filledServices.join(' · ')})`
+      : '• Resident Services Texts already filled — skipped',
+  )
 
   // --- Saved list views (Payload query presets), shared by the Super Admin ---------------------
   // Added per list only while that list has none, so a view the Super Admin deletes stays deleted.
   {
     const everyone = { constraint: 'everyone' as const }
     const cols = (names: string[]) => names.map((accessor) => ({ accessor, active: true }))
-    type View = { title: string; relatedCollection: 'users' | 'residents' | 'news' | 'resident-submissions'; where: object; columns: string[] }
+    type View = {
+      title: string
+      relatedCollection: 'users' | 'residents' | 'news' | 'resident-submissions'
+      where: object
+      columns: string[]
+    }
     const subCols = ['reference', 'kind', 'title', 'status', 'createdAt', 'lastResponseAt']
     const status = (value: string) => ({ status: { equals: value } })
-    const newsCols = ['title', 'status', 'newsOrigin', 'coverageLocation', 'category', 'authorName', 'publishedAt']
+    const newsCols = [
+      'title',
+      'status',
+      'newsOrigin',
+      'coverageLocation',
+      'category',
+      'authorName',
+      'publishedAt',
+    ]
     const views: View[] = [
-      { title: 'Panchayat Staff', relatedCollection: 'users', where: { role: { equals: 'staff' } }, columns: ['name', 'email', 'accountStatus', 'accessExpiresAt', 'lastLoginAt'] },
-      { title: 'News Reporters', relatedCollection: 'users', where: { role: { equals: 'reporter' } }, columns: ['name', 'email', 'coverageLocation', 'accountStatus', 'lastLoginAt'] },
-      { title: 'Invited (not yet accepted)', relatedCollection: 'users', where: { accountStatus: { equals: 'invited' } }, columns: ['name', 'email', 'role', 'invitationSentAt'] },
-      { title: 'Suspended, expired or deactivated', relatedCollection: 'users', where: { accountStatus: { in: ['suspended', 'expired', 'deactivated'] } }, columns: ['name', 'email', 'role', 'accountStatus'] },
-      { title: 'Pending verification', relatedCollection: 'residents', where: { accountStatus: { equals: 'pending-verification' } }, columns: ['name', 'email', 'createdAt'] },
-      { title: 'Deletion requested', relatedCollection: 'residents', where: { accountStatus: { equals: 'deletion-requested' } }, columns: ['name', 'email', 'ward', 'updatedAt'] },
-      { title: 'Suspended residents', relatedCollection: 'residents', where: { accountStatus: { equals: 'suspended' } }, columns: ['name', 'email', 'ward', 'accountStatus'] },
+      {
+        title: 'Panchayat Staff',
+        relatedCollection: 'users',
+        where: { role: { equals: 'staff' } },
+        columns: ['name', 'email', 'accountStatus', 'accessExpiresAt', 'lastLoginAt'],
+      },
+      {
+        title: 'News Reporters',
+        relatedCollection: 'users',
+        where: { role: { equals: 'reporter' } },
+        columns: ['name', 'email', 'coverageLocation', 'accountStatus', 'lastLoginAt'],
+      },
+      {
+        title: 'Invited (not yet accepted)',
+        relatedCollection: 'users',
+        where: { accountStatus: { equals: 'invited' } },
+        columns: ['name', 'email', 'role', 'invitationSentAt'],
+      },
+      {
+        title: 'Suspended, expired or deactivated',
+        relatedCollection: 'users',
+        where: { accountStatus: { in: ['suspended', 'expired', 'deactivated'] } },
+        columns: ['name', 'email', 'role', 'accountStatus'],
+      },
+      {
+        title: 'Pending verification',
+        relatedCollection: 'residents',
+        where: { accountStatus: { equals: 'pending-verification' } },
+        columns: ['name', 'email', 'createdAt'],
+      },
+      {
+        title: 'Deletion requested',
+        relatedCollection: 'residents',
+        where: { accountStatus: { equals: 'deletion-requested' } },
+        columns: ['name', 'email', 'ward', 'updatedAt'],
+      },
+      {
+        title: 'Suspended residents',
+        relatedCollection: 'residents',
+        where: { accountStatus: { equals: 'suspended' } },
+        columns: ['name', 'email', 'ward', 'accountStatus'],
+      },
       { title: 'All news', relatedCollection: 'news', where: {}, columns: newsCols },
-      { title: 'Reporter & NIRNA news', relatedCollection: 'news', where: { newsOrigin: { in: ['reporter', 'admin'] } }, columns: newsCols },
-      { title: 'External news', relatedCollection: 'news', where: { newsOrigin: { in: ['external_api', 'official_rss'] } }, columns: ['title', 'status', 'sourceName', 'coverageLocation', 'category', 'publishedAt'] },
-      { title: 'Pending review', relatedCollection: 'news', where: { status: { equals: 'pending-review' } }, columns: ['title', 'sourceName', 'newsOrigin', 'coverageLocation', 'category', 'importedAt'] },
-      { title: 'Published', relatedCollection: 'news', where: { status: { equals: 'published' } }, columns: newsCols },
-      { title: 'Drafts', relatedCollection: 'news', where: { status: { equals: 'draft' } }, columns: newsCols },
-      { title: 'Unpublished', relatedCollection: 'news', where: { status: { equals: 'unpublished' } }, columns: newsCols },
+      {
+        title: 'Reporter & NIRNA news',
+        relatedCollection: 'news',
+        where: { newsOrigin: { in: ['reporter', 'admin'] } },
+        columns: newsCols,
+      },
+      {
+        title: 'External news',
+        relatedCollection: 'news',
+        where: { newsOrigin: { in: ['external_api', 'official_rss'] } },
+        columns: ['title', 'status', 'sourceName', 'coverageLocation', 'category', 'publishedAt'],
+      },
+      {
+        title: 'Pending review',
+        relatedCollection: 'news',
+        where: { status: { equals: 'pending-review' } },
+        columns: [
+          'title',
+          'sourceName',
+          'newsOrigin',
+          'coverageLocation',
+          'category',
+          'importedAt',
+        ],
+      },
+      {
+        title: 'Published',
+        relatedCollection: 'news',
+        where: { status: { equals: 'published' } },
+        columns: newsCols,
+      },
+      {
+        title: 'Drafts',
+        relatedCollection: 'news',
+        where: { status: { equals: 'draft' } },
+        columns: newsCols,
+      },
+      {
+        title: 'Unpublished',
+        relatedCollection: 'news',
+        where: { status: { equals: 'unpublished' } },
+        columns: newsCols,
+      },
       // Resident Services (Phase 2)
-      { title: 'All submissions', relatedCollection: 'resident-submissions', where: {}, columns: subCols },
-      { title: 'New', relatedCollection: 'resident-submissions', where: status('submitted'), columns: subCols },
-      { title: 'Under review', relatedCollection: 'resident-submissions', where: status('under_review'), columns: subCols },
-      { title: 'Needs information', relatedCollection: 'resident-submissions', where: status('needs_information'), columns: subCols },
-      { title: 'Assigned', relatedCollection: 'resident-submissions', where: status('assigned'), columns: [...subCols, 'assignedDepartment', 'assignedTo'] },
-      { title: 'In progress', relatedCollection: 'resident-submissions', where: status('in_progress'), columns: [...subCols, 'assignedDepartment'] },
-      { title: 'Resolved / responded', relatedCollection: 'resident-submissions', where: status('resolved'), columns: subCols },
-      { title: 'Closed', relatedCollection: 'resident-submissions', where: status('closed'), columns: subCols },
-      { title: 'Rejected', relatedCollection: 'resident-submissions', where: status('rejected'), columns: subCols },
-      { title: 'Withdrawn', relatedCollection: 'resident-submissions', where: status('withdrawn'), columns: subCols },
+      {
+        title: 'All submissions',
+        relatedCollection: 'resident-submissions',
+        where: {},
+        columns: subCols,
+      },
+      {
+        title: 'New',
+        relatedCollection: 'resident-submissions',
+        where: status('submitted'),
+        columns: subCols,
+      },
+      {
+        title: 'Under review',
+        relatedCollection: 'resident-submissions',
+        where: status('under_review'),
+        columns: subCols,
+      },
+      {
+        title: 'Needs information',
+        relatedCollection: 'resident-submissions',
+        where: status('needs_information'),
+        columns: subCols,
+      },
+      {
+        title: 'Assigned',
+        relatedCollection: 'resident-submissions',
+        where: status('assigned'),
+        columns: [...subCols, 'assignedDepartment', 'assignedTo'],
+      },
+      {
+        title: 'In progress',
+        relatedCollection: 'resident-submissions',
+        where: status('in_progress'),
+        columns: [...subCols, 'assignedDepartment'],
+      },
+      {
+        title: 'Resolved / responded',
+        relatedCollection: 'resident-submissions',
+        where: status('resolved'),
+        columns: subCols,
+      },
+      {
+        title: 'Closed',
+        relatedCollection: 'resident-submissions',
+        where: status('closed'),
+        columns: subCols,
+      },
+      {
+        title: 'Rejected',
+        relatedCollection: 'resident-submissions',
+        where: status('rejected'),
+        columns: subCols,
+      },
+      {
+        title: 'Withdrawn',
+        relatedCollection: 'resident-submissions',
+        where: status('withdrawn'),
+        columns: subCols,
+      },
       {
         title: 'Overdue complaints',
         relatedCollection: 'resident-submissions',
         where: { overdue: { equals: true } },
-        columns: ['reference', 'title', 'status', 'priority', 'assignedDepartment', 'responseDueAt', 'resolutionDueAt'],
+        columns: [
+          'reference',
+          'title',
+          'status',
+          'priority',
+          'assignedDepartment',
+          'responseDueAt',
+          'resolutionDueAt',
+        ],
       },
     ]
     const added: string[] = []
     for (const list of ['users', 'residents', 'news', 'resident-submissions'] as const) {
-      const existing = await payload.count({ collection: 'payload-query-presets', where: { relatedCollection: { equals: list } } })
+      const existing = await payload.count({
+        collection: 'payload-query-presets',
+        where: { relatedCollection: { equals: list } },
+      })
       if (existing.totalDocs > 0) continue
       const forList = views.filter((v) => v.relatedCollection === list)
       for (const v of forList) {
@@ -321,7 +506,11 @@ export async function seedInitialContent(
     // Content Management (User Management milestone): Pending review, Drafts, Changes requested…
     const contentViews = await ensureContentViews(payload)
     if (contentViews) added.push(`${contentViews} content-index`)
-    log(added.length ? `✓ Saved views (${added.join(' · ')})` : '• Saved views already exist — skipped')
+    log(
+      added.length
+        ? `✓ Saved views (${added.join(' · ')})`
+        : '• Saved views already exist — skipped',
+    )
   }
 
   // --- External news sources (disabled until the Super Admin enables them) ----------------
@@ -355,10 +544,24 @@ export async function seedInitialContent(
   } else log('• Complaint categories already exist — skipped')
 
   // --- Pages (homepage, About, Village Map, Places) ------------------------------------------------
-  for (const page of [content.homePage, content.aboutPage, content.mapPage, content.placesPage, content.templesPage, content.educationPage, content.healthcarePage, content.facilitiesPage, content.newsPage, content.developmentPage, content.servicesPage]) {
+  for (const page of [
+    content.homePage,
+    content.aboutPage,
+    content.mapPage,
+    content.placesPage,
+    content.templesPage,
+    content.educationPage,
+    content.healthcarePage,
+    content.facilitiesPage,
+    content.newsPage,
+    content.developmentPage,
+    content.servicesPage,
+  ]) {
     await seedPage(payload, page, { force: force && page.slug === 'home', context, log })
   }
   await addResidentServicesToHome(payload, context, log)
+  // December 2026: Village Updates names, Our Achievers page and menu, homepage Village Pride.
+  await applyVillageUpdates(payload, { log })
 }
 
 /**
@@ -408,7 +611,13 @@ async function addResidentServicesToHome(
     data: { layout: [...layout.slice(0, at), block('kn'), ...layout.slice(at)] } as never,
   })
   const added = kn.layout?.[at]
-  const en = await payload.findByID({ collection: 'pages', id: home.id, locale: 'en', depth: 0, draft: true })
+  const en = await payload.findByID({
+    collection: 'pages',
+    id: home.id,
+    locale: 'en',
+    depth: 0,
+    draft: true,
+  })
   await payload.update({
     collection: 'pages',
     id: home.id,
@@ -416,7 +625,9 @@ async function addResidentServicesToHome(
     depth: 0,
     context,
     data: {
-      layout: (en.layout ?? []).map((b) => (b.id && b.id === added?.id ? withIds(block('en'), added) : b)),
+      layout: (en.layout ?? []).map((b) =>
+        b.id && b.id === added?.id ? withIds(block('en'), added) : b,
+      ),
     } as never,
   })
   log('✓ Home page: Resident services section added after the village numbers')

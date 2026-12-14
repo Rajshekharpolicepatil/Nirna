@@ -1,5 +1,4 @@
 import type { CollectionConfig } from 'payload'
-import { hiddenUnlessSuperAdmin } from '@/access/roles'
 
 import { superAdminOnly } from '@/access'
 import { auditSourceChange } from '@/hooks/auditNews'
@@ -16,7 +15,8 @@ export const NewsSources: CollectionConfig = {
   labels: { singular: 'News source', plural: 'News sources' },
   admin: {
     group: 'News',
-    hidden: hiddenUnlessSuperAdmin,
+    // December 2026: outside news is no longer fetched (Village Updates instead). Kept, not shown.
+    hidden: true,
     useAsTitle: 'name',
     defaultColumns: ['name', 'provider', 'enabled', 'autoPublish', 'lastSuccessAt'],
     components: {

@@ -27,7 +27,14 @@ export const NewsPortalBlock: Block = {
         row(text('allLocationsLabel', '20%'), text('nirnaLabel', '20%'), text('bidarLabel', '20%'), text('karnatakaLabel', '20%'), text('indiaLabel', '20%')),
         row(text('allCategoriesLabel', '25%'), text('villageLabel', '25%'), text('educationLabel', '25%'), text('healthcareLabel', '25%')),
         row(text('developmentLabel', '25%'), text('governmentLabel', '25%'), text('cultureLabel', '25%'), text('sportsLabel', '25%')),
-        row(text('otherLabel', '25%')),
+        row(text('otherLabel', '25%'), text('achievementLabel', '25%')),
+        {
+          // December 2026: everything is village news now, so the area filters are off by default.
+          name: 'showLocationFilters',
+          label: 'Show the area filters (Nirna / Bidar / Karnataka / India)',
+          type: 'checkbox',
+          defaultValue: false,
+        },
       ],
     },
     {

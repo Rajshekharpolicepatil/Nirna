@@ -28,7 +28,9 @@ export async function NewsPortalBlockComponent({
   const labels = portalLabels(block)
   const location = view?.newsLocation
   const q = (view?.query?.q ?? '').trim().slice(0, 100)
-  const category = newsCategories.some((c) => c.value === view?.query?.category) ? view!.query!.category! : ''
+  const category = newsCategories.some((c) => c.value === view?.query?.category)
+    ? view!.query!.category!
+    : ''
   const page = Math.max(1, Number(view?.query?.page) || 1)
   const filtered = Boolean(q || category || page > 1)
   const pageSize = block.pageSize ?? 9
@@ -63,7 +65,7 @@ export async function NewsPortalBlockComponent({
       title: doc.title ?? '',
       summary: doc.summary,
       category: labels.category[doc.category] || undefined,
-      location: labels.location[doc.coverageLocation] || undefined,
+      location: block.showLocationFilters ? labels.location[doc.coverageLocation] || undefined : undefined,
       date: doc.publishedAt ? formatDate(doc.publishedAt, locale) : undefined,
       dateTime: doc.publishedAt ?? undefined,
       image: external ? undefined : resolveImage(doc.featuredImage),
@@ -83,14 +85,17 @@ export async function NewsPortalBlockComponent({
   const href = (extra: Record<string, string | number | undefined>) => {
     const p = new URLSearchParams()
     const merged = { q: q || undefined, category: category || undefined, ...extra }
-    for (const [k, v] of Object.entries(merged)) if (v !== undefined && v !== '' && !(k === 'page' && Number(v) === 1)) p.set(k, String(v))
+    for (const [k, v] of Object.entries(merged))
+      if (v !== undefined && v !== '' && !(k === 'page' && Number(v) === 1)) p.set(k, String(v))
     const s = p.toString()
     return s ? `${base}?${s}` : base
   }
 
   const chip = (active: boolean) =>
     `inline-flex h-10 shrink-0 items-center rounded-full border px-4 text-sm font-semibold transition-colors ${
-      active ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-surface text-ink hover:border-primary/50'
+      active
+        ? 'border-primary bg-primary text-primary-foreground'
+        : 'border-border bg-surface text-ink hover:border-primary/50'
     }`
 
   return (
@@ -100,7 +105,10 @@ export async function NewsPortalBlockComponent({
         <form method="get" action={base} role="search" className="flex flex-col gap-2 sm:flex-row">
           <label className="relative flex-1">
             <span className="sr-only">{block.searchLabel || block.searchPlaceholder}</span>
-            <Icon name="search" className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-ink-muted" />
+            <Icon
+              name="search"
+              className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-ink-muted"
+            />
             <input
               type="search"
               name="q"
@@ -111,45 +119,74 @@ export async function NewsPortalBlockComponent({
             />
           </label>
           {category && <input type="hidden" name="category" value={category} />}
-          <button type="submit" className="h-12 rounded-full bg-primary px-6 font-semibold text-primary-foreground hover:bg-primary-hover">
+          <button
+            type="submit"
+            className="h-12 rounded-full bg-primary px-6 font-semibold text-primary-foreground hover:bg-primary-hover"
+          >
             {block.searchButton}
           </button>
         </form>
 
-        {/* Location filters (separate addresses) */}
-        <nav aria-label={block.allLocationsLabel ?? undefined} className="-mx-4 mt-5 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
-          <Link href={`/${locale}/news${category ? `?category=${category}` : ''}`} className={chip(!location)} aria-current={!location ? 'page' : undefined}>
-            {block.allLocationsLabel}
-          </Link>
-          {newsLocations.map((l) => (
+        {/* Location filters (separate addresses); off unless switched on in the CMS. */}
+        {block.showLocationFilters && (
+          <nav
+            aria-label={block.allLocationsLabel ?? undefined}
+            className="-mx-4 mt-5 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0"
+          >
             <Link
-              key={l.value}
-              href={`/${locale}/news/${l.value}${category ? `?category=${category}` : ''}`}
-              className={chip(location === l.value)}
-              aria-current={location === l.value ? 'page' : undefined}
+              href={`/${locale}/news${category ? `?category=${category}` : ''}`}
+              className={chip(!location)}
+              aria-current={!location ? 'page' : undefined}
             >
-              {labels.location[l.value]}
+              {block.allLocationsLabel}
             </Link>
-          ))}
-        </nav>
+            {newsLocations.map((l) => (
+              <Link
+                key={l.value}
+                href={`/${locale}/news/${l.value}${category ? `?category=${category}` : ''}`}
+                className={chip(location === l.value)}
+                aria-current={location === l.value ? 'page' : undefined}
+              >
+                {labels.location[l.value]}
+              </Link>
+            ))}
+          </nav>
+        )}
 
         {/* Category filters */}
-        <nav aria-label={block.allCategoriesLabel ?? undefined} className="-mx-4 mt-2 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
-          <Link href={href({ category: undefined, page: undefined })} className={chip(!category)} aria-current={!category ? 'true' : undefined}>
+        <nav
+          aria-label={block.allCategoriesLabel ?? undefined}
+          className="-mx-4 mt-2 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0"
+        >
+          <Link
+            href={href({ category: undefined, page: undefined })}
+            className={chip(!category)}
+            aria-current={!category ? 'true' : undefined}
+          >
             {block.allCategoriesLabel}
           </Link>
-          {newsCategories.map((c) => (
-            <Link key={c.value} href={href({ category: c.value, page: undefined })} className={chip(category === c.value)} aria-current={category === c.value ? 'true' : undefined}>
-              {labels.category[c.value]}
-            </Link>
-          ))}
+          {newsCategories
+            .filter((c) => labels.category[c.value])
+            .map((c) => (
+              <Link
+                key={c.value}
+                href={href({ category: c.value, page: undefined })}
+                className={chip(category === c.value)}
+                aria-current={category === c.value ? 'true' : undefined}
+              >
+                {labels.category[c.value]}
+              </Link>
+            ))}
         </nav>
 
         {(q || category) && (
           <p className="mt-4 text-sm text-ink-muted" role="status">
             {block.resultsFor} {q && <strong className="text-ink">“{q}”</strong>}
             {category && <strong className="text-ink"> {labels.category[category]}</strong>} ·{' '}
-            <Link href={base} className="font-semibold text-primary underline-offset-4 hover:underline">
+            <Link
+              href={base}
+              className="font-semibold text-primary underline-offset-4 hover:underline"
+            >
               {block.clearLabel}
             </Link>
           </p>
@@ -159,13 +196,21 @@ export async function NewsPortalBlockComponent({
           <div className="min-w-0 space-y-10">
             {showFeatured && (
               <section aria-labelledby="news-featured">
-                <h2 id="news-featured" className="font-heading text-2xl font-bold text-primary sm:text-3xl">
+                <h2
+                  id="news-featured"
+                  className="font-heading text-2xl font-bold text-primary sm:text-3xl"
+                >
                   {block.featuredHeading}
                 </h2>
                 <ul className="mt-4 space-y-5">
                   {featured.map((doc, i) => (
                     <li key={doc.id}>
-                      <NewsArticleCard item={toCard(doc)} badges={badges} placeholder={placeholder(doc.title ?? '')} featured={i === 0} />
+                      <NewsArticleCard
+                        item={toCard(doc)}
+                        badges={badges}
+                        placeholder={placeholder(doc.title ?? '')}
+                        featured={i === 0}
+                      />
                     </li>
                   ))}
                 </ul>
@@ -173,8 +218,13 @@ export async function NewsPortalBlockComponent({
             )}
 
             <section aria-labelledby="news-latest">
-              <h2 id="news-latest" className="font-heading text-2xl font-bold text-primary sm:text-3xl">
-                {location ? `${block.latestHeading} · ${labels.location[location]}` : block.latestHeading}
+              <h2
+                id="news-latest"
+                className="font-heading text-2xl font-bold text-primary sm:text-3xl"
+              >
+                {location
+                  ? `${block.latestHeading} · ${labels.location[location]}`
+                  : block.latestHeading}
               </h2>
               {latest.length === 0 && !showFeatured ? (
                 <div className="mt-4 rounded-2xl border border-dashed border-border bg-surface px-5 py-10 text-center text-ink-muted">
@@ -182,7 +232,11 @@ export async function NewsPortalBlockComponent({
                   {otherHasNews && (
                     <p className="mt-3">
                       {block.otherLanguageText}{' '}
-                      <Link href={`/${other}/news`} hrefLang={other} className="font-semibold text-primary underline-offset-4 hover:underline">
+                      <Link
+                        href={`/${other}/news`}
+                        hrefLang={other}
+                        className="font-semibold text-primary underline-offset-4 hover:underline"
+                      >
                         {block.otherLanguageLink}
                       </Link>
                     </p>
@@ -192,20 +246,29 @@ export async function NewsPortalBlockComponent({
                 <ul className="mt-4 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
                   {latest.map((doc) => (
                     <li key={doc.id}>
-                      <NewsArticleCard item={toCard(doc)} badges={badges} placeholder={placeholder(doc.title ?? '')} />
+                      <NewsArticleCard
+                        item={toCard(doc)}
+                        badges={badges}
+                        placeholder={placeholder(doc.title ?? '')}
+                      />
                     </li>
                   ))}
                 </ul>
               )}
               {list.totalPages > 1 && (
-                <nav aria-label={block.pageLabel?.replace(/\{.*?\}/g, '').trim() || undefined} className="mt-6 flex items-center justify-center gap-3 text-sm">
+                <nav
+                  aria-label={block.pageLabel?.replace(/\{.*?\}/g, '').trim() || undefined}
+                  className="mt-6 flex items-center justify-center gap-3 text-sm"
+                >
                   {list.hasPrevPage && (
                     <Link href={href({ page: page - 1 })} className={chip(false)}>
                       ← {block.previousLabel}
                     </Link>
                   )}
                   <span className="text-ink-muted">
-                    {(block.pageLabel ?? '{page} / {total}').replace('{page}', String(list.page)).replace('{total}', String(list.totalPages))}
+                    {(block.pageLabel ?? '{page} / {total}')
+                      .replace('{page}', String(list.page))
+                      .replace('{total}', String(list.totalPages))}
                   </span>
                   {list.hasNextPage && (
                     <Link href={href({ page: page + 1 })} className={chip(false)}>
@@ -219,7 +282,10 @@ export async function NewsPortalBlockComponent({
 
           <aside aria-labelledby="news-announcements" className="lg:sticky lg:top-24 lg:self-start">
             <div className="rounded-2xl bg-primary-soft p-5">
-              <h2 id="news-announcements" className="flex items-center gap-2 font-heading text-xl font-bold text-primary">
+              <h2
+                id="news-announcements"
+                className="flex items-center gap-2 font-heading text-xl font-bold text-primary"
+              >
                 <Icon name="megaphone" className="size-5" />
                 {block.announcementsHeading}
               </h2>
@@ -229,7 +295,10 @@ export async function NewsPortalBlockComponent({
                 <ul className="mt-3 divide-y divide-primary/15">
                   {announcements.map((a) => (
                     <li key={a.id} className="py-3">
-                      <Link href={docPath('news', a.slug, locale)} className="font-semibold text-ink hover:text-primary hover:underline">
+                      <Link
+                        href={docPath('news', a.slug, locale)}
+                        className="font-semibold text-ink hover:text-primary hover:underline"
+                      >
                         {a.title}
                       </Link>
                       {a.publishedAt && (

@@ -6,6 +6,8 @@ import { useEffect, useId, useRef, useState } from 'react'
 
 import { isActive, isItemActive, type NavItem } from './navItems'
 
+const HOVER_CLOSE_DELAY_MS = 250
+
 const newTabProps = (item: NavItem) =>
   item.newTab ? { target: '_blank' as const, rel: 'noopener noreferrer' } : {}
 
@@ -30,6 +32,25 @@ export function MainNav({
   const [openHref, setOpenHref] = useState<string | null>(null)
   const navRef = useRef<HTMLElement>(null)
   const baseId = useId()
+  // Closing on mouse-leave waits a moment, so moving the pointer from "Places ▾" down to the
+  // submenu (even a little diagonally) never closes it on the way.
+  const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const cancelClose = () => {
+    if (closeTimer.current) clearTimeout(closeTimer.current)
+    closeTimer.current = null
+  }
+  const openNow = (href: string) => {
+    cancelClose()
+    setOpenHref(href)
+  }
+  const closeSoon = (href: string) => {
+    cancelClose()
+    closeTimer.current = setTimeout(
+      () => setOpenHref((h) => (h === href ? null : h)),
+      HOVER_CLOSE_DELAY_MS,
+    )
+  }
+  useEffect(() => cancelClose, [])
 
   // Close when the page changes.
   const [lastPath, setLastPath] = useState(pathname)
@@ -85,8 +106,8 @@ export function MainNav({
             <li
               key={item.href}
               className="group relative flex items-center"
-              onMouseEnter={() => setOpenHref(item.href)}
-              onMouseLeave={() => setOpenHref((h) => (h === item.href ? null : h))}
+              onMouseEnter={() => openNow(item.href)}
+              onMouseLeave={() => closeSoon(item.href)}
               // Close when keyboard focus moves out of this item and its submenu.
               onBlur={(e) => {
                 if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
@@ -107,7 +128,10 @@ export function MainNav({
                 aria-expanded={open}
                 aria-controls={menuId}
                 aria-label={submenuLabel.replace('{item}', item.label)}
-                onClick={() => setOpenHref(open ? null : item.href)}
+                onClick={() => {
+                  cancelClose()
+                  setOpenHref(open ? null : item.href)
+                }}
                 className={`-ml-1 rounded p-1 ${active ? 'text-primary' : 'text-ink hover:text-primary'}`}
               >
                 <svg
@@ -119,32 +143,35 @@ export function MainNav({
                   <path d="M5.3 7.3a1 1 0 0 1 1.4 0L10 10.6l3.3-3.3a1 1 0 1 1 1.4 1.4l-4 4a1 1 0 0 1-1.4 0l-4-4a1 1 0 0 1 0-1.4z" />
                 </svg>
               </button>
-              <ul
-                id={menuId}
-                hidden={!open}
-                onFocus={() => setOpenHref(item.href)}
-                className="absolute top-full left-0 z-40 mt-1 min-w-56 rounded-xl border border-border bg-surface p-2 shadow-lg"
-              >
-                {item.children.map((child) => {
-                  const childActive = isActive(child.href, pathname, homeHref)
-                  return (
-                    <li key={child.href}>
-                      <Link
-                        href={child.href}
-                        {...newTabProps(child)}
-                        aria-current={childActive ? 'page' : undefined}
-                        className={`block rounded-lg px-3 py-2 text-sm ${
-                          childActive
-                            ? 'bg-primary-soft font-semibold text-primary'
-                            : 'text-ink hover:bg-surface-muted hover:text-primary'
-                        }`}
-                      >
-                        {child.label}
-                      </Link>
-                    </li>
-                  )
-                })}
-              </ul>
+              {/* pt-2 (not a margin) keeps the space between the button and the submenu inside this
+                  item, so the pointer never "leaves" while moving down to it. */}
+              <div hidden={!open} className="absolute top-full left-0 z-40 pt-2">
+                <ul
+                  id={menuId}
+                  onFocus={() => openNow(item.href)}
+                  className="min-w-56 rounded-xl border border-border bg-surface p-2 shadow-lg"
+                >
+                  {item.children.map((child) => {
+                    const childActive = isActive(child.href, pathname, homeHref)
+                    return (
+                      <li key={child.href}>
+                        <Link
+                          href={child.href}
+                          {...newTabProps(child)}
+                          aria-current={childActive ? 'page' : undefined}
+                          className={`block rounded-lg px-3 py-2 text-sm ${
+                            childActive
+                              ? 'bg-primary-soft font-semibold text-primary'
+                              : 'text-ink hover:bg-surface-muted hover:text-primary'
+                          }`}
+                        >
+                          {child.label}
+                        </Link>
+                      </li>
+                    )
+                  })}
+                </ul>
+              </div>
             </li>
           )
         })}

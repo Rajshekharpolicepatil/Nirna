@@ -17,6 +17,7 @@ export function portalLabels(b: NewsPortalBlock) {
       government: b.governmentLabel ?? '',
       culture: b.cultureLabel ?? '',
       sports: b.sportsLabel ?? '',
+      achievement: b.achievementLabel ?? '',
       other: b.otherLabel ?? '',
     } as Record<string, string>,
   }

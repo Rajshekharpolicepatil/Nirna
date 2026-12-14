@@ -1,4 +1,5 @@
 import { AboutBlock } from './About/config'
+import { AchieversListBlock } from './AchieversList/config'
 import { CategoryCardsBlock } from './CategoryCards/config'
 import { CategoryIntroBlock } from './CategoryIntro/config'
 import { CategoryMapBlock } from './CategoryMap/config'
@@ -20,6 +21,7 @@ import { RichContentBlock } from './RichContent/config'
 import { UpcomingEventsBlock } from './UpcomingEvents/config'
 import { VillageIntroBlock } from './VillageIntro/config'
 import { VillageMapBlock } from './VillageMap/config'
+import { VillagePrideBlock } from './VillagePride/config'
 import { VillageStatsBlock } from './VillageStats/config'
 
 /** Every block available in a Page's layout, in the order shown in the block picker. */
@@ -31,6 +33,7 @@ export const pageBlocks = [
   MapPreviewBlock,
   EducationHealthBlock,
   LatestNewsBlock,
+  VillagePrideBlock,
   DevelopmentPreviewBlock,
   ResidentServicesBlock,
   // Inner pages
@@ -49,5 +52,6 @@ export const pageBlocks = [
   SuggestBoxBlock,
   // News section
   NewsPortalBlock,
+  AchieversListBlock,
   UpcomingEventsBlock,
 ]

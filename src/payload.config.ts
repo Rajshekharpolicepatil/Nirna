@@ -144,7 +144,7 @@ export default buildConfig({
         },
         {
           slug: 'news-overview',
-          label: 'News overview (Super Admin)',
+          label: 'Village Updates overview (Super Admin)',
           Component: '/components/admin/widgets/NewsWidget#NewsWidget',
           minWidth: 'medium',
         },

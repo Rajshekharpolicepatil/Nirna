@@ -46,6 +46,7 @@ describe('Seeded homepage', () => {
       'educationHealth',
       'latestNews',
       'developmentPreview',
+      'villagePride',
     ])
   })
 

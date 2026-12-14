@@ -105,7 +105,7 @@ test.describe('News and reporters in Payload’s admin (Super Admin)', () => {
   test('dashboard: Payload widgets whose cards open the filtered lists', async ({ page }) => {
     await signIn(page, admin)
     await expect(page.getByRole('heading', { name: 'Accounts', exact: true })).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'News overview', exact: true })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Village Updates overview', exact: true })).toBeVisible()
     await expect(page.locator('.card', { hasText: /· News Reporters$/ }).locator('a.card__click')).toHaveAttribute(
       'href',
       /\/admin\/collections\/users\?.*role.*=reporter/,
@@ -138,21 +138,23 @@ test.describe('News and reporters in Payload’s admin (Super Admin)', () => {
   test('Delete → Payload’s Trash → Restore (as unpublished) → Delete permanently', async ({ page }) => {
     await signIn(page, admin)
     await page.goto(`${base}/admin/collections/news?locale=en&search=${encodeURIComponent(`Admin draft ${run}`)}`)
-    await onSelected(page, `Admin draft ${run}`, 'Delete', /move 1 News article to the trash/)
+    await onSelected(page, `Admin draft ${run}`, 'Delete', /move 1 Village update to the trash/)
     await expect.poll(async () => (await statusOf(draft))?.status).toBe('deleted')
 
     await page.goto(`${base}/admin/collections/news/trash?locale=en&search=${encodeURIComponent(`Admin draft ${run}`)}`)
-    await onSelected(page, `Admin draft ${run}`, 'Restore', /restore 1 News article/)
+    await onSelected(page, `Admin draft ${run}`, 'Restore', /restore 1 Village update/)
     await expect.poll(async () => (await statusOf(draft))?.status).toBe('unpublished')
 
     // Trash it again, then remove it for good from the Trash.
     await payload.update({ collection: 'news', id: draft, data: { deletedAt: new Date().toISOString() } })
     await page.goto(`${base}/admin/collections/news/trash?locale=en&search=${encodeURIComponent(`Admin draft ${run}`)}`)
-    await onSelected(page, `Admin draft ${run}`, 'Delete', /permanently delete 1 News article/)
+    await onSelected(page, `Admin draft ${run}`, 'Delete', /permanently delete 1 Village update/)
     await expect.poll(async () => statusOf(draft)).toBeUndefined()
   })
 
-  test('"Sync now" above the News Sources and Sync History lists', async ({ page }) => {
+  // December 2026: outside news is switched off and the News Sources / Sync History screens are
+  // hidden (Village Updates). Kept for when NEWS_SYNC_ENABLED is turned back on with the screens.
+  test.skip('"Sync now" above the News Sources and Sync History lists', async ({ page }) => {
     await signIn(page, admin)
     await page.goto(`${base}/admin/collections/news-sources?search=${run}`)
     await expect(rowOf(page, `Test feed ${run}`)).toBeVisible()

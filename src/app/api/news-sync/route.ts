@@ -20,7 +20,10 @@ const sameSecret = (given: string, expected: string) => {
 
 /**
  * The daily 6:00 AM run (Vercel Schedules → this path, see vercel.json): the account check
- * (expired staff, expiry reminders) and then news collection.
+ * (expired staff, expiry reminders), complaint checks, retention and — only when
+ * NEWS_SYNC_ENABLED=true — news collection. Since December 2026 the site shows Village Updates
+ * written in the village, so the outside news fetch is off by default (its code and settings are
+ * kept, and can be switched back on with that variable).
  * Only callers with `Authorization: Bearer <CRON_SECRET>` are accepted; without CRON_SECRET
  * configured the endpoint refuses everything. Nothing secret is returned.
  */
@@ -47,6 +50,9 @@ export async function GET(request: Request) {
     payload.logger.error({ err }, 'Daily retention check failed')
     return null
   })
+  if (process.env.NEWS_SYNC_ENABLED !== 'true') {
+    return Response.json({ accounts, complaints, retention, news: { status: 'off' } })
+  }
   const result = await syncAllSources(payload, {
     trigger: 'schedule',
     executionId: request.headers.get('ce-id') ?? undefined,

@@ -11,26 +11,26 @@ export async function NewsWidget({ req }: WidgetServerProps) {
   const as = { overrideAccess: false, user } as const
   const byStatus = (status: string) =>
     payload.count({ collection: 'news', where: { status: { equals: status } }, ...as }).then((r) => r.totalDocs)
-  const [pending, published, drafts, unpublished, trashed] = await Promise.all([
+  const [pending, published, drafts, unpublished, trashed, archived] = await Promise.all([
     byStatus('pending-review'),
     byStatus('published'),
     byStatus('draft'),
     byStatus('unpublished'),
     payload.count({ collection: 'news', trash: true, where: { deletedAt: { exists: true } }, ...as }).then((r) => r.totalDocs),
+    byStatus('archived'),
   ])
   const status = (s: string) => listHref('news', [{ status: { equals: s } }])
   return (
     <StatCards
-      heading="News overview"
-      note="External items the automatic rules were unsure about wait in “Pending review”. Approve by setting Status to Published (one or many at once)."
+      heading="Village Updates overview"
+      note="Updates written by reporters and staff. Items sent for review wait in “Pending review”."
       stats={[
         { label: 'Pending review', count: pending, href: status('pending-review') },
         { label: 'Published', count: published, href: status('published') },
         { label: 'Drafts', count: drafts, href: status('draft') },
         { label: 'Unpublished', count: unpublished, href: status('unpublished') },
         { label: 'In the Trash', count: trashed, href: listHref('news', [], { trash: true }) },
-        { label: 'News sources & Sync now', href: listHref('news-sources') },
-        { label: 'Sync history', href: listHref('news-sync-logs') },
+        { label: 'Archived (old outside news)', count: archived, href: status('archived') },
       ]}
     />
   )

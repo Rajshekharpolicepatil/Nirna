@@ -143,10 +143,12 @@ describe('Reporter accounts', () => {
       const hidden = payload.collections[slug as 'pages'].config.admin.hidden
       return typeof hidden === 'function' ? hidden({ user: u as never }) : Boolean(hidden)
     }
-    for (const slug of ['pages', 'places', 'users', 'news-sources', 'news-sync-logs', 'audit-log', 'content-submissions']) {
+    for (const slug of ['pages', 'places', 'users', 'audit-log', 'content-submissions']) {
       expect(hiddenFor(slug, reporter), slug).toBe(true)
       expect(hiddenFor(slug, adminA), slug).toBe(false)
     }
+    // December 2026: outside news is switched off, so its screens are hidden for everyone.
+    for (const slug of ['news-sources', 'news-sync-logs']) expect(hiddenFor(slug, adminA), slug).toBe(true)
     for (const slug of ['news', 'media']) expect(hiddenFor(slug, reporter), slug).toBe(false)
   })
 })

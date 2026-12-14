@@ -114,7 +114,7 @@ test.describe('Reporter in Payload’s admin', () => {
     const askToDelete = async () => {
       await page.locator('.doc-controls__popup .popup-button').click()
       await page.locator('.popup-button-list__button', { hasText: /^Delete$/ }).click()
-      const dialog = page.locator('.confirmation-modal').filter({ hasText: /move the News article .+ to the trash/ })
+      const dialog = page.locator('.confirmation-modal').filter({ hasText: /move the Village update .+ to the trash/ })
       await expect(dialog).toBeVisible()
       return dialog
     }

@@ -23,6 +23,8 @@ import { newsDrafts } from '@/lib/content/newsDrafts'
 import { withContentWorkflow } from '@/lib/content/workflow'
 
 import {
+  achievementFields,
+  achievementLevels,
   articleLanguages,
   contentPermissions,
   newsCategories,
@@ -58,10 +60,11 @@ const fallbackSlug = () => {
  */
 export const News: CollectionConfig = withContentWorkflow({
   slug: 'news',
-  labels: { singular: 'News article', plural: 'News' },
+  // Shown as "Village Updates" since December 2026 (news written in the village).
+  labels: { singular: 'Village update', plural: 'Village Updates' },
   admin: {
     ...previewAdmin('news'),
-    group: 'News',
+    group: 'Village Updates',
     useAsTitle: 'title',
     defaultColumns: [
       'title',
@@ -277,6 +280,49 @@ export const News: CollectionConfig = withContentWorkflow({
               localized: true,
               maxLength: 400,
               admin: { description: 'Short description for cards and search results.' },
+            },
+            {
+              // December 2026: shown when the category is "Achievement"; lists the update on the
+              // "Our Achievers" page and the homepage "Village Pride" strip. The photo is the
+              // update's own image (Image tab).
+              name: 'achievement',
+              type: 'group',
+              label: 'Achievement details',
+              admin: {
+                condition: (data) => data?.category === 'achievement',
+                description: 'Who achieved what. The photo is taken from the Image tab.',
+              },
+              fields: [
+                {
+                  type: 'row',
+                  fields: [
+                    {
+                      name: 'achieverName',
+                      label: 'Name of the person or team',
+                      type: 'text',
+                      localized: true,
+                      maxLength: 120,
+                      admin: { width: '50%' },
+                    },
+                    {
+                      name: 'award',
+                      label: 'Award or achievement',
+                      type: 'text',
+                      localized: true,
+                      maxLength: 160,
+                      admin: { width: '50%', placeholder: 'e.g. SSLC 98% — district topper' },
+                    },
+                  ],
+                },
+                {
+                  type: 'row',
+                  fields: [
+                    { name: 'field', label: 'Field', type: 'select', options: [...achievementFields], enumName: 'enum_news_achievement_field', admin: { width: '34%' } },
+                    { name: 'level', label: 'Level', type: 'select', options: [...achievementLevels], enumName: 'enum_news_achievement_level', admin: { width: '33%' } },
+                    { name: 'year', label: 'Year', type: 'number', min: 1950, max: 2100, admin: { width: '33%' } },
+                  ],
+                },
+              ],
             },
             {
               name: 'content',

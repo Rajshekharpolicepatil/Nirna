@@ -56,6 +56,7 @@ export const PAGE_PATHS: Record<string, string> = {
   healthcare: '/healthcare',
   facilities: '/facilities',
   news: '/news',
+  achievers: '/achievers',
   development: '/development',
 }
 

@@ -1,5 +1,4 @@
 import type { CollectionConfig } from 'payload'
-import { hiddenUnlessSuperAdmin } from '@/access/roles'
 
 import { superAdminOnly } from '@/access'
 
@@ -12,7 +11,8 @@ export const NewsSyncLogs: CollectionConfig = {
   labels: { singular: 'Sync log', plural: 'Sync history' },
   admin: {
     group: 'News',
-    hidden: hiddenUnlessSuperAdmin,
+    // December 2026: outside news is no longer fetched (Village Updates instead). Kept, not shown.
+    hidden: true,
     useAsTitle: 'summary',
     components: {
       // Payload's slot above the list: "Sync now" (Super Admin).

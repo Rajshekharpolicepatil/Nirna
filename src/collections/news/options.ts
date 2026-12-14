@@ -11,7 +11,30 @@ export const newsCategories = [
   { label: 'Government Announcements', value: 'government' },
   { label: 'Culture and Festivals', value: 'culture' },
   { label: 'Sports', value: 'sports' },
+  // December 2026: a villager's award or achievement; also listed on "Our Achievers".
+  { label: 'Achievement', value: 'achievement' },
   { label: 'Other', value: 'other' },
+] as const
+
+/** Achievement details (category "Achievement"). Keep values stable: stored in the database. */
+export const achievementFields = [
+  { label: 'Education', value: 'education' },
+  { label: 'Sports', value: 'sports' },
+  { label: 'Agriculture', value: 'agriculture' },
+  { label: 'Arts and Culture', value: 'arts' },
+  { label: 'Government job', value: 'government-job' },
+  { label: 'Defence and Police', value: 'defence' },
+  { label: 'Social service', value: 'social-service' },
+  { label: 'Other', value: 'other' },
+] as const
+
+export const achievementLevels = [
+  { label: 'Village', value: 'village' },
+  { label: 'Taluk', value: 'taluk' },
+  { label: 'District', value: 'district' },
+  { label: 'State', value: 'state' },
+  { label: 'National', value: 'national' },
+  { label: 'International', value: 'international' },
 ] as const
 
 /** Ordered from most to least local; public routes /news/<value>. */
