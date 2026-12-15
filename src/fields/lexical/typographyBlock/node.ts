@@ -1,24 +1,38 @@
 import type {
-  DOMConversionMap,
   DOMExportOutput,
   EditorConfig,
   LexicalNode,
+  LexicalUpdateJSON,
   ParagraphNode,
   RangeSelection,
 } from '@payloadcms/richtext-lexical/lexical'
-
-import { TYPOGRAPHY_TOKENS } from '@/components/Typography/constants'
 import {
   $applyNodeReplacement,
   $createParagraphNode,
   ElementNode,
 } from '@payloadcms/richtext-lexical/lexical'
-import type { SerializedTypographyBlockNode, TypographyBlockVariant } from '../types'
 
+import {
+  isTypographyBlockVariant,
+  type SerializedTypographyBlockNode,
+  type TypographyBlockVariant,
+} from './types'
+
+/**
+ * Approximate look in the admin editor (the website's Tailwind classes aren't loaded there).
+ * Subheadings are larger and semibold, labels small, displays very large.
+ */
+const ADMIN_STYLE: Record<string, string> = {
+  s: 'font-size: 1.2em; font-weight: 600;',
+  l: 'font-size: 0.9em; font-weight: 500;',
+  d: 'font-size: 1.8em; font-weight: 600;',
+}
+
+/** A block of text in one of the design's type styles (subheading, label, display). */
 export class TypographyBlockNode extends ElementNode {
   __variant: TypographyBlockVariant
 
-  constructor(variant: TypographyBlockVariant, key?: string) {
+  constructor(variant: TypographyBlockVariant = 's1', key?: string) {
     super(key)
     this.__variant = variant
   }
@@ -35,29 +49,25 @@ export class TypographyBlockNode extends ElementNode {
     return this.getLatest().__variant
   }
 
-  setVariant(variant: TypographyBlockVariant): void {
+  setVariant(variant: TypographyBlockVariant): this {
     const writable = this.getWritable()
     writable.__variant = variant
+    return writable
   }
 
   createDOM(_config: EditorConfig): HTMLElement {
     const element = document.createElement('div')
     element.setAttribute('data-typography-variant', this.__variant)
-    element.className = TYPOGRAPHY_TOKENS[this.__variant].classes
+    element.setAttribute('style', ADMIN_STYLE[this.__variant[0]] ?? '')
     return element
   }
 
   updateDOM(prevNode: TypographyBlockNode, dom: HTMLElement): boolean {
     if (prevNode.__variant !== this.__variant) {
       dom.setAttribute('data-typography-variant', this.__variant)
-      dom.className = TYPOGRAPHY_TOKENS[this.__variant].classes
-      return true
+      dom.setAttribute('style', ADMIN_STYLE[this.__variant[0]] ?? '')
     }
     return false
-  }
-
-  static importDOM(): DOMConversionMap | null {
-    return null
   }
 
   exportDOM(): DOMExportOutput {
@@ -67,32 +77,38 @@ export class TypographyBlockNode extends ElementNode {
   }
 
   static importJSON(serializedNode: SerializedTypographyBlockNode): TypographyBlockNode {
-    return $createTypographyBlockNode(serializedNode.variant)
+    const variant = isTypographyBlockVariant(serializedNode.variant) ? serializedNode.variant : 's1'
+    // updateFromJSON keeps alignment, indent and direction (the reference dropped them).
+    return $createTypographyBlockNode(variant).updateFromJSON(serializedNode)
+  }
+
+  updateFromJSON(serializedNode: LexicalUpdateJSON<SerializedTypographyBlockNode>): this {
+    return super.updateFromJSON(serializedNode)
   }
 
   exportJSON(): SerializedTypographyBlockNode {
     return {
       ...super.exportJSON(),
       type: 'typographyBlock',
-      variant: this.__variant,
+      variant: this.getVariant(),
       version: 1,
     }
   }
 
+  /** Enter at the end of a subheading continues with a normal paragraph. */
   insertNewAfter(_selection?: RangeSelection, restoreSelection = true): ParagraphNode {
-    const newParagraph = $createParagraphNode()
-    const direction = this.getDirection()
-    newParagraph.setDirection(direction)
-    this.insertAfter(newParagraph, restoreSelection)
-    return newParagraph
+    const paragraph = $createParagraphNode()
+    paragraph.setDirection(this.getDirection())
+    this.insertAfter(paragraph, restoreSelection)
+    return paragraph
   }
 
+  /** Backspace at the start turns it back into a normal paragraph. */
   collapseAtStart(): boolean {
-    return false
-  }
-
-  isShadowRoot(): boolean {
-    return false
+    const paragraph = $createParagraphNode()
+    this.getChildren().forEach((child) => paragraph.append(child))
+    this.replace(paragraph)
+    return true
   }
 }
 

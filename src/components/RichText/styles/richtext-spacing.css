@@ -1,36 +1,75 @@
-/* Display/Heading → Paragraph */
-.payload-richtext [data-variant^='h'] + [data-variant='p1'],
-.payload-richtext [data-variant^='d'] + [data-variant='p1'] {
-  margin-top: 24px; /* Small & Medium */
+/*
+ * Space between blocks of rendered rich text (components/RichText). Typography elements carry
+ * `data-variant` (h1–h5, s1–s3, l1–l8, d1–d5, p1), lists / quotes / dividers are plain tags.
+ * Later rules win over the base rule because they are more specific.
+ */
+
+/* Base: any block after another */
+.payload-richtext > * + * {
+  margin-top: 12px;
+}
+
+/* Heading / display after anything: a clear break before a new section */
+.payload-richtext > * + [data-variant^='h'],
+.payload-richtext > * + [data-variant^='d'] {
+  margin-top: 32px;
 }
 @media (min-width: 1024px) {
-  .payload-richtext [data-variant^='h'] + [data-variant='p1'],
-  .payload-richtext [data-variant^='d'] + [data-variant='p1'] {
-    margin-top: 32px; /* Large & Extra Large */
+  .payload-richtext > * + [data-variant^='h'],
+  .payload-richtext > * + [data-variant^='d'] {
+    margin-top: 40px;
   }
 }
 
-/* Paragraph → Paragraph */
-.payload-richtext [data-variant='p1'] + [data-variant='p1'] {
-  margin-top: 12px; /* fixed, all breakpoints */
+/* Subheading after anything */
+.payload-richtext > * + [data-variant^='s'] {
+  margin-top: 24px;
 }
 
-/* Label → Label */
-.payload-richtext [data-variant^='l'] + [data-variant^='l'] {
-  margin-top: 12px; /* fixed, all breakpoints */
+/* Text right under a heading / display / subheading */
+.payload-richtext > [data-variant^='h'] + *,
+.payload-richtext > [data-variant^='d'] + * {
+  margin-top: 16px;
+}
+@media (min-width: 1024px) {
+  .payload-richtext > [data-variant^='h'] + *,
+  .payload-richtext > [data-variant^='d'] + * {
+    margin-top: 20px;
+  }
+}
+.payload-richtext > [data-variant^='s'] + * {
+  margin-top: 8px;
 }
 
-/* Label → Paragraph */
-.payload-richtext [data-variant^='l'] + [data-variant='p1'] {
-  margin-top: 8px; /* Small (mobile-first base) */
+/* Label → label, label → text */
+.payload-richtext > [data-variant^='l'] + [data-variant^='l'] {
+  margin-top: 12px;
+}
+.payload-richtext > [data-variant^='l'] + [data-variant='p1'] {
+  margin-top: 8px;
 }
 @media (min-width: 768px) {
-  .payload-richtext [data-variant^='l'] + [data-variant='p1'] {
-    margin-top: 12px; /* Medium */
+  .payload-richtext > [data-variant^='l'] + [data-variant='p1'] {
+    margin-top: 12px;
   }
 }
-@media (min-width: 1024px) {
-  .payload-richtext [data-variant^='l'] + [data-variant='p1'] {
-    margin-top: 16px; /* Large & Extra Large */
-  }
+
+/* Lists and quotes sit a little apart from paragraphs */
+.payload-richtext > * + :is(ul, ol, blockquote),
+.payload-richtext > :is(ul, ol, blockquote) + * {
+  margin-top: 16px;
+}
+
+/* Nested lists */
+.payload-richtext li > :is(ul, ol) {
+  margin-top: 4px;
+}
+
+/* Divider */
+.payload-richtext > hr,
+.payload-richtext > hr + * {
+  margin-top: 24px;
+}
+.payload-richtext > hr {
+  margin-bottom: 0;
 }

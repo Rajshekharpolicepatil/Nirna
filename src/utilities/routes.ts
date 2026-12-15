@@ -4,8 +4,8 @@ import type { Locale } from '@/i18n/config'
 
 /**
  * Collections an editor can link to (CMS `link` field and rich-text internal links). Each needs a
- * `slug` field and a public detail page. Keep the rich-text `LinkFeature` lists in
- * `fields/defaultLexical.ts` and `fields/enhancedLexical.ts` in step (they read this list).
+ * `slug` field and a public detail page.
+ * `fields/lexical/linkFeature.ts` reads this list.
  */
 export const LINKABLE_COLLECTIONS = [
   'pages',

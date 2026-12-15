@@ -54,7 +54,7 @@ import { limitBlobUploads } from './storage/blobUploadLimit'
 import { resolveDatabase } from './db/connection'
 import { guardedEmailAdapter, smtpSettings } from './email/adapter'
 import { generateDescription, generateImage, generateTitle, generateURL } from './seo/generate'
-import { defaultLexical } from './fields/defaultLexical'
+import { bodyEditor } from './fields/lexical/createEditor'
 import { Footer } from './globals/Footer'
 import { Header } from './globals/Header'
 import { AccountTexts, ResidentDashboardTexts } from './globals/AccountTexts'
@@ -270,7 +270,7 @@ export default buildConfig({
       }),
     ],
   },
-  editor: defaultLexical,
+  editor: bodyEditor,
   // Content localization (Kannada + English) — see requirements §7.
   // fallback: false so missing Kannada text is visible as missing, not silently replaced (§7.4).
   localization: {

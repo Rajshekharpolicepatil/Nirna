@@ -1,11 +1,10 @@
-import { getWeightByValue } from '@/fields/fontWeightFeature/weightMapping'
-import { SerializedTypographyBlockNode } from '@/fields/typographyBlockFeature/types'
-import { cn } from '@/utilities/ui'
 import type {
   DefaultNodeTypes,
   DefaultTypedEditorState,
   SerializedHeadingNode,
   SerializedLinkNode,
+  SerializedListItemNode,
+  SerializedListNode,
   SerializedParagraphNode,
   SerializedTextNode,
 } from '@payloadcms/richtext-lexical'
@@ -15,312 +14,223 @@ import {
   type JSXConvertersFunction,
 } from '@payloadcms/richtext-lexical/react'
 import Link from 'next/link'
-import { Typography } from '../Typography'
-import type { TypographyElement } from '../Typography/types'
-import { defaultColors } from './utils/colorMappings'
-import { parseInlineStyles } from './utils/parseInlineStyles'
-import { getTransformByClass } from './utils/textTransforms'
+import type { CSSProperties, ReactNode } from 'react'
+
+import { Typography } from '@/components/Typography'
+import type { HeadingVariant, TypographyElement } from '@/components/Typography/types'
+import { textColorClass } from '@/fields/lexical/colors'
+import {
+  isTypographyBlockVariant,
+  type SerializedTypographyBlockNode,
+} from '@/fields/lexical/typographyBlock/types'
 import type { Locale } from '@/i18n/config'
-import { categoryOf, docPath, isLinkableCollection } from '@/utilities/routes'
+import { cn } from '@/utilities/ui'
+
+import { legacyTextStyle } from './legacyStyle'
+import { resolveLink } from './links'
 
 type NodeTypes = DefaultNodeTypes | SerializedTypographyBlockNode
 
-/**
- * Detects Tailwind classes from inline CSS styles
- */
-function detectInlineStyles(inlineStyle: string): {
-  detectedColorClass: string | null
-  detectedWeightClass: string | null
-  detectedTransformClass: string | null
-  styleMap: Record<string, string>
-} {
-  const styleMap = parseInlineStyles(inlineStyle)
+/** Lexical's text format bits (`node.format` on text nodes). */
+export const TEXT_FORMAT = {
+  bold: 1,
+  italic: 1 << 1,
+  strikethrough: 1 << 2,
+  underline: 1 << 3,
+  code: 1 << 4,
+  subscript: 1 << 5,
+  superscript: 1 << 6,
+  highlight: 1 << 7,
+} as const
 
-  let detectedColorClass: string | null = null
-  let detectedWeightClass: string | null = null
-  let detectedTransformClass: string | null = null
-
-  // Color detection
-  if (styleMap.color) {
-    const hexColor = styleMap.color.toLowerCase()
-    const colorOption = defaultColors.find((c) => c.oklchValue.toLowerCase() === hexColor)
-
-    if (colorOption) {
-      detectedColorClass = colorOption.textClass
-    } else {
-      console.warn('[RichText] Unmapped text color:', styleMap.color)
-    }
-  }
-
-  // Font weight detection
-  if (styleMap['font-weight']) {
-    const cssWeight = styleMap['font-weight']
-    const weightOption = getWeightByValue(cssWeight)
-
-    if (weightOption) {
-      detectedWeightClass = weightOption.class
-    } else {
-      console.warn('[RichText] Unmapped font-weight:', cssWeight)
-    }
-  }
-
-  // Text transform detection
-  if (styleMap['text-transform']) {
-    const cssTransform = styleMap['text-transform']
-    const transformMap: Record<string, string> = {
-      uppercase: 'uppercase',
-      lowercase: 'lowercase',
-      capitalize: 'capitalize',
-      none: 'normal-case',
-    }
-
-    const tailwindTransform = transformMap[cssTransform]
-
-    if (!tailwindTransform) {
-      console.warn('[RichText] Unsupported text-transform:', cssTransform)
-    } else {
-      const transformOption = getTransformByClass(tailwindTransform)
-      if (transformOption) {
-        detectedTransformClass = transformOption.class
-      } else {
-        console.warn('[RichText] Unmapped transform class:', tailwindTransform)
-      }
-    }
-  }
-
-  return {
-    detectedColorClass,
-    detectedWeightClass,
-    detectedTransformClass,
-    styleMap,
-  }
+const ALIGN_CLASS: Record<string, string> = {
+  left: 'text-left',
+  center: 'text-center',
+  right: 'text-right',
+  justify: 'text-justify',
+  start: 'text-start',
+  end: 'text-end',
 }
 
-const internalDocToHref = ({
-  linkNode,
-  locale,
-}: {
-  linkNode: SerializedLinkNode
-  locale: Locale
-}): string => {
-  try {
-    const doc = linkNode.fields?.doc
-
-    if (!doc || typeof doc !== 'object') {
-      console.warn('[RichText] Missing or invalid doc field in link node', linkNode)
-      return '#'
-    }
-
-    const { value, relationTo } = doc
-
-    if (!value || typeof value !== 'object') {
-      console.warn('[RichText] Invalid doc value in link node', doc)
-      return '#'
-    }
-
-    const { slug } = value as { slug?: string }
-
-    if (!slug || typeof slug !== 'string') {
-      console.warn('[RichText] Missing slug for internal link', value)
-      return '#'
-    }
-
-    if (isLinkableCollection(relationTo)) {
-      return docPath(relationTo, slug, locale, categoryOf(value))
-    }
-    console.warn('[RichText] Unsupported relationTo value:', relationTo)
-    return '#'
-  } catch (error) {
-    console.error('[RichText] Failed to generate internal link href', error, linkNode)
-    return '#'
-  }
+/** Alignment class and indent style of a block (paragraph, heading, list, subheading…). */
+export const blockLayout = (node: {
+  format?: unknown
+  indent?: unknown
+}): { className?: string; style?: CSSProperties } => {
+  const className = typeof node.format === 'string' ? ALIGN_CLASS[node.format] : undefined
+  const indent = typeof node.indent === 'number' && node.indent > 0 ? Math.min(node.indent, 10) : 0
+  // 40px a level, the same step the admin editor shows.
+  return { className, style: indent ? { paddingInlineStart: `${indent * 2.5}rem` } : undefined }
 }
 
-export const typographyBlockConverter: JSXConverter<SerializedTypographyBlockNode> = ({
-  node,
-  nodesToJSX,
-}) => {
+const textConverter: JSXConverter<SerializedTextNode> = ({ node }) => {
+  const format = typeof node.format === 'number' ? node.format : 0
+  let content: ReactNode = node.text
+  // Innermost first, so <strong><em>…</em></strong> nests the usual way.
+  if (format & TEXT_FORMAT.code) content = <code className="rounded bg-surface-muted px-1 font-mono text-[0.9em]">{content}</code>
+  if (format & TEXT_FORMAT.subscript) content = <sub>{content}</sub>
+  if (format & TEXT_FORMAT.superscript) content = <sup>{content}</sup>
+  if (format & TEXT_FORMAT.highlight) content = <mark className="bg-warning-bg text-inherit">{content}</mark>
+  if (format & TEXT_FORMAT.strikethrough) content = <s>{content}</s>
+  if (format & TEXT_FORMAT.underline) content = <u className="underline-offset-2">{content}</u>
+  if (format & TEXT_FORMAT.italic) content = <em>{content}</em>
+  if (format & TEXT_FORMAT.bold) content = <strong className="font-semibold">{content}</strong>
+
+  const state = (node as { $?: Record<string, unknown> }).$
+  const colorClass = textColorClass(state?.color)
+  // Old pickers saved CSS on the node; colour tokens win over it.
+  const style = legacyTextStyle(node.style)
+  if (colorClass && style) delete style.color
+  if (!colorClass && !style) return content
+  return (
+    <span className={colorClass} style={style}>
+      {content}
+    </span>
+  )
+}
+
+const paragraphConverter: JSXConverter<SerializedParagraphNode> = ({ node, nodesToJSX }) => {
+  const { className, style } = blockLayout(node)
   const children = nodesToJSX({ nodes: node.children })
   return (
-    <Typography variant={node.variant} data-typography-variant={node.variant}>
-      {children}
+    <Typography variant="p1" className={className} style={style}>
+      {children.length ? children : <br />}
     </Typography>
   )
 }
 
-export const headingConverter: JSXConverter<SerializedHeadingNode> = ({ node, nodesToJSX }) => {
-  const Tag = node.tag
-  const children = nodesToJSX({ nodes: node.children })
+const HEADING: Record<string, HeadingVariant> = { h1: 'h1', h2: 'h2', h3: 'h3', h4: 'h4', h5: 'h5', h6: 'h5' }
 
-  switch (Tag) {
-    case 'h1':
-      return <Typography variant="h1">{children}</Typography>
-    case 'h2':
-      return <Typography variant="h2">{children}</Typography>
-    case 'h3':
-      return <Typography variant="h3">{children}</Typography>
-    case 'h4':
-      return <Typography variant="h4">{children}</Typography>
-    case 'h5':
-      return <Typography variant="h5">{children}</Typography>
-    default:
-      return <Typography variant="h1">{children}</Typography>
-  }
+const headingConverter: JSXConverter<SerializedHeadingNode> = ({ node, nodesToJSX }) => {
+  const { className, style } = blockLayout(node)
+  return (
+    <Typography variant={HEADING[node.tag] ?? 'h2'} className={className} style={style}>
+      {nodesToJSX({ nodes: node.children })}
+    </Typography>
+  )
 }
 
-export const paragraphConverter: JSXConverter<SerializedParagraphNode> = ({ node, nodesToJSX }) => {
-  const children = nodesToJSX({ nodes: node.children })
-  return <Typography variant="p1">{children}</Typography>
-}
-
-/** Rich-text links; internal ones get the page's locale prefix. */
-export const createLinkConverter = (locale: Locale): JSXConverter<SerializedLinkNode> =>
-  function LinkConverter({ node, nodesToJSX }) {
-    const children = nodesToJSX({ nodes: node.children })
-    const linkNode = node as SerializedLinkNode
-
-    const href =
-      linkNode.fields.linkType === 'internal'
-        ? internalDocToHref({ linkNode, locale })
-        : linkNode.fields.url || '#'
-
+const typographyBlockConverter =
+  (displayAs?: TypographyElement): JSXConverter<SerializedTypographyBlockNode> =>
+  function TypographyBlockConverter({ node, nodesToJSX }) {
+    const variant = isTypographyBlockVariant(node.variant) ? node.variant : 's1'
+    const { className, style } = blockLayout(node)
     return (
-      <Link
-        href={href}
-        className="text-primary underline-offset-4 transition-colors hover:text-primary-hover hover:underline"
-        target={linkNode.fields.newTab ? '_blank' : undefined}
-        rel={linkNode.fields.newTab ? 'noopener noreferrer' : undefined}
+      <Typography
+        variant={variant}
+        as={displayAs && variant.startsWith('d') ? displayAs : undefined}
+        className={className}
+        style={style}
       >
+        {nodesToJSX({ nodes: node.children })}
+      </Typography>
+    )
+  }
+
+const listConverter: JSXConverter<SerializedListNode> = ({ node, nodesToJSX }) => {
+  const { className, style } = blockLayout(node)
+  const numbered = node.listType === 'number'
+  const Tag = numbered ? 'ol' : 'ul'
+  return (
+    <Tag
+      start={numbered && node.start > 1 ? node.start : undefined}
+      className={cn(
+        'pl-5 marker:text-primary',
+        numbered ? 'list-decimal' : node.listType === 'check' ? 'list-none' : 'list-disc',
+        className,
+      )}
+      style={style}
+    >
+      {nodesToJSX({ nodes: node.children })}
+    </Tag>
+  )
+}
+
+/** A list item: no <p> inside, so nested lists stay valid HTML (<ul> inside <li>). */
+const listItemConverter: JSXConverter<SerializedListItemNode> = ({ node, nodesToJSX, parent }) => {
+  const nested = node.children.some((child) => child.type === 'list')
+  const checklist = (parent as { listType?: string } | undefined)?.listType === 'check'
+  const children = nodesToJSX({ nodes: node.children })
+  return (
+    // `value`: Lexical's own number, so an item that only holds a nested list doesn't take a number.
+    <li
+      className={cn('mt-1 font-body text-p1', nested && 'list-none')}
+      value={!checklist && typeof node.value === 'number' ? node.value : undefined}
+    >
+      {/* Checklists aren't offered in the editor; shown as plain ticks if one ever arrives. */}
+      {checklist && !nested && <span aria-hidden="true">{node.checked ? '☑ ' : '☐ '}</span>}
+      {children}
+    </li>
+  )
+}
+
+const LINK_CLASS = 'text-primary underline underline-offset-4 transition-colors hover:text-primary-hover'
+
+const createLinkConverter =
+  (locale: Locale): JSXConverter<SerializedLinkNode> =>
+  function LinkConverter({ node, nodesToJSX }) {
+    const { href, internal, newTab } = resolveLink(node, locale)
+    const children = nodesToJSX({ nodes: node.children })
+    const tabProps = newTab ? { target: '_blank', rel: 'noopener noreferrer' } : {}
+    return internal ? (
+      <Link href={href} className={LINK_CLASS} {...tabProps}>
         {children}
       </Link>
+    ) : (
+      <a href={href} className={LINK_CLASS} {...tabProps}>
+        {children}
+      </a>
     )
   }
 
 const createConverters =
-  (locale: Locale): JSXConvertersFunction<NodeTypes> =>
+  (locale: Locale, displayAs?: TypographyElement): JSXConvertersFunction<NodeTypes> =>
   ({ defaultConverters }) => ({
     ...defaultConverters,
-    heading: headingConverter,
+    text: textConverter,
     paragraph: paragraphConverter,
-    typographyBlock: typographyBlockConverter,
-    list: ({ node, nodesToJSX }) => {
-      const children = nodesToJSX({ nodes: node.children })
-      const { listType } = node
-
-      switch (listType) {
-        case 'bullet':
-          return <ul className="mt-0.5 list-disc pl-4 marker:text-primary">{children}</ul>
-        case 'number':
-          return <ol className="mt-0.5 list-decimal pl-4 marker:text-primary">{children}</ol>
-        default:
-          return <ul className="mt-0.5 list-disc pl-4">{children}</ul>
-      }
-    },
-    listitem: ({ node, nodesToJSX }) => {
-      const children = nodesToJSX({ nodes: node.children })
+    heading: headingConverter,
+    typographyBlock: typographyBlockConverter(displayAs),
+    list: listConverter,
+    listitem: listItemConverter,
+    link: createLinkConverter(locale),
+    quote: ({ node, nodesToJSX }) => {
+      const { className, style } = blockLayout(node)
       return (
-        <li className="pb-1">
-          <Typography variant="p1">{children}</Typography>
-        </li>
+        <blockquote
+          className={cn('border-l-4 border-primary/40 pl-4 font-body text-p1 italic text-ink-muted', className)}
+          style={style}
+        >
+          {nodesToJSX({ nodes: node.children })}
+        </blockquote>
       )
     },
-    link: createLinkConverter(locale),
-    text: ({ node }) => {
-      const textNode = node as SerializedTextNode & {
-        __textColorClass?: string
-        __fontWeightClass?: string
-        __textTransformClass?: string
-      }
-
-      const { text, format } = textNode
-      const { __textColorClass, __fontWeightClass, __textTransformClass } = textNode
-
-      let content: React.ReactNode = text
-
-      if (format & (1 << 0)) {
-        content = <strong>{content}</strong>
-      }
-
-      // Italic format (bit 1)
-      if (format & (1 << 1)) {
-        content = <em>{content}</em>
-      }
-
-      if (__fontWeightClass || __textColorClass || __textTransformClass) {
-        return (
-          <span className={cn(__fontWeightClass, __textColorClass, __textTransformClass)}>
-            {content}
-          </span>
-        )
-      }
-
-      if (textNode.style) {
-        const { detectedColorClass, detectedWeightClass, detectedTransformClass, styleMap } =
-          detectInlineStyles(textNode.style)
-
-        if (detectedColorClass || detectedWeightClass || detectedTransformClass) {
-          return (
-            <span className={cn(detectedWeightClass, detectedColorClass, detectedTransformClass)}>
-              {content}
-            </span>
-          )
-        }
-
-        const inlineStyleObj: React.CSSProperties = {}
-        if (styleMap.color) inlineStyleObj.color = styleMap.color
-        if (styleMap['font-weight']) inlineStyleObj.fontWeight = styleMap['font-weight']
-        if (styleMap['text-transform']) {
-          inlineStyleObj.textTransform = styleMap[
-            'text-transform'
-          ] as React.CSSProperties['textTransform']
-        }
-
-        if (Object.keys(inlineStyleObj).length > 0) {
-          return <span style={inlineStyleObj}>{content}</span>
-        }
-      }
-
-      return <>{content}</>
-    },
+    horizontalrule: () => <hr className="border-border" />,
   })
 
-/** Same converters, but display styles (d1–d5) render as `as` instead of their default h1. */
-const withDisplayAs =
-  (as: TypographyElement, locale: Locale): JSXConvertersFunction<NodeTypes> =>
-  (args) => ({
-    ...createConverters(locale)(args),
-    typographyBlock: ({ node, nodesToJSX }) => (
-      <Typography
-        variant={node.variant}
-        as={node.variant.startsWith('d') ? as : undefined}
-        data-typography-variant={node.variant}
-      >
-        {nodesToJSX({ nodes: node.children })}
-      </Typography>
-    ),
-  })
+/** Any saved rich-text value (generated types differ per field). */
+type RichTextData = DefaultTypedEditorState | { root: unknown }
 
 type Props = {
-  data: DefaultTypedEditorState
+  data: RichTextData
   /** Language of the page: internal links get this prefix (`/kn/…`, `/en/…`). */
   locale: Locale
   /** Wraps the text in Tailwind's `container` (centred, max width per breakpoint). */
   enableGutter?: boolean
-  /**
-   * Adds `prose` classes. Off by default: Typography already styles every node, and the
-   * `@tailwindcss/typography` plugin is only needed if you turn this on.
-   */
+  /** Adds `prose` classes (needs @tailwindcss/typography). Off by default: Typography styles every node. */
   enableProse?: boolean
   /** Tag for display-style text. It defaults to h1, so set it on any heading that isn't the page title. */
   displayAs?: TypographyElement
 } & React.HTMLAttributes<HTMLDivElement>
 
+/** Renders saved rich text on the website (server component: the renderer stays out of the browser bundle). */
 export function RichText(props: Props) {
-  const { className, enableProse = false, enableGutter = true, displayAs, locale, ...rest } = props
+  const { className, enableProse = false, enableGutter = true, displayAs, locale, data, ...rest } = props
 
   return (
     <ConvertRichText
-      converters={displayAs ? withDisplayAs(displayAs, locale) : createConverters(locale)}
+      data={data as DefaultTypedEditorState}
+      converters={createConverters(locale, displayAs)}
       className={cn(
         'payload-richtext',
         {
