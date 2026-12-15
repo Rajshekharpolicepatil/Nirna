@@ -7,7 +7,7 @@ import { auditMediaChange, auditMediaDelete } from '@/hooks/auditTrail'
 import { revalidateHooks } from '@/hooks/revalidateSite'
 
 /** Reporters, and staff who may create or edit content in some module. */
-const mayUpload = (user: unknown) => isReporter(user as never) || staffCanUpload(user)
+export const mayUpload = (user: unknown) => isReporter(user as never) || staffCanUpload(user)
 
 /** Super Admin: all files. Reporters and staff: only files they uploaded themselves. */
 const superAdminOrOwnUpload: Access = ({ req }) => {
@@ -27,6 +27,8 @@ export const Media: CollectionConfig = {
     hidden: ({ user }) => !(isSuperAdmin(user) || mayUpload(user)),
     defaultColumns: ['filename', 'alt', 'isGenuineNirnaPhoto', 'updatedAt'],
   },
+  // Payload's built-in Folders: a "Folders" view in the Media library (folder access: payload.config.ts).
+  folders: true,
   hooks: {
     afterChange: [...revalidateHooks.afterChange, auditMediaChange],
     afterDelete: [...revalidateHooks.afterDelete, auditMediaDelete],

@@ -34,7 +34,7 @@ import { Departments } from './collections/Departments'
 import { Events } from './collections/Events'
 import { Facilities } from './collections/Facilities'
 import { MapLocations } from './collections/MapLocations'
-import { Media } from './collections/Media'
+import { Media, mayUpload } from './collections/Media'
 import { News } from './collections/News'
 import { Notifications } from './collections/Notifications'
 import { Pages } from './collections/Pages'
@@ -249,6 +249,27 @@ export default buildConfig({
         : options.filter((o) => (typeof o === 'string' ? o : o.value) === 'onlyMe'),
   },
   globals: [SiteSettings, Header, Footer, VillageProfile, AccountTexts, ResidentDashboardTexts, ResidentServicesTexts, ResidentServicesNotices, ResidentComplaintsTexts, ResidentHistoryTexts, DevelopmentTexts, MeetingTexts, AnnouncementTexts, DashboardTexts],
+  /**
+   * Payload's built-in Folders, used by the Media library. Payload's default lets any signed-in
+   * account manage folders (residents included), so access is narrowed: people who may upload see
+   * the folders and file photos into them; only the Super Admin creates, renames or deletes folders.
+   */
+  folders: {
+    collectionOverrides: [
+      ({ collection }) => ({
+        ...collection,
+        labels: { singular: 'Folder', plural: 'Folders' },
+        access: {
+          ...collection.access,
+          read: ({ req }) => isSuperAdmin(req.user) || mayUpload(req.user),
+          readVersions: ({ req }) => isSuperAdmin(req.user),
+          create: ({ req }) => isSuperAdmin(req.user),
+          update: ({ req }) => isSuperAdmin(req.user),
+          delete: ({ req }) => isSuperAdmin(req.user),
+        },
+      }),
+    ],
+  },
   editor: defaultLexical,
   // Content localization (Kannada + English) — see requirements §7.
   // fallback: false so missing Kannada text is visible as missing, not silently replaced (§7.4).

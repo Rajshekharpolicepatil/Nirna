@@ -19,6 +19,7 @@ import * as migration_20261211_104625_roles_places_jioaicloud_link from './20261
 import * as migration_20261211_131010_resident_jioaicloud_card from './20261211_131010_resident_jioaicloud_card';
 import * as migration_20261214_074423_village_updates_achievers from './20261214_074423_village_updates_achievers';
 import * as migration_20261215_030635_event_page from './20261215_030635_event_page';
+import * as migration_20261215_041721_media_folders from './20261215_041721_media_folders';
 
 export const migrations = [
   {
@@ -124,6 +125,11 @@ export const migrations = [
   {
     up: migration_20261215_030635_event_page.up,
     down: migration_20261215_030635_event_page.down,
-    name: '20261215_030635_event_page'
+    name: '20261215_030635_event_page',
+  },
+  {
+    up: migration_20261215_041721_media_folders.up,
+    down: migration_20261215_041721_media_folders.down,
+    name: '20261215_041721_media_folders'
   },
 ];
