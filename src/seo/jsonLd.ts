@@ -1,9 +1,9 @@
 import { localeTags, type Locale } from '@/i18n/config'
-import type { Facility, News, Place, SiteSetting, VillageProfile } from '@/payload-types'
+import type { Event, Facility, News, Place, SiteSetting, VillageProfile } from '@/payload-types'
 import { docPath } from '@/utilities/routes'
 import { absoluteUrl, getSiteUrl } from '@/utilities/siteUrl'
 
-import { clip, tidy } from './documents'
+import { clip, richTextToPlain, tidy } from './documents'
 import { shareImage } from './metadata'
 
 /**
@@ -190,5 +190,43 @@ export const placeLd = (
     ...(verified && phone && { telephone: phone }),
     ...(verified && email && { email }),
     ...(geo && { geo: { '@type': 'GeoCoordinates', latitude: doc.latitude, longitude: doc.longitude } }),
+  }
+}
+
+/**
+ * A village event (festival, camp, meeting). Location: the linked Place when there is one (its
+ * page describes it), else the location text, else the village itself.
+ */
+export const eventLd = (doc: Event, locale: Locale): JsonLdNode | null => {
+  if (!doc.slug || !doc.name || !doc.startDate) return null
+  const url = absoluteUrl(docPath('events', doc.slug, locale))
+  const place = doc.place && typeof doc.place === 'object' ? doc.place : undefined
+  const description = richTextToPlain(doc.description)
+  const images = photoUrls(doc.images)
+  const location: JsonLdNode =
+    place?.slug && place.name
+      ? {
+          '@type': 'Place',
+          name: tidy(place.name),
+          url: absoluteUrl(docPath('places', place.slug, locale, place.category)),
+          containedInPlace: { '@id': villageId() },
+        }
+      : doc.location
+        ? { '@type': 'Place', name: tidy(doc.location), containedInPlace: { '@id': villageId() } }
+        : { '@id': villageId() }
+  return {
+    '@type': 'Event',
+    '@id': `${url}#event`,
+    name: tidy(doc.name),
+    url,
+    inLanguage: localeTags[locale],
+    startDate: doc.startDate,
+    ...(doc.endDate && { endDate: doc.endDate }),
+    eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
+    eventStatus: 'https://schema.org/EventScheduled',
+    location,
+    ...(description && { description: clip(description, 300) }),
+    ...(images.length && { image: images }),
+    organizer: { '@id': organizationId() },
   }
 }

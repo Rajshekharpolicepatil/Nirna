@@ -21,14 +21,14 @@ import { absoluteUrl } from '@/utilities/siteUrl'
 export const dynamic = 'force-dynamic'
 
 /**
- * Collections (and categories) whose detail pages exist on the site. Add 'news', 'events' and
- * the other Places / Facilities sections here once their routes are built, or the sitemap would
- * list pages that 404.
+ * Collections (and categories) whose detail pages exist on the site. A collection added to
+ * LINKABLE_COLLECTIONS goes here only once its route is built, or the sitemap would list 404s.
  */
 const SITEMAP_COLLECTIONS: { collection: LinkableCollection; where?: Where }[] = [
   { collection: 'pages' },
   // NIRNA's own reporting only: imported news (other publishers' articles) is not indexed.
   { collection: 'news', where: { newsOrigin: { not_in: [...EXTERNAL_ORIGINS] } } },
+  { collection: 'events' },
   ...Object.values(SECTIONS).map((s) => ({
     collection: s.collection,
     where: { category: { in: [...s.categories] } } as Where,
@@ -51,7 +51,7 @@ type Entry = {
 const SELECT: Record<LinkableCollection, Record<string, true>> = {
   pages: { slug: true, updatedAt: true, seo: true, layout: true },
   news: { slug: true, updatedAt: true, seo: true, featuredImage: true },
-  events: { slug: true, updatedAt: true, seo: true },
+  events: { slug: true, updatedAt: true, seo: true, images: true },
   places: { slug: true, category: true, updatedAt: true, seo: true, images: true },
   facilities: { slug: true, category: true, updatedAt: true, seo: true, images: true },
 }
@@ -126,7 +126,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       const rows = docs as unknown as (Entry & { id: number })[]
       // Entries without a name/headline in a language are not shown there: leave those out.
       const named =
-        collection === 'places' || collection === 'facilities' || collection === 'news'
+        collection === 'places' || collection === 'facilities' || collection === 'news' || collection === 'events'
           ? await getNamedLocales(
               collection,
               rows.map((d) => d.id),

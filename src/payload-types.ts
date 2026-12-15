@@ -3483,6 +3483,17 @@ export interface UpcomingEventsBlock {
    * Shown while no events are planned.
    */
   emptyText?: string | null;
+  /**
+   * Words used on each event's own page.
+   */
+  detail?: {
+    whenLabel?: string | null;
+    whereLabel?: string | null;
+    placeLinkLabel?: string | null;
+    galleryHeading?: string | null;
+    endedNotice?: string | null;
+    backLabel?: string | null;
+  };
   id?: string | null;
   blockName?: string | null;
   blockType: 'upcomingEvents';
@@ -4781,6 +4792,16 @@ export interface UpcomingEventsBlockSelect<T extends boolean = true> {
   heading?: T;
   limit?: T;
   emptyText?: T;
+  detail?:
+    | T
+    | {
+        whenLabel?: T;
+        whereLabel?: T;
+        placeLinkLabel?: T;
+        galleryHeading?: T;
+        endedNotice?: T;
+        backLabel?: T;
+      };
   id?: T;
   blockName?: T;
 }

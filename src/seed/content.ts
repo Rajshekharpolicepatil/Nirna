@@ -9,6 +9,7 @@
  * owner confirmation (§23 item 5).
  */
 import type { Locale } from '../i18n/config'
+import { EVENT_PAGE_LABELS } from './updates/eventPage'
 
 export type L = Record<Locale, string>
 
@@ -1407,6 +1408,8 @@ export const newsPage = {
           en: 'Upcoming events will be listed here.',
         },
       },
+      // Typed so this page's blocks keep one shape (the News portal has its own groups).
+      groups: { detail: EVENT_PAGE_LABELS } as Record<string, Record<string, L>>,
     },
   ],
 }

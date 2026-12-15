@@ -107,7 +107,7 @@ export const getPlaces = cache(
 
 /** The other language's names, for the small second line on place cards. */
 export const getDocNames = cache(
-  async (collection: 'places' | 'facilities' | 'news', locale: Locale, ids: number[]) => {
+  async (collection: 'places' | 'facilities' | 'news' | 'events', locale: Locale, ids: number[]) => {
     if (!ids.length) return new Map<number, string>()
     const payload = await getPayloadClient()
     const common = {
@@ -133,7 +133,7 @@ export const getPlaceNames = (locale: Locale, ids: number[]) => getDocNames('pla
  * so sitemaps and language links must leave those addresses out).
  */
 export const getNamedLocales = async (
-  collection: 'places' | 'facilities' | 'news',
+  collection: 'places' | 'facilities' | 'news' | 'events',
   ids: number[],
 ): Promise<Map<number, Locale[]>> => {
   const result = new Map<number, Locale[]>(ids.map((id) => [id, []]))
@@ -213,6 +213,37 @@ export const getDocBySlug = cache(
     return result.docs[0] ?? null
   },
 )
+
+/** One event by its address (published only, or the latest draft in an editor's preview). */
+export const getEventBySlug = cache(async (slug: string, locale: Locale) => {
+  const result = await (
+    await getPayloadClient()
+  ).find({
+    collection: 'events',
+    where: { slug: { equals: slug } },
+    locale,
+    depth: 1,
+    limit: 1,
+    pagination: false,
+    ...(await previewableQuery()),
+  })
+  return result.docs[0] ?? null
+})
+
+/** Slugs of published events, for static generation. */
+export const getEventSlugs = cache(async () => {
+  const result = await (
+    await getPayloadClient()
+  ).find({
+    collection: 'events',
+    depth: 0,
+    limit: 500,
+    pagination: false,
+    select: { slug: true },
+    ...publicQuery,
+  })
+  return result.docs.map((doc) => doc.slug)
+})
 
 /** Slugs of published Places / Facilities in some categories, for static generation. */
 export const getSlugs = cache(async (collection: 'places' | 'facilities', categories: string[]) => {
