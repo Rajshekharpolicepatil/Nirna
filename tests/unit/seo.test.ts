@@ -10,7 +10,7 @@ import { getSiteUrl } from '@/utilities/siteUrl'
 /** SEO: the admin's "Auto-generate" buttons, the website's fallbacks and structured data. */
 
 const site = getSiteUrl()
-const SITE_NAMES = { en: 'NIRNA Digital Village', kn: 'ನಿರ್ಣ ಡಿಜಿಟಲ್ ಗ್ರಾಮ' } as const
+const SITE_NAMES = { en: 'NIRNA Digital Village', kn: 'ನಿರ್ಣಾ ಡಿಜಿಟಲ್ ಗ್ರಾಮ' } as const
 
 /** A request whose Site Settings come back in the asked language (no database needed). */
 const req = {
@@ -67,7 +67,7 @@ describe('Auto-generate (Payload SEO plugin)', () => {
       'Hanuman Temple | NIRNA Digital Village',
     )
     expect(await generateTitle(ask('news', { title: 'ಗ್ರಾಮ ಸಭೆ' }, 'kn'))).toBe(
-      'ಗ್ರಾಮ ಸಭೆ | ನಿರ್ಣ ಡಿಜಿಟಲ್ ಗ್ರಾಮ',
+      'ಗ್ರಾಮ ಸಭೆ | ನಿರ್ಣಾ ಡಿಜಿಟಲ್ ಗ್ರಾಮ',
     )
     expect(await generateTitle(ask('pages', { slug: 'home', title: 'Home' }, 'en'))).toBe(
       'NIRNA Digital Village',

@@ -16,7 +16,7 @@ const made = { places: [] as number[], facilities: [] as number[] }
 const LONG = {
   temple: { en: `Sri Lakshmi Venkateshwara Swamy Devasthana Test ${run}`, kn: `ಶ್ರೀ ಲಕ್ಷ್ಮೀ ವೆಂಕಟೇಶ್ವರ ಸ್ವಾಮಿ ದೇವಸ್ಥಾನ ಪರೀಕ್ಷೆ ${run}` },
   masjid: { en: `Old Jamia Masjid of the Village Test ${run}`, kn: `ಗ್ರಾಮದ ಹಳೆಯ ಜಾಮಿಯಾ ಮಸೀದಿ ಪರೀಕ್ಷೆ ${run}` },
-  school: { en: `Government Higher Primary Girls School Nirna Test ${run}`, kn: `ಸರ್ಕಾರಿ ಹಿರಿಯ ಪ್ರಾಥಮಿಕ ಬಾಲಕಿಯರ ಶಾಲೆ ನಿರ್ಣ ಪರೀಕ್ಷೆ ${run}` },
+  school: { en: `Government Higher Primary Girls School Nirna Test ${run}`, kn: `ಸರ್ಕಾರಿ ಹಿರಿಯ ಪ್ರಾಥಮಿಕ ಬಾಲಕಿಯರ ಶಾಲೆ ನಿರ್ಣಾ ಪರೀಕ್ಷೆ ${run}` },
 }
 const PAGES = [
   '/en/places/temples',

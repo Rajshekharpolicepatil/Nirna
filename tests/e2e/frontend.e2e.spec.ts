@@ -34,7 +34,7 @@ test.describe('Homepage', () => {
     await expect(page).toHaveTitle(/NIRNA Digital Village/)
 
     const h1 = page.getByRole('heading', { level: 1 })
-    await expect(h1).toContainText('ನಮ್ಮ ನಿರ್ಣ ಗ್ರಾಮಕ್ಕೆ ಸ್ವಾಗತ')
+    await expect(h1).toContainText('ನಮ್ಮ ನಿರ್ಣಾ ಗ್ರಾಮಕ್ಕೆ ಸ್ವಾಗತ')
     await expect(h1).toContainText('Welcome to NIRNA')
 
     const headings = await page.getByRole('heading', { level: 2 }).allInnerTexts()
@@ -69,7 +69,7 @@ test.describe('Homepage', () => {
 
   test('Kannada homepage renders Kannada labels', async ({ page }) => {
     await page.goto('/kn')
-    await expect(page.getByRole('heading', { name: 'ನಿರ್ಣದ ಬಗ್ಗೆ' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'ನಿರ್ಣಾದ ಬಗ್ಗೆ' })).toBeVisible()
     await expect(page.getByRole('region', { name: 'ಗ್ರಾಮದ ಒಂದು ನೋಟ' })).toContainText(
       'ಒಟ್ಟು ಜನಸಂಖ್ಯೆ',
     )

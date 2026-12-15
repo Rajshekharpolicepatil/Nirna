@@ -140,7 +140,7 @@ describe('News: one collection, status-based visibility', () => {
   })
 
   it('gives a Kannada-only article an automatic address', async () => {
-    const kn = await makeNews({ title: `ನಿರ್ಣ ಸುದ್ದಿ ${run}` }, 'kn')
+    const kn = await makeNews({ title: `ನಿರ್ಣಾ ಸುದ್ದಿ ${run}` }, 'kn')
     expect(kn.slug).toMatch(/^news-\d{8}-[a-z0-9]{4}$/)
   })
 

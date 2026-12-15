@@ -24,7 +24,7 @@ test.describe('About page (CMS blocks)', () => {
 
   test('Kannada version uses Kannada content', async ({ page }) => {
     await page.goto('/kn/about')
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('ನಿರ್ಣವನ್ನು ಅನ್ವೇಷಿಸಿ')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('ನಿರ್ಣಾವನ್ನು ಅನ್ವೇಷಿಸಿ')
     await expect(page.getByRole('heading', { name: 'ಇತಿಹಾಸ ಮತ್ತು ಪರಂಪರೆ' })).toBeVisible()
   })
 })

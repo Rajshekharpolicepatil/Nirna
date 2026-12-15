@@ -4,9 +4,11 @@ import {
   BoldFeature,
   ItalicFeature,
   LinkFeature,
+  OrderedListFeature,
   ParagraphFeature,
   lexicalEditor,
   UnderlineFeature,
+  UnorderedListFeature,
   type LinkFields,
 } from '@payloadcms/richtext-lexical'
 
@@ -16,6 +18,10 @@ export const defaultLexical = lexicalEditor({
     UnderlineFeature(),
     BoldFeature(),
     ItalicFeature(),
+    // Bullet and numbered lists (e.g. day-by-day programmes). Content saved with lists must load
+    // in the admin; without these features the editor fails with Lexical error #17.
+    UnorderedListFeature(),
+    OrderedListFeature(),
     LinkFeature({
       enabledCollections: [...LINKABLE_COLLECTIONS],
       fields: ({ defaultFields }) => {

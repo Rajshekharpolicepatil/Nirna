@@ -47,7 +47,7 @@ export const PAGE_EDITS: PageEdit[] = [
     page: 'temples',
     block: 'pageHero',
     field: 'title',
-    texts: both('Temples of Nirna', 'Temples and Religious Places', 'ನಿರ್ಣದ ದೇವಾಲಯಗಳು', 'ದೇವಾಲಯಗಳು ಮತ್ತು ಧಾರ್ಮಿಕ ಸ್ಥಳಗಳು'),
+    texts: both('Temples of Nirna', 'Temples and Religious Places', 'ನಿರ್ಣಾದ ದೇವಾಲಯಗಳು', 'ದೇವಾಲಯಗಳು ಮತ್ತು ಧಾರ್ಮಿಕ ಸ್ಥಳಗಳು'),
   },
   {
     page: 'temples',
@@ -79,8 +79,8 @@ export const PAGE_EDITS: PageEdit[] = [
     texts: both(
       'Temples are at the heart of life in Nirna, bringing the community together for worship, festivals and celebrations.',
       'Temples, churches and masjids are at the heart of life in Nirna, bringing people together for worship, festivals and celebrations.',
-      'ದೇವಾಲಯಗಳು ನಿರ್ಣದ ಜೀವನದ ಕೇಂದ್ರವಾಗಿವೆ. ಪೂಜೆ, ಹಬ್ಬಗಳು ಮತ್ತು ಆಚರಣೆಗಳಿಗಾಗಿ ಅವು ಸಮುದಾಯವನ್ನು ಒಂದುಗೂಡಿಸುತ್ತವೆ.',
-      'ದೇವಾಲಯಗಳು, ಚರ್ಚ್‌ಗಳು ಮತ್ತು ಮಸೀದಿಗಳು ನಿರ್ಣದ ಜೀವನದ ಕೇಂದ್ರವಾಗಿವೆ. ಪೂಜೆ, ಹಬ್ಬಗಳು ಮತ್ತು ಆಚರಣೆಗಳಿಗಾಗಿ ಅವು ಜನರನ್ನು ಒಂದುಗೂಡಿಸುತ್ತವೆ.',
+      'ದೇವಾಲಯಗಳು ನಿರ್ಣಾದ ಜೀವನದ ಕೇಂದ್ರವಾಗಿವೆ. ಪೂಜೆ, ಹಬ್ಬಗಳು ಮತ್ತು ಆಚರಣೆಗಳಿಗಾಗಿ ಅವು ಸಮುದಾಯವನ್ನು ಒಂದುಗೂಡಿಸುತ್ತವೆ.',
+      'ದೇವಾಲಯಗಳು, ಚರ್ಚ್‌ಗಳು ಮತ್ತು ಮಸೀದಿಗಳು ನಿರ್ಣಾದ ಜೀವನದ ಕೇಂದ್ರವಾಗಿವೆ. ಪೂಜೆ, ಹಬ್ಬಗಳು ಮತ್ತು ಆಚರಣೆಗಳಿಗಾಗಿ ಅವು ಜನರನ್ನು ಒಂದುಗೂಡಿಸುತ್ತವೆ.',
     ),
   },
   { page: 'temples', block: 'placeDirectory', field: 'heading', texts: both('Explore Temples', 'Explore Religious Places', 'ದೇವಾಲಯಗಳನ್ನು ಅನ್ವೇಷಿಸಿ', 'ಧಾರ್ಮಿಕ ಸ್ಥಳಗಳನ್ನು ಅನ್ವೇಷಿಸಿ') },

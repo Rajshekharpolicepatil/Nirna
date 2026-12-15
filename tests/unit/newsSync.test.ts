@@ -33,7 +33,7 @@ describe('normalising', () => {
 
   it('compares headlines without punctuation or case, in any script', () => {
     expect(normalizeHeadline('Bidar: New Road Opened!')).toBe(normalizeHeadline('bidar   new road opened'))
-    expect(normalizeHeadline('ನಿರ್ಣ ಗ್ರಾಮ — ಸುದ್ದಿ')).toBe('ನಿರ್ಣ ಗ್ರಾಮ ಸುದ್ದಿ')
+    expect(normalizeHeadline('ನಿರ್ಣಾ ಗ್ರಾಮ — ಸುದ್ದಿ')).toBe('ನಿರ್ಣಾ ಗ್ರಾಮ ಸುದ್ದಿ')
   })
 
   it('fingerprints by canonical URL, else publisher + headline + day', () => {
@@ -50,7 +50,7 @@ describe('normalising', () => {
   })
 
   it('detects the language from the script of the headline', () => {
-    expect(detectLanguage('ನಿರ್ಣದಲ್ಲಿ ಸಭೆ', 'en')).toBe('kn')
+    expect(detectLanguage('ನಿರ್ಣಾದಲ್ಲಿ ಸಭೆ', 'en')).toBe('kn')
     expect(detectLanguage('प्रधानमंत्री ने कहा', 'en')).toBe('hi')
     expect(detectLanguage('Plain English', 'en')).toBe('en')
   })
@@ -161,9 +161,9 @@ describe('location rules', () => {
   it('Nirna only when Nirna is named; a Bidar mention never makes it a Nirna story', () => {
     expect(classifyLocation(article({ title: 'Health camp held in Nirna village' }))).toMatchObject({ location: 'nirna', confident: true })
     expect(classifyLocation(article({ title: 'Bidar district news', coverageHint: 'nirna' }))).toMatchObject({ location: 'bidar', confident: true })
-    expect(classifyLocation(article({ title: 'ನಿರ್ಣ ಗ್ರಾಮದಲ್ಲಿ ಸಭೆ' }))).toMatchObject({ location: 'nirna' })
-    expect(classifyLocation(article({ title: 'ನಿರ್ಣದಲ್ಲಿ ಆರೋಗ್ಯ ಶಿಬಿರ' }))).toMatchObject({ location: 'nirna' })
-    expect(classifyLocation(article({ title: 'ನಿರ್ಣವನ್ನು ತಲುಪಿದ ಬಸ್' }))).toMatchObject({ location: 'nirna' })
+    expect(classifyLocation(article({ title: 'ನಿರ್ಣಾ ಗ್ರಾಮದಲ್ಲಿ ಸಭೆ' }))).toMatchObject({ location: 'nirna' })
+    expect(classifyLocation(article({ title: 'ನಿರ್ಣಾದಲ್ಲಿ ಆರೋಗ್ಯ ಶಿಬಿರ' }))).toMatchObject({ location: 'nirna' })
+    expect(classifyLocation(article({ title: 'ನಿರ್ಣಾವನ್ನು ತಲುಪಿದ ಬಸ್' }))).toMatchObject({ location: 'nirna' })
   })
 
   it('the Kannada words for "decision" / "decisive" are not the village name', () => {

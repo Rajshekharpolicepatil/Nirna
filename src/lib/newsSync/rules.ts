@@ -13,9 +13,10 @@ export type Category =
 
 // Whole words, English and Kannada spellings. Order = most local first.
 const PLACE_PATTERNS: [Location, RegExp][] = [
-  // ನಿರ್ಣ plus case endings (ನಿರ್ಣದ, ನಿರ್ಣದಲ್ಲಿ, ನಿರ್ಣವನ್ನು…), but NOT the common words
-  // ನಿರ್ಣಯ ("decision") / ನಿರ್ಣಾಯಕ ("decisive") or a longer word that merely contains it.
-  ['nirna', /\bnirna\b|(?<![ಀ-೿])ನಿರ್ಣ(?![ಯಾ])/i],
+  // ನಿರ್ಣಾ (the village's spelling; older text may say ನಿರ್ಣ) plus case endings (ನಿರ್ಣಾದ,
+  // ನಿರ್ಣಾದಲ್ಲಿ, ನಿರ್ಣಾವನ್ನು…), but NOT the common words ನಿರ್ಣಯ ("decision") / ನಿರ್ಣಾಯಕ
+  // ("decisive") or a longer word that merely contains it.
+  ['nirna', /\bnirna\b|(?<![ಀ-೿])ನಿರ್ಣಾ?(?![ಯಾ])/i],
   ['bidar', /\bbidar\b|ಬೀದರ್|ಬೀದರ/i],
   [
     'karnataka',

@@ -44,11 +44,11 @@ const TEXT_EDITS: { page: string; block: string; field: string; from: L; to: L }
     field: 'subtitle',
     from: {
       en: 'The latest news from Nirna, Bidar district, Karnataka and India.',
-      kn: 'ನಿರ್ಣ, ಬೀದರ್ ಜಿಲ್ಲೆ, ಕರ್ನಾಟಕ ಮತ್ತು ಭಾರತದ ಇತ್ತೀಚಿನ ಸುದ್ದಿ.',
+      kn: 'ನಿರ್ಣಾ, ಬೀದರ್ ಜಿಲ್ಲೆ, ಕರ್ನಾಟಕ ಮತ್ತು ಭಾರತದ ಇತ್ತೀಚಿನ ಸುದ್ದಿ.',
     },
     to: {
       en: 'What is happening in Nirna: festivals, school results, health camps, works, notices and our achievers.',
-      kn: 'ನಿರ್ಣದಲ್ಲಿ ಏನು ನಡೆಯುತ್ತಿದೆ: ಹಬ್ಬಗಳು, ಶಾಲಾ ಫಲಿತಾಂಶಗಳು, ಆರೋಗ್ಯ ಶಿಬಿರಗಳು, ಕಾಮಗಾರಿಗಳು, ಸೂಚನೆಗಳು ಮತ್ತು ನಮ್ಮ ಸಾಧಕರು.',
+      kn: 'ನಿರ್ಣಾದಲ್ಲಿ ಏನು ನಡೆಯುತ್ತಿದೆ: ಹಬ್ಬಗಳು, ಶಾಲಾ ಫಲಿತಾಂಶಗಳು, ಆರೋಗ್ಯ ಶಿಬಿರಗಳು, ಕಾಮಗಾರಿಗಳು, ಸೂಚನೆಗಳು ಮತ್ತು ನಮ್ಮ ಸಾಧಕರು.',
     },
   },
   {
@@ -100,7 +100,7 @@ const PRIDE: L<Record<string, unknown>> = {
   },
   kn: {
     heading: 'ಗ್ರಾಮದ ಹೆಮ್ಮೆ',
-    subheading: 'ನಿರ್ಣದ ಜನರ ಪ್ರಶಸ್ತಿಗಳು ಮತ್ತು ಸಾಧನೆಗಳು',
+    subheading: 'ನಿರ್ಣಾದ ಜನರ ಪ್ರಶಸ್ತಿಗಳು ಮತ್ತು ಸಾಧನೆಗಳು',
     cta: { label: 'ಎಲ್ಲ ಸಾಧಕರು' },
   },
 }
@@ -119,7 +119,7 @@ const ACHIEVERS_PAGE = {
     kn: {
       title: 'ನಮ್ಮ ಸಾಧಕರು',
       subtitle:
-        'ಗ್ರಾಮಕ್ಕೆ ಹೆಮ್ಮೆ ತಂದ ನಿರ್ಣದ ಜನರು: ಪ್ರತಿಭಾವಂತ ವಿದ್ಯಾರ್ಥಿಗಳು, ಕ್ರೀಡಾಪಟುಗಳು, ರೈತರು, ಕಲಾವಿದರು, ಯೋಧರು ಮತ್ತು ಇನ್ನಷ್ಟು.',
+        'ಗ್ರಾಮಕ್ಕೆ ಹೆಮ್ಮೆ ತಂದ ನಿರ್ಣಾದ ಜನರು: ಪ್ರತಿಭಾವಂತ ವಿದ್ಯಾರ್ಥಿಗಳು, ಕ್ರೀಡಾಪಟುಗಳು, ರೈತರು, ಕಲಾವಿದರು, ಯೋಧರು ಮತ್ತು ಇನ್ನಷ್ಟು.',
       breadcrumbLabel: 'ನಮ್ಮ ಸಾಧಕರು',
       breadcrumbParent: { label: 'ಗ್ರಾಮದ ಸುದ್ದಿ' },
     },

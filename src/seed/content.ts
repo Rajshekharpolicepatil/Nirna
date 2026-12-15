@@ -16,7 +16,7 @@ export type L = Record<Locale, string>
 const customLink = (url: string, label: L) => ({ url, label })
 
 export const siteSettings = {
-  siteName: { kn: 'ನಿರ್ಣ ಡಿಜಿಟಲ್ ಗ್ರಾಮ', en: 'NIRNA Digital Village' },
+  siteName: { kn: 'ನಿರ್ಣಾ ಡಿಜಿಟಲ್ ಗ್ರಾಮ', en: 'NIRNA Digital Village' },
   siteDescription: {
     kn: 'ನಮ್ಮ ಗ್ರಾಮವನ್ನು ಅನ್ವೇಷಿಸಿ, ನಮ್ಮ ಪರಂಪರೆಯನ್ನು ತಿಳಿಯಿರಿ ಮತ್ತು ಬೆಳೆಯುತ್ತಿರುವ ನಮ್ಮ ಸಮುದಾಯದ ಭಾಗವಾಗಿರಿ.',
     en: 'Explore our village, discover our heritage, and be part of our growing community.',
@@ -67,18 +67,18 @@ export const footer = {
     },
   ],
   disclaimer: {
-    kn: 'ನಿರ್ಣ ಡಿಜಿಟಲ್ ಗ್ರಾಮವು ಸ್ವತಂತ್ರವಾಗಿ ನಡೆಸಲಾಗುವ ಗ್ರಾಮ ಮಾಹಿತಿ ವೇದಿಕೆಯಾಗಿದೆ. ಇದು ಅಧಿಕೃತ ಗ್ರಾಮ ಪಂಚಾಯಿತಿ ಅಥವಾ ಸರ್ಕಾರಿ ಜಾಲತಾಣವಲ್ಲ.',
+    kn: 'ನಿರ್ಣಾ ಡಿಜಿಟಲ್ ಗ್ರಾಮವು ಸ್ವತಂತ್ರವಾಗಿ ನಡೆಸಲಾಗುವ ಗ್ರಾಮ ಮಾಹಿತಿ ವೇದಿಕೆಯಾಗಿದೆ. ಇದು ಅಧಿಕೃತ ಗ್ರಾಮ ಪಂಚಾಯಿತಿ ಅಥವಾ ಸರ್ಕಾರಿ ಜಾಲತಾಣವಲ್ಲ.',
     en: 'NIRNA Digital Village is an independently operated village information platform. It is not an official Gram Panchayat or government website.',
   },
-  copyright: { kn: '© {year} ನಿರ್ಣ ಡಿಜಿಟಲ್ ಗ್ರಾಮ', en: '© {year} NIRNA Digital Village' },
+  copyright: { kn: '© {year} ನಿರ್ಣಾ ಡಿಜಿಟಲ್ ಗ್ರಾಮ', en: '© {year} NIRNA Digital Village' },
 }
 
 /** Owner-provided initial figures (requirements §1.2). */
 export const villageProfile = {
   localized: {
-    name: { kn: 'ನಿರ್ಣ', en: 'Nirna' },
+    name: { kn: 'ನಿರ್ಣಾ', en: 'Nirna' },
     shortDescription: {
-      kn: 'ನಿರ್ಣ ಕರ್ನಾಟಕದ ಬೀದರ್ ಜಿಲ್ಲೆಯ ಒಂದು ಗ್ರಾಮವಾಗಿದ್ದು, ಕೃಷಿ, ದೇವಾಲಯಗಳು ಮತ್ತು ಐತಿಹಾಸಿಕ ಪರಂಪರೆಗೆ ಹೆಸರುವಾಸಿಯಾಗಿದೆ.',
+      kn: 'ನಿರ್ಣಾ ಕರ್ನಾಟಕದ ಬೀದರ್ ಜಿಲ್ಲೆಯ ಒಂದು ಗ್ರಾಮವಾಗಿದ್ದು, ಕೃಷಿ, ದೇವಾಲಯಗಳು ಮತ್ತು ಐತಿಹಾಸಿಕ ಪರಂಪರೆಗೆ ಹೆಸರುವಾಸಿಯಾಗಿದೆ.',
       en: 'NIRNA is a village in Bidar district, Karnataka, known for its agriculture, temples and historical heritage.',
     },
     district: { kn: 'ಬೀದರ್ ಜಿಲ್ಲೆ', en: 'Bidar District' },
@@ -192,7 +192,7 @@ export const homePage = {
     {
       blockType: 'hero' as const,
       shared: {
-        kannadaHeadline: 'ನಮ್ಮ ನಿರ್ಣ ಗ್ರಾಮಕ್ಕೆ ಸ್ವಾಗತ',
+        kannadaHeadline: 'ನಮ್ಮ ನಿರ್ಣಾ ಗ್ರಾಮಕ್ಕೆ ಸ್ವಾಗತ',
         englishHeadline: 'Welcome to NIRNA',
       },
       localized: { subtitle: siteSettings.siteDescription },
@@ -211,14 +211,14 @@ export const homePage = {
     residentServicesBlock,
     {
       blockType: 'about' as const,
-      localized: { heading: { kn: 'ನಿರ್ಣದ ಬಗ್ಗೆ', en: 'About Nirna' } },
+      localized: { heading: { kn: 'ನಿರ್ಣಾದ ಬಗ್ಗೆ', en: 'About Nirna' } },
       cta: customLink('/about', { kn: 'ಇನ್ನಷ್ಟು ತಿಳಿಯಿರಿ', en: 'Learn More' }),
     },
     {
       blockType: 'explorePlaces' as const,
       shared: { populateBy: 'featured' as const, limit: 4, showOtherLanguageName: true },
       localized: {
-        heading: { kn: 'ನಿರ್ಣವನ್ನು ಅನ್ವೇಷಿಸಿ', en: 'Explore Nirna' },
+        heading: { kn: 'ನಿರ್ಣಾವನ್ನು ಅನ್ವೇಷಿಸಿ', en: 'Explore Nirna' },
         subheading: {
           kn: 'ನಮ್ಮ ದೇವಾಲಯಗಳು, ಪರಂಪರೆ ಮತ್ತು ಹೆಗ್ಗುರುತುಗಳನ್ನು ತಿಳಿಯಿರಿ',
           en: 'Discover our temples, heritage and landmarks',
@@ -403,7 +403,7 @@ export const aboutPage = {
       blockType: 'pageHero' as const,
       shared: { showBreadcrumb: true, accentLine: true },
       localized: {
-        title: { kn: 'ನಿರ್ಣವನ್ನು ಅನ್ವೇಷಿಸಿ', en: 'Discover Nirna' },
+        title: { kn: 'ನಿರ್ಣಾವನ್ನು ಅನ್ವೇಷಿಸಿ', en: 'Discover Nirna' },
         subtitle: {
           kn: 'ಪರಂಪರೆ, ಸಂಸ್ಕೃತಿ ಮತ್ತು ಬೆಳೆಯುತ್ತಿರುವ ಸಮುದಾಯದ ಗ್ರಾಮ',
           en: 'A village of heritage, culture and a growing community',
@@ -428,7 +428,7 @@ export const aboutPage = {
       localized: {
         heading: { kn: 'ಇತಿಹಾಸ ಮತ್ತು ಪರಂಪರೆ', en: 'History & Heritage' },
         text: {
-          kn: 'ನಿರ್ಣದಲ್ಲಿ ಬಸವೇಶ್ವರ, ಹನುಮಾನ್, ಭುವನೇಶ್ವರಿ ದೇವಿ ಮತ್ತು ಹೇಮರೆಡ್ಡಿ ಮಲ್ಲಮ್ಮ ದೇವಸ್ಥಾನಗಳು ಸೇರಿದಂತೆ ಹಲವು ದೇವಾಲಯಗಳಿವೆ.',
+          kn: 'ನಿರ್ಣಾದಲ್ಲಿ ಬಸವೇಶ್ವರ, ಹನುಮಾನ್, ಭುವನೇಶ್ವರಿ ದೇವಿ ಮತ್ತು ಹೇಮರೆಡ್ಡಿ ಮಲ್ಲಮ್ಮ ದೇವಸ್ಥಾನಗಳು ಸೇರಿದಂತೆ ಹಲವು ದೇವಾಲಯಗಳಿವೆ.',
           en: 'Nirna is home to several temples, including the Basaweshwara, Hanuman, Bhuvaneshwari Devi and Hemareddy Mallamma temples.',
         },
       },
@@ -440,7 +440,7 @@ export const aboutPage = {
       localized: {
         heading: { kn: 'ಸಂಸ್ಕೃತಿ ಮತ್ತು ಸಮುದಾಯ', en: 'Culture & Community' },
         text: {
-          kn: 'ನಿರ್ಣದ ಹಬ್ಬಗಳು, ಸಂಪ್ರದಾಯಗಳು ಮತ್ತು ಸಮುದಾಯ ಜೀವನವನ್ನು ಗ್ರಾಮಸ್ಥರ ಸಹಯೋಗದೊಂದಿಗೆ ಇಲ್ಲಿ ದಾಖಲಿಸಲಾಗುವುದು.',
+          kn: 'ನಿರ್ಣಾದ ಹಬ್ಬಗಳು, ಸಂಪ್ರದಾಯಗಳು ಮತ್ತು ಸಮುದಾಯ ಜೀವನವನ್ನು ಗ್ರಾಮಸ್ಥರ ಸಹಯೋಗದೊಂದಿಗೆ ಇಲ್ಲಿ ದಾಖಲಿಸಲಾಗುವುದು.',
           en: 'The festivals, traditions and community life of Nirna will be documented here together with residents.',
         },
       },
@@ -452,7 +452,7 @@ export const aboutPage = {
       localized: {
         heading: { kn: 'ಶಿಕ್ಷಣ ಮತ್ತು ಅಭಿವೃದ್ಧಿ', en: 'Education & Development' },
         text: {
-          kn: 'ನಿರ್ಣದಲ್ಲಿ ಸರ್ಕಾರಿ ಮತ್ತು ಖಾಸಗಿ ಶಾಲೆಗಳು, ಒಂದು ಕಾಲೇಜು, ಸರ್ಕಾರಿ ಆಸ್ಪತ್ರೆ ಮತ್ತು ಖಾಸಗಿ ಚಿಕಿತ್ಸಾಲಯಗಳಿವೆ. ಪರಿಶೀಲಿಸಿದ ಅಭಿವೃದ್ಧಿ ಯೋಜನೆಗಳನ್ನು ಅಭಿವೃದ್ಧಿ ಪುಟದಲ್ಲಿ ಪ್ರಕಟಿಸಲಾಗುವುದು.',
+          kn: 'ನಿರ್ಣಾದಲ್ಲಿ ಸರ್ಕಾರಿ ಮತ್ತು ಖಾಸಗಿ ಶಾಲೆಗಳು, ಒಂದು ಕಾಲೇಜು, ಸರ್ಕಾರಿ ಆಸ್ಪತ್ರೆ ಮತ್ತು ಖಾಸಗಿ ಚಿಕಿತ್ಸಾಲಯಗಳಿವೆ. ಪರಿಶೀಲಿಸಿದ ಅಭಿವೃದ್ಧಿ ಯೋಜನೆಗಳನ್ನು ಅಭಿವೃದ್ಧಿ ಪುಟದಲ್ಲಿ ಪ್ರಕಟಿಸಲಾಗುವುದು.',
           en: 'Nirna has government and private schools, a college, a government hospital and private clinics. Verified development projects will be published on the Development page.',
         },
       },
@@ -463,7 +463,7 @@ export const aboutPage = {
       localized: {
         heading: { kn: 'ನಮ್ಮ ಸ್ಥಳ', en: 'Our Location' },
         text: {
-          kn: 'ನಿರ್ಣ ಕರ್ನಾಟಕದ ಬೀದರ್ ಜಿಲ್ಲೆಯಲ್ಲಿದೆ.',
+          kn: 'ನಿರ್ಣಾ ಕರ್ನಾಟಕದ ಬೀದರ್ ಜಿಲ್ಲೆಯಲ್ಲಿದೆ.',
           en: 'Nirna is located in Bidar district, Karnataka.',
         },
       },
@@ -481,7 +481,7 @@ export const mapPage = {
       blockType: 'pageHero' as const,
       shared: { showBreadcrumb: true, accentLine: false },
       localized: {
-        title: { kn: 'ನಿರ್ಣ ಗ್ರಾಮ ನಕ್ಷೆ', en: 'Nirna Village Map' },
+        title: { kn: 'ನಿರ್ಣಾ ಗ್ರಾಮ ನಕ್ಷೆ', en: 'Nirna Village Map' },
         subtitle: {
           kn: 'ನಮ್ಮ ಗ್ರಾಮದ ದೇವಾಲಯಗಳು, ಶಾಲೆಗಳು, ಆರೋಗ್ಯ ಸೇವೆಗಳು ಮತ್ತು ಇನ್ನಷ್ಟನ್ನು ಅನ್ವೇಷಿಸಿ',
           en: 'Explore temples, schools, healthcare and more in our village',
@@ -512,7 +512,7 @@ export const mapPage = {
           en: 'Showing Bidar district until the village location is verified.',
         },
         viewDetailsLabel: { kn: 'ವಿವರಗಳನ್ನು ನೋಡಿ', en: 'View Details' },
-        villageTitle: { kn: 'ನಿರ್ಣ ಗ್ರಾಮ', en: 'Nirna Village' },
+        villageTitle: { kn: 'ನಿರ್ಣಾ ಗ್ರಾಮ', en: 'Nirna Village' },
         coordinatesPendingText: {
           kn: 'ಪರಿಶೀಲನೆಯ ನಂತರ ನಿರ್ದೇಶಾಂಕಗಳನ್ನು ತೋರಿಸಲಾಗುವುದು',
           en: 'Coordinates will be shown after verification',
@@ -521,7 +521,7 @@ export const mapPage = {
         longitudeLabel: { kn: 'ರೇಖಾಂಶ', en: 'Long' },
         exploreTitle: { kn: 'ನಮ್ಮ ಗ್ರಾಮವನ್ನು ಅನ್ವೇಷಿಸಿ', en: 'Explore Our Village' },
         exploreText: {
-          kn: 'ನಿರ್ಣವನ್ನು ವಿಶೇಷವಾಗಿಸುವ ಸ್ಥಳಗಳನ್ನು ತಿಳಿಯಿರಿ',
+          kn: 'ನಿರ್ಣಾವನ್ನು ವಿಶೇಷವಾಗಿಸುವ ಸ್ಥಳಗಳನ್ನು ತಿಳಿಯಿರಿ',
           en: 'Discover the places that make Nirna special',
         },
         fullMapLabel: { kn: 'ಪೂರ್ಣ ನಕ್ಷೆ ನೋಡಿ', en: 'View Full Map' },
@@ -582,7 +582,7 @@ const suggestFormLabels = {
   submitLabel: { kn: 'ಕಳುಹಿಸಿ', en: 'Send Suggestion' },
   sendingLabel: { kn: 'ಕಳುಹಿಸಲಾಗುತ್ತಿದೆ…', en: 'Sending…' },
   privacyNote: {
-    kn: 'ನಿಮ್ಮ ಸಲಹೆಯನ್ನು ನಿರ್ಣ ನಿರ್ವಾಹಕರು ಮಾತ್ರ ನೋಡುತ್ತಾರೆ. ನಿಮ್ಮ ಹೆಸರು ಮತ್ತು ಸಂಪರ್ಕ ವಿವರಗಳನ್ನು ಎಂದಿಗೂ ಪ್ರಕಟಿಸಲಾಗುವುದಿಲ್ಲ; ಅಗತ್ಯವಿದ್ದರೆ ಮಾಹಿತಿ ಪರಿಶೀಲನೆಗಾಗಿ ಮಾತ್ರ ಬಳಸಲಾಗುತ್ತದೆ.',
+    kn: 'ನಿಮ್ಮ ಸಲಹೆಯನ್ನು ನಿರ್ಣಾ ನಿರ್ವಾಹಕರು ಮಾತ್ರ ನೋಡುತ್ತಾರೆ. ನಿಮ್ಮ ಹೆಸರು ಮತ್ತು ಸಂಪರ್ಕ ವಿವರಗಳನ್ನು ಎಂದಿಗೂ ಪ್ರಕಟಿಸಲಾಗುವುದಿಲ್ಲ; ಅಗತ್ಯವಿದ್ದರೆ ಮಾಹಿತಿ ಪರಿಶೀಲನೆಗಾಗಿ ಮಾತ್ರ ಬಳಸಲಾಗುತ್ತದೆ.',
     en: 'Only the NIRNA administrator sees your suggestion. Your name and contact details are never published; they are used only to check the information with you if needed.',
   },
   successText: {
@@ -628,7 +628,7 @@ const facilityDetailLabels = {
   directionsLabel: { kn: 'ದಾರಿ ತೋರಿಸಿ', en: 'Get Directions' },
   lastReviewedLabel: { kn: 'ಕೊನೆಯ ಪರಿಶೀಲನೆ', en: 'Last reviewed' },
   unverifiedNote: {
-    kn: 'ಈ ವಿವರಗಳನ್ನು ನಿರ್ಣ ತಂಡ ಇನ್ನೂ ಪರಿಶೀಲಿಸಿಲ್ಲ.',
+    kn: 'ಈ ವಿವರಗಳನ್ನು ನಿರ್ಣಾ ತಂಡ ಇನ್ನೂ ಪರಿಶೀಲಿಸಿಲ್ಲ.',
     en: 'These details have not yet been verified by the NIRNA team.',
   },
 }
@@ -645,7 +645,7 @@ export const placesPage = {
       blockType: 'pageHero' as const,
       shared: { showBreadcrumb: true, accentLine: true },
       localized: {
-        title: { kn: 'ನಿರ್ಣದ ಸ್ಥಳಗಳನ್ನು ಅನ್ವೇಷಿಸಿ', en: 'Discover the Places of NIRNA' },
+        title: { kn: 'ನಿರ್ಣಾದ ಸ್ಥಳಗಳನ್ನು ಅನ್ವೇಷಿಸಿ', en: 'Discover the Places of NIRNA' },
         subtitle: {
           kn: 'ನಮ್ಮ ಗ್ರಾಮದ ಆಧ್ಯಾತ್ಮಿಕ ಪರಂಪರೆ ಮತ್ತು ಪ್ರಮುಖ ಸ್ಥಳಗಳನ್ನು ಅನ್ವೇಷಿಸಿ.',
           en: 'Explore the spiritual heritage and important places of our village.',
@@ -656,7 +656,7 @@ export const placesPage = {
     {
       blockType: 'categoryIntro' as const,
       localized: {
-        heading: { kn: 'ನಿರ್ಣದಲ್ಲಿನ ಸ್ಥಳಗಳು', en: 'Places in Nirna' },
+        heading: { kn: 'ನಿರ್ಣಾದಲ್ಲಿನ ಸ್ಥಳಗಳು', en: 'Places in Nirna' },
         text: {
           kn: 'ದೇವಾಲಯಗಳು, ಶಾಲೆಗಳು, ಆರೋಗ್ಯ ಸೇವೆಗಳು ಮತ್ತು ಸಾರ್ವಜನಿಕ ಸೌಲಭ್ಯಗಳು ನಮ್ಮ ಗ್ರಾಮದ ದೈನಂದಿನ ಜೀವನದ ಭಾಗವಾಗಿವೆ. ಕೆಳಗಿನ ವಿಭಾಗಗಳ ಮೂಲಕ ಅವುಗಳನ್ನು ಅನ್ವೇಷಿಸಿ.',
           en: 'Temples, schools, health services and public facilities are part of everyday life in our village. Explore them by category below.',
@@ -675,7 +675,7 @@ export const placesPage = {
             localized: {
               title: { kn: 'ದೇವಾಲಯಗಳು', en: 'Temples' },
               description: {
-                kn: 'ನಿರ್ಣದ ದೇವಾಲಯಗಳು ಮತ್ತು ಆಧ್ಯಾತ್ಮಿಕ ಪರಂಪರೆಯನ್ನು ತಿಳಿಯಿರಿ.',
+                kn: 'ನಿರ್ಣಾದ ದೇವಾಲಯಗಳು ಮತ್ತು ಆಧ್ಯಾತ್ಮಿಕ ಪರಂಪರೆಯನ್ನು ತಿಳಿಯಿರಿ.',
                 en: 'Discover the temples and spiritual heritage of Nirna.',
               },
             },
@@ -806,7 +806,7 @@ export const templesPage = {
       localized: {
         heading: { kn: 'ನಮ್ಮ ಪೂಜಾ ಸ್ಥಳಗಳು', en: 'Our Places of Worship' },
         text: {
-          kn: 'ದೇವಾಲಯಗಳು, ಚರ್ಚ್‌ಗಳು ಮತ್ತು ಮಸೀದಿಗಳು ನಿರ್ಣದ ಜೀವನದ ಕೇಂದ್ರವಾಗಿವೆ. ಪೂಜೆ, ಹಬ್ಬಗಳು ಮತ್ತು ಆಚರಣೆಗಳಿಗಾಗಿ ಅವು ಜನರನ್ನು ಒಂದುಗೂಡಿಸುತ್ತವೆ.',
+          kn: 'ದೇವಾಲಯಗಳು, ಚರ್ಚ್‌ಗಳು ಮತ್ತು ಮಸೀದಿಗಳು ನಿರ್ಣಾದ ಜೀವನದ ಕೇಂದ್ರವಾಗಿವೆ. ಪೂಜೆ, ಹಬ್ಬಗಳು ಮತ್ತು ಆಚರಣೆಗಳಿಗಾಗಿ ಅವು ಜನರನ್ನು ಒಂದುಗೂಡಿಸುತ್ತವೆ.',
           en: 'Temples, churches and masjids are at the heart of life in Nirna, bringing people together for worship, festivals and celebrations.',
         },
       },
@@ -822,7 +822,7 @@ export const templesPage = {
           },
           {
             shared: { icon: 'location' },
-            localized: { label: { kn: 'ನಿರ್ಣದಾದ್ಯಂತ ಸ್ಥಳಗಳು', en: 'Locations across Nirna' } },
+            localized: { label: { kn: 'ನಿರ್ಣಾದಾದ್ಯಂತ ಸ್ಥಳಗಳು', en: 'Locations across Nirna' } },
           },
         ],
       },
@@ -863,7 +863,7 @@ export const templesPage = {
           directionsLabel: { kn: 'ದಾರಿ ತೋರಿಸಿ', en: 'Get Directions' },
           lastReviewedLabel: { kn: 'ಕೊನೆಯ ಪರಿಶೀಲನೆ', en: 'Last reviewed' },
           unverifiedNote: {
-            kn: 'ಈ ವಿವರಗಳನ್ನು ನಿರ್ಣ ತಂಡ ಇನ್ನೂ ಪರಿಶೀಲಿಸಿಲ್ಲ.',
+            kn: 'ಈ ವಿವರಗಳನ್ನು ನಿರ್ಣಾ ತಂಡ ಇನ್ನೂ ಪರಿಶೀಲಿಸಿಲ್ಲ.',
             en: 'These details have not yet been verified by the NIRNA team.',
           },
           backLabel: { kn: 'ಎಲ್ಲಾ ದೇವಾಲಯಗಳು', en: 'All Temples' },
@@ -909,7 +909,7 @@ export const educationPage = {
       blockType: 'pageHero' as const,
       shared: { showBreadcrumb: true, accentLine: true },
       localized: {
-        title: { kn: 'ನಿರ್ಣದಲ್ಲಿ ಶಿಕ್ಷಣ', en: 'Education in Nirna' },
+        title: { kn: 'ನಿರ್ಣಾದಲ್ಲಿ ಶಿಕ್ಷಣ', en: 'Education in Nirna' },
         subtitle: {
           kn: 'ಉಜ್ವಲ ಭವಿಷ್ಯಕ್ಕಾಗಿ ಯುವ ಮನಸ್ಸುಗಳನ್ನು ಪೋಷಿಸುವುದು.',
           en: 'Nurturing young minds for a brighter future.',
@@ -923,7 +923,7 @@ export const educationPage = {
       localized: {
         heading: { kn: 'ನಮ್ಮ ಶಿಕ್ಷಣ ಕ್ಷೇತ್ರ', en: 'Our Education Landscape' },
         text: {
-          kn: 'ನಿರ್ಣದಲ್ಲಿರುವ ಸರ್ಕಾರಿ ಮತ್ತು ಖಾಸಗಿ ಶಾಲೆಗಳು ಹಾಗೂ ಕಾಲೇಜು ಗ್ರಾಮದ ಮಕ್ಕಳು ಮತ್ತು ಯುವಜನರಿಗೆ ಶಿಕ್ಷಣ ನೀಡುತ್ತವೆ.',
+          kn: 'ನಿರ್ಣಾದಲ್ಲಿರುವ ಸರ್ಕಾರಿ ಮತ್ತು ಖಾಸಗಿ ಶಾಲೆಗಳು ಹಾಗೂ ಕಾಲೇಜು ಗ್ರಾಮದ ಮಕ್ಕಳು ಮತ್ತು ಯುವಜನರಿಗೆ ಶಿಕ್ಷಣ ನೀಡುತ್ತವೆ.',
           en: 'Government and private schools and a college in Nirna serve the children and young people of the village.',
         },
       },
@@ -1029,7 +1029,7 @@ export const healthcarePage = {
       blockType: 'pageHero' as const,
       shared: { showBreadcrumb: true, accentLine: true },
       localized: {
-        title: { kn: 'ನಿರ್ಣದಲ್ಲಿ ಆರೋಗ್ಯ ಸೇವೆಗಳು', en: 'Healthcare in Nirna' },
+        title: { kn: 'ನಿರ್ಣಾದಲ್ಲಿ ಆರೋಗ್ಯ ಸೇವೆಗಳು', en: 'Healthcare in Nirna' },
         subtitle: {
           kn: 'ಆರೋಗ್ಯಕರ ಮತ್ತು ಬಲಿಷ್ಠ ಸಮುದಾಯಕ್ಕಾಗಿ ಅಗತ್ಯ ಆರೋಗ್ಯ ಸೇವೆಗಳ ಲಭ್ಯತೆ.',
           en: 'Access to essential healthcare services for a healthier and stronger community.',
@@ -1043,7 +1043,7 @@ export const healthcarePage = {
       localized: {
         heading: { kn: 'ನಮ್ಮ ಆರೋಗ್ಯ ಸೇವೆಗಳು', en: 'Our Healthcare Services' },
         text: {
-          kn: 'ನಿರ್ಣದಲ್ಲಿರುವ ಸರ್ಕಾರಿ ಆಸ್ಪತ್ರೆ ಮತ್ತು ಖಾಸಗಿ ಆಸ್ಪತ್ರೆಗಳು ಹಾಗೂ ಚಿಕಿತ್ಸಾಲಯಗಳು ಗ್ರಾಮದ ಜನರಿಗೆ ಆರೋಗ್ಯ ಸೇವೆ ಒದಗಿಸುತ್ತವೆ.',
+          kn: 'ನಿರ್ಣಾದಲ್ಲಿರುವ ಸರ್ಕಾರಿ ಆಸ್ಪತ್ರೆ ಮತ್ತು ಖಾಸಗಿ ಆಸ್ಪತ್ರೆಗಳು ಹಾಗೂ ಚಿಕಿತ್ಸಾಲಯಗಳು ಗ್ರಾಮದ ಜನರಿಗೆ ಆರೋಗ್ಯ ಸೇವೆ ಒದಗಿಸುತ್ತವೆ.',
           en: 'A government hospital and private hospitals and clinics in Nirna provide healthcare for the people of the village.',
         },
       },
@@ -1149,7 +1149,7 @@ export const facilitiesPage = {
       blockType: 'pageHero' as const,
       shared: { showBreadcrumb: true, accentLine: true },
       localized: {
-        title: { kn: 'ನಿರ್ಣದ ಇತರ ಸೌಲಭ್ಯಗಳು', en: 'Other Facilities in Nirna' },
+        title: { kn: 'ನಿರ್ಣಾದ ಇತರ ಸೌಲಭ್ಯಗಳು', en: 'Other Facilities in Nirna' },
         subtitle: {
           kn: 'ಬ್ಯಾಂಕಿಂಗ್, ಸಾರಿಗೆ, ಸರ್ಕಾರಿ ಕಚೇರಿಗಳು ಮತ್ತು ಅಗತ್ಯ ಸಾರ್ವಜನಿಕ ಸೇವೆಗಳು.',
           en: 'Banking, transport, government offices and essential public services.',
@@ -1325,7 +1325,7 @@ export const newsPage = {
       localized: {
         title: { kn: 'ಸುದ್ದಿ ಮತ್ತು ಪ್ರಕಟಣೆಗಳು', en: 'News & Announcements' },
         subtitle: {
-          kn: 'ನಿರ್ಣ, ಬೀದರ್ ಜಿಲ್ಲೆ, ಕರ್ನಾಟಕ ಮತ್ತು ಭಾರತದ ಇತ್ತೀಚಿನ ಸುದ್ದಿ.',
+          kn: 'ನಿರ್ಣಾ, ಬೀದರ್ ಜಿಲ್ಲೆ, ಕರ್ನಾಟಕ ಮತ್ತು ಭಾರತದ ಇತ್ತೀಚಿನ ಸುದ್ದಿ.',
           en: 'The latest news from Nirna, Bidar district, Karnataka and India.',
         },
         breadcrumbLabel: { kn: 'ಸುದ್ದಿ', en: 'News' },
@@ -1341,7 +1341,7 @@ export const newsPage = {
         clearLabel: { kn: 'ತೆರವುಗೊಳಿಸಿ', en: 'Clear' },
         resultsFor: { kn: 'ಹುಡುಕಾಟದ ಫಲಿತಾಂಶ:', en: 'Showing results for' },
         allLocationsLabel: { kn: 'ಎಲ್ಲಾ', en: 'All' },
-        nirnaLabel: { kn: 'ನಿರ್ಣ', en: 'Nirna' },
+        nirnaLabel: { kn: 'ನಿರ್ಣಾ', en: 'Nirna' },
         bidarLabel: { kn: 'ಬೀದರ್', en: 'Bidar' },
         karnatakaLabel: { kn: 'ಕರ್ನಾಟಕ', en: 'Karnataka' },
         indiaLabel: { kn: 'ಭಾರತ', en: 'India' },
@@ -1364,7 +1364,7 @@ export const newsPage = {
         },
         noResultsText: { kn: 'ಹೊಂದುವ ಸುದ್ದಿ ಇಲ್ಲ.', en: 'No news matches your selection.' },
         readMoreLabel: { kn: 'ಇನ್ನಷ್ಟು ಓದಿ', en: 'Read more' },
-        nirnaBadge: { kn: 'ನಿರ್ಣ ವರದಿ', en: 'NIRNA Reporter' },
+        nirnaBadge: { kn: 'ನಿರ್ಣಾ ವರದಿ', en: 'NIRNA Reporter' },
         externalBadge: { kn: 'ಬಾಹ್ಯ ಮೂಲ', en: 'External source' },
         previousLabel: { kn: 'ಹಿಂದಿನ', en: 'Previous' },
         nextLabel: { kn: 'ಮುಂದಿನ', en: 'Next' },
@@ -1380,7 +1380,7 @@ export const newsPage = {
           readOriginalLabel: { kn: 'ಪೂರ್ಣ ಲೇಖನ ಓದಿ', en: 'Read the full article' },
           originalPublishedLabel: { kn: 'ಮೂಲ ಪ್ರಕಟಣೆ:', en: 'Originally published' },
           externalNote: {
-            kn: 'ಇದು {source} ಪ್ರಕಟಿಸಿದ ಸುದ್ದಿಯ ಕಿರು ಪರಿಚಯ, ನಿರ್ಣದ ಸ್ವಂತ ವರದಿಯಲ್ಲ. ಪೂರ್ಣ ಲೇಖನವನ್ನು ಅವರ ವೆಬ್‌ಸೈಟ್‌ನಲ್ಲಿ ಓದಿ.',
+            kn: 'ಇದು {source} ಪ್ರಕಟಿಸಿದ ಸುದ್ದಿಯ ಕಿರು ಪರಿಚಯ, ನಿರ್ಣಾದ ಸ್ವಂತ ವರದಿಯಲ್ಲ. ಪೂರ್ಣ ಲೇಖನವನ್ನು ಅವರ ವೆಬ್‌ಸೈಟ್‌ನಲ್ಲಿ ಓದಿ.',
             en: 'This is a short pointer to news published by {source}. It is not NIRNA’s own reporting. Read the full article on their website.',
           },
           shareLabel: { kn: 'ಹಂಚಿಕೊಳ್ಳಿ', en: 'Share' },

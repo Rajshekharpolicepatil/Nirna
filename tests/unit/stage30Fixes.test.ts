@@ -12,7 +12,7 @@ describe('Kannada names become readable web addresses (B1)', () => {
     expect(slug('ಹನುಮಾನ್ ದೇವಸ್ಥಾನ')).toBe('hanuman-devasthana')
     expect(slug('ಬಸವೇಶ್ವರ ದೇವಸ್ಥಾನ')).toBe('basaveshvara-devasthana')
     expect(slug('ಸರ್ಕಾರಿ ಶಾಲೆ')).toBe('sarkari-shale')
-    expect(slug('ನಿರ್ಣ ಗ್ರಾಮ ಪಂಚಾಯಿತಿ')).toBe('nirna-grama-panchayiti')
+    expect(slug('ನಿರ್ಣಾ ಗ್ರಾಮ ಪಂಚಾಯಿತಿ')).toBe('nirna-grama-panchayiti')
     expect(slug('ಸಂಸ್ಕೃತಿ ಕೇಂದ್ರ')).toBe('samskruti-kendra')
     expect(slug('ಕೆರೆ ೨೦೨೬')).toBe('kere-2026')
   })
