@@ -64,6 +64,16 @@ const nextConfig: NextConfig = {
           { key: CSP_HEADER, value: contentSecurityPolicy() },
         ],
       },
+      {
+        // The service worker (src/pwa) must never come from a cache, or a fix would take days to
+        // reach visitors. Browsers check it for changes on every visit.
+        source: '/sw.js',
+        headers: [
+          { key: 'Cache-Control', value: 'no-cache, no-store, must-revalidate' },
+          { key: 'Content-Type', value: 'application/javascript; charset=utf-8' },
+          { key: 'Service-Worker-Allowed', value: '/' },
+        ],
+      },
     ]
   },
   turbopack: {

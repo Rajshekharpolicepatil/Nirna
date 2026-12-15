@@ -90,6 +90,122 @@ export const SiteSettings: GlobalConfig = {
       ],
     },
     {
+      // Installable app (PWA): the "Get the app" popup, update message and offline page. All
+      // visible words are here, in both languages; see src/pwa/.
+      name: 'installApp',
+      label: 'Install as app',
+      type: 'group',
+      admin: {
+        description:
+          'Visitors can add the website to their phone’s home screen, where it opens like an app.',
+      },
+      fields: [
+        {
+          type: 'row',
+          fields: [
+            {
+              name: 'enabled',
+              label: 'Show the “Get the app” popup',
+              type: 'checkbox',
+              defaultValue: true,
+              admin: { width: '33%' },
+            },
+            {
+              name: 'minPages',
+              label: 'Show from this page of a visit',
+              type: 'number',
+              required: true,
+              defaultValue: 2,
+              min: 1,
+              max: 20,
+              admin: { width: '33%' },
+            },
+            {
+              name: 'snoozeDays',
+              label: 'After “Not now”, hide for (days)',
+              type: 'number',
+              required: true,
+              defaultValue: 30,
+              min: 1,
+              max: 365,
+              admin: { width: '33%' },
+            },
+          ],
+        },
+        {
+          type: 'row',
+          fields: [
+            {
+              name: 'appName',
+              label: 'App name under the home-screen icon',
+              type: 'text',
+              localized: true,
+              maxLength: 12,
+              admin: { width: '50%', description: 'Short: about 12 letters at most.' },
+            },
+            { name: 'heading', label: 'Popup heading', type: 'text', localized: true, admin: { width: '50%' } },
+          ],
+        },
+        {
+          name: 'installText',
+          label: 'Popup text (Android, computers)',
+          type: 'text',
+          localized: true,
+        },
+        {
+          type: 'row',
+          fields: [
+            {
+              name: 'iosText',
+              label: 'Popup text (iPhone, iPad)',
+              type: 'text',
+              localized: true,
+              admin: { width: '67%', description: '{share} is replaced by the Share icon.' },
+            },
+            {
+              name: 'shareLabel',
+              label: 'Share icon name for screen readers',
+              type: 'text',
+              localized: true,
+              admin: { width: '33%' },
+            },
+          ],
+        },
+        {
+          type: 'row',
+          fields: [
+            { name: 'installButton', label: 'Install button', type: 'text', localized: true, admin: { width: '33%' } },
+            { name: 'laterButton', label: '“Not now” button', type: 'text', localized: true, admin: { width: '33%' } },
+            { name: 'closeLabel', label: 'Close (×) label for screen readers', type: 'text', localized: true, admin: { width: '33%' } },
+          ],
+        },
+        {
+          type: 'row',
+          fields: [
+            { name: 'updateText', label: 'New-version message', type: 'text', localized: true, admin: { width: '50%' } },
+            { name: 'updateButton', label: 'Update button', type: 'text', localized: true, admin: { width: '50%' } },
+          ],
+        },
+        {
+          type: 'row',
+          fields: [
+            { name: 'offlineHeading', label: 'Offline page heading', type: 'text', localized: true, admin: { width: '50%' } },
+            { name: 'offlineRetry', label: 'Offline page “Try again” button', type: 'text', localized: true, admin: { width: '50%' } },
+          ],
+        },
+        {
+          name: 'offlineText',
+          label: 'Offline page text',
+          type: 'text',
+          localized: true,
+          admin: {
+            description:
+              'Shown in the app when there is no internet. Visitors get a changed offline page after the next app update.',
+          },
+        },
+      ],
+    },
+    {
       // Phase 2 (D9): rules for residents reopening a resolved complaint. Panchayat policy, not law;
       // change them here at any time.
       name: 'residentServices',

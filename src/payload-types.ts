@@ -5953,6 +5953,36 @@ export interface SiteSetting {
    * For a site that isn’t ready yet: every page gets noindex, robots.txt blocks crawlers and the sitemap is empty.
    */
   hideFromSearchEngines?: boolean | null;
+  /**
+   * Visitors can add the website to their phone’s home screen, where it opens like an app.
+   */
+  installApp: {
+    enabled?: boolean | null;
+    minPages: number;
+    snoozeDays: number;
+    /**
+     * Short: about 12 letters at most.
+     */
+    appName?: string | null;
+    heading?: string | null;
+    installText?: string | null;
+    /**
+     * {share} is replaced by the Share icon.
+     */
+    iosText?: string | null;
+    shareLabel?: string | null;
+    installButton?: string | null;
+    laterButton?: string | null;
+    closeLabel?: string | null;
+    updateText?: string | null;
+    updateButton?: string | null;
+    offlineHeading?: string | null;
+    offlineRetry?: string | null;
+    /**
+     * Shown in the app when there is no internet. Visitors get a changed offline page after the next app update.
+     */
+    offlineText?: string | null;
+  };
   residentServices: {
     reopenWithinDays: number;
     maxReopens: number;
@@ -7061,6 +7091,26 @@ export interface SiteSettingsSelect<T extends boolean = true> {
   googleSiteVerification?: T;
   bingSiteVerification?: T;
   hideFromSearchEngines?: T;
+  installApp?:
+    | T
+    | {
+        enabled?: T;
+        minPages?: T;
+        snoozeDays?: T;
+        appName?: T;
+        heading?: T;
+        installText?: T;
+        iosText?: T;
+        shareLabel?: T;
+        installButton?: T;
+        laterButton?: T;
+        closeLabel?: T;
+        updateText?: T;
+        updateButton?: T;
+        offlineHeading?: T;
+        offlineRetry?: T;
+        offlineText?: T;
+      };
   residentServices?:
     | T
     | {

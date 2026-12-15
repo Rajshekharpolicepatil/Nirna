@@ -166,3 +166,25 @@
   overflow: hidden;
   box-shadow: 0 2px 10px rgb(0 0 0 / 0.15);
 }
+
+/* Installable app (src/pwa): the "Get the app" card and update message slide in, except for
+   visitors who ask for reduced motion. A sticky bottom bar can set --sticky-bar-height on <body>
+   to lift the card above it. */
+@keyframes pwa-slide-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.75rem);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.pwa-slide-in {
+  animation: pwa-slide-in 200ms ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pwa-slide-in {
+    animation: none;
+  }
+}

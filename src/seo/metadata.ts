@@ -174,6 +174,20 @@ export const generateSiteMeta = async (locale: Locale): Promise<Metadata> => {
       ...(image && { images: [image] }),
     },
     twitter: { card: image ? 'summary_large_image' : 'summary' },
+    // Installable app (src/pwa): this language's manifest, icons, and the iPhone home-screen app.
+    manifest: `/${locale}/manifest.webmanifest`,
+    icons: {
+      icon: [
+        { url: '/icons/icon.svg', type: 'image/svg+xml' },
+        { url: '/icons/icon-32.png', sizes: '32x32', type: 'image/png' },
+      ],
+      apple: [{ url: '/apple-touch-icon.png', sizes: '180x180' }],
+    },
+    appleWebApp: {
+      capable: true,
+      title: settings.installApp?.appName || siteName,
+      statusBarStyle: 'default',
+    },
     verification: {
       google: settings.googleSiteVerification || undefined,
       other: settings.bingSiteVerification

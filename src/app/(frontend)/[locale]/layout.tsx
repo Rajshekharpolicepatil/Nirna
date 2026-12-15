@@ -1,4 +1,4 @@
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 import { Inter, Noto_Sans_Kannada, Noto_Serif, Noto_Serif_Kannada } from 'next/font/google'
 import { notFound } from 'next/navigation'
 
@@ -9,6 +9,11 @@ import { SiteFooter } from '@/components/layout/SiteFooter'
 import { SiteHeader } from '@/components/layout/SiteHeader'
 import { isLocale, locales, localeTags } from '@/i18n/config'
 import { getDictionary } from '@/i18n/getDictionary'
+import { InstallPrompt } from '@/pwa/InstallPrompt'
+import { APP_THEME } from '@/pwa/manifest'
+import { EARLY_CAPTURE_SCRIPT, promptSettingsFrom } from '@/pwa/rules'
+import { ServiceWorker } from '@/pwa/ServiceWorker'
+import { installTextsFrom } from '@/pwa/texts'
 import { organizationLd, villageLd, websiteLd } from '@/seo/jsonLd'
 import { generateSiteMeta } from '@/seo/metadata'
 import { isPreview } from '@/utilities/preview'
@@ -46,6 +51,18 @@ export function generateStaticParams() {
   return locales.map((locale) => ({ locale }))
 }
 
+/**
+ * Mobile viewport: `viewport-fit=cover` lets `env(safe-area-inset-*)` work on notched phones (the
+ * app popup uses it); the theme colour tints the browser bar and the installed app's title bar.
+ * Zoom stays allowed.
+ */
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
+  themeColor: APP_THEME,
+}
+
 /** Site-wide defaults from Site Settings; each page sets its own canonical, hreflang and image. */
 export async function generateMetadata({ params }: LayoutProps<'/[locale]'>): Promise<Metadata> {
   const { locale } = await params
@@ -65,9 +82,19 @@ export default async function LocaleLayout({ children, params }: LayoutProps<'/[
     getVillageProfile(locale),
   ])
 
+  // Installable app (src/pwa): off in preview, where editors look at drafts.
+  const installTexts = installTextsFrom(settings)
+  const promptSettings = promptSettingsFrom(
+    settings.installApp,
+    process.env.NEXT_PUBLIC_DISABLE_INSTALL_PROMPT === 'true',
+  )
+  const showInstall = promptSettings.enabled && !preview
+
   return (
     <html lang={localeTags[locale]} className={fontVariables}>
       <body className="min-h-screen bg-page font-sans text-ink antialiased">
+        {/* Keeps Chrome's install offer if it arrives before the page is interactive. */}
+        {showInstall && <script dangerouslySetInnerHTML={{ __html: EARLY_CAPTURE_SCRIPT }} />}
         <JsonLd nodes={[websiteLd(settings, locale), organizationLd(settings, locale), villageLd(village, locale)]} />
         <a
           href="#main"
@@ -111,6 +138,13 @@ export default async function LocaleLayout({ children, params }: LayoutProps<'/[
           disclaimer={chrome.footer.disclaimer}
           copyright={chrome.footer.copyright}
         />
+
+        {!preview && <ServiceWorker
+            updateText={installTexts.updateText}
+            updateButton={installTexts.updateButton}
+            closeLabel={installTexts.closeLabel}
+          />}
+        {showInstall && <InstallPrompt settings={promptSettings} texts={installTexts} />}
       </body>
     </html>
   )
