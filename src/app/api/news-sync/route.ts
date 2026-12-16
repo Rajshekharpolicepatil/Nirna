@@ -4,6 +4,7 @@ import config from '@payload-config'
 import { getPayload } from 'payload'
 
 import { runAccountMaintenance } from '@/lib/accounts/maintenance'
+import { runContentExpiry } from '@/lib/content/expiry'
 import { runComplaintChecks } from '@/lib/residentServices/daily'
 import { runRetention } from '@/lib/residentServices/privacy'
 import { syncAllSources } from '@/lib/newsSync/syncAll'
@@ -20,7 +21,8 @@ const sameSecret = (given: string, expected: string) => {
 
 /**
  * The daily 6:00 AM run (Vercel Schedules → this path, see vercel.json): the account check
- * (expired staff, expiry reminders), complaint checks, retention and — only when
+ * (expired staff, expiry reminders), complaint checks, retention, content expiry (expired
+ * content to the Trash, Trash emptied after 30 days) and — only when
  * NEWS_SYNC_ENABLED=true — news collection. Since December 2026 the site shows Village Updates
  * written in the village, so the outside news fetch is off by default (its code and settings are
  * kept, and can be switched back on with that variable).
@@ -50,8 +52,13 @@ export async function GET(request: Request) {
     payload.logger.error({ err }, 'Daily retention check failed')
     return null
   })
+  // Then content expiry: expired updates, events and announcements to the Trash; old Trash emptied.
+  const content = await runContentExpiry(payload).catch((err) => {
+    payload.logger.error({ err }, 'Daily content expiry failed')
+    return null
+  })
   if (process.env.NEWS_SYNC_ENABLED !== 'true') {
-    return Response.json({ accounts, complaints, retention, news: { status: 'off' } })
+    return Response.json({ accounts, complaints, retention, content, news: { status: 'off' } })
   }
   const result = await syncAllSources(payload, {
     trigger: 'schedule',
@@ -61,6 +68,7 @@ export async function GET(request: Request) {
     accounts,
     complaints,
     retention,
+    content,
     news:
       result.status === 'skipped'
         ? { status: 'skipped', reason: result.reason }

@@ -20,8 +20,8 @@ import { withContentWorkflow } from '@/lib/content/workflow'
 
 /**
  * Announcements and emergency alerts (Phase 3, Stage 3.5). Drafts until published; the public sees
- * a published announcement from its "publish from" moment (checked when read — D12), and keeps
- * seeing it in the history after it expires. Residents get one notice when it first goes live
+ * a published announcement from its "publish from" moment (checked when read — D12) until it
+ * expires; the next daily run then moves it to the Trash (lib/content/expiry.ts). Residents get one notice when it first goes live
  * (D11). Emergency alerts need Announcements → Publish even to draft, must expire within
  * EMERGENCY_MAX_DAYS, are shown as a site-wide banner while live, and are audited.
  */
@@ -145,7 +145,7 @@ export const Announcements: CollectionConfig = withContentWorkflow({
           type: 'date',
           admin: { width: '50%', date: { pickerAppearance: 'dayAndTime', timeIntervals: 15 }, description: 'Empty = as soon as it is published.' },
         },
-        { name: 'expiresAt', label: 'Expires', type: 'date', index: true, admin: { width: '50%', date: { pickerAppearance: 'dayAndTime', timeIntervals: 15 }, description: 'Then it leaves the live list (it stays in the history).' } },
+        { name: 'expiresAt', label: 'Expires', type: 'date', index: true, admin: { width: '50%', date: { pickerAppearance: 'dayAndTime', timeIntervals: 15 }, description: 'Then it leaves the live list. At the next morning run it moves to the Trash; deleted for good 30 days later.' } },
       ],
     },
     {

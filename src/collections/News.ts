@@ -597,6 +597,19 @@ export const News: CollectionConfig = withContentWorkflow({
       },
     },
     {
+      // Content expiry (December 2026): the daily 6 AM run moves it to the Trash, where it is
+      // deleted for good 30 days later (lib/content/expiry.ts).
+      name: 'expiresAt',
+      label: 'Expires on',
+      type: 'date',
+      index: true,
+      admin: {
+        position: 'sidebar',
+        date: { pickerAppearance: 'dayOnly', displayFormat: 'd MMM yyyy' },
+        description: 'Optional. From the morning of this day it leaves the website and goes to the Trash (deleted for good 30 days later). Empty = stays.',
+      },
+    },
+    {
       name: 'author',
       access: PROTECTED,
       type: 'relationship',

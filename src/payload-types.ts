@@ -515,6 +515,10 @@ export interface News {
    */
   publishedAt?: string | null;
   /**
+   * Optional. From the morning of this day it leaves the website and goes to the Trash (deleted for good 30 days later). Empty = stays.
+   */
+  expiresAt?: string | null;
+  /**
    * The NIRNA reporter who wrote it. Empty for external items.
    */
   author?: (number | null) | User;
@@ -899,6 +903,9 @@ export interface Event {
    */
   slug: string;
   startDate: string;
+  /**
+   * The morning after the event ends (or starts, if no end), it moves to the Trash; deleted for good 30 days later.
+   */
   endDate?: string | null;
   description?: {
     root: {
@@ -2247,7 +2254,7 @@ export interface Announcement {
    */
   publishFrom?: string | null;
   /**
-   * Then it leaves the live list (it stays in the history).
+   * Then it leaves the live list. At the next morning run it moves to the Trash; deleted for good 30 days later.
    */
   expiresAt?: string | null;
   liveFrom?: string | null;
@@ -5042,6 +5049,7 @@ export interface NewsSelect<T extends boolean = true> {
   featured?: T;
   showAsAnnouncement?: T;
   publishedAt?: T;
+  expiresAt?: T;
   author?: T;
   authorName?: T;
   createdBySource?: T;

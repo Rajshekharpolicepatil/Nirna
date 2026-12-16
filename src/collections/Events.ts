@@ -45,7 +45,11 @@ export const Events: CollectionConfig = withContentWorkflow({
         {
           name: 'endDate',
           type: 'date',
-          admin: { width: '50%', date: { pickerAppearance: 'dayAndTime' } },
+          admin: {
+            width: '50%',
+            date: { pickerAppearance: 'dayAndTime' },
+            description: 'The morning after the event ends (or starts, if no end), it moves to the Trash; deleted for good 30 days later.',
+          },
           validate: (value: unknown, { data }: { data: Record<string, unknown> }) => {
             if (!value || !data?.startDate) return true
             return new Date(value as string) >= new Date(data.startDate as string)
