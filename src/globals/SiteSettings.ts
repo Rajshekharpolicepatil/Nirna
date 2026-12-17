@@ -266,6 +266,119 @@ export const SiteSettings: GlobalConfig = {
           ],
         },
         {
+          // "Help us keep the information correct": a first-visit panel and a "Spotted a mistake?"
+          // box on every page (src/components/corrections). Hidden until a WhatsApp number or an
+          // email is filled in.
+          name: 'corrections',
+          label: 'Corrections notice',
+          admin: {
+            description:
+              'Asks visitors to tell you about mistakes. Shown once as a panel on a visitor’s first visit, and as a small box at the end of every page.',
+          },
+          fields: [
+            {
+              type: 'row',
+              fields: [
+                {
+                  name: 'enabled',
+                  label: 'Show the corrections notice',
+                  type: 'checkbox',
+                  defaultValue: true,
+                  admin: { width: '34%' },
+                },
+                {
+                  name: 'whatsappNumber',
+                  label: 'WhatsApp number',
+                  type: 'text',
+                  validate: (value: string | null | undefined) =>
+                    !value || /^\+?[\d\s-]{10,18}$/.test(value.trim())
+                      ? true
+                      : 'Use the full number with country code, e.g. +91 98765 43210',
+                  admin: {
+                    width: '33%',
+                    description: 'With country code, e.g. +91 98765 43210. Shown publicly.',
+                  },
+                },
+                {
+                  name: 'email',
+                  label: 'Email',
+                  type: 'email',
+                  admin: { width: '33%', description: 'Shown publicly.' },
+                },
+              ],
+            },
+            {
+              type: 'collapsible',
+              label: 'First-visit panel',
+              fields: [
+                { name: 'heading', label: 'Heading', type: 'text', localized: true },
+                { name: 'message', label: 'Message', type: 'textarea', localized: true },
+                {
+                  type: 'row',
+                  fields: [
+                    {
+                      name: 'whatsappButton',
+                      label: 'WhatsApp button',
+                      type: 'text',
+                      localized: true,
+                      admin: { width: '33%' },
+                    },
+                    {
+                      name: 'emailButton',
+                      label: 'Email button',
+                      type: 'text',
+                      localized: true,
+                      admin: { width: '33%' },
+                    },
+                    {
+                      name: 'okButton',
+                      label: '“OK, got it” button',
+                      type: 'text',
+                      localized: true,
+                      admin: { width: '34%' },
+                    },
+                  ],
+                },
+              ],
+            },
+            {
+              type: 'collapsible',
+              label: 'Box at the end of every page',
+              fields: [
+                {
+                  type: 'row',
+                  fields: [
+                    {
+                      name: 'boxHeading',
+                      label: 'Heading',
+                      type: 'text',
+                      localized: true,
+                      admin: { width: '50%' },
+                    },
+                    {
+                      name: 'boxText',
+                      label: 'Text',
+                      type: 'text',
+                      localized: true,
+                      admin: { width: '50%' },
+                    },
+                  ],
+                },
+              ],
+            },
+            {
+              name: 'messageTemplate',
+              label: 'Ready-typed message',
+              type: 'text',
+              localized: true,
+              admin: {
+                description:
+                  'Filled in when a visitor taps WhatsApp (and used as the email subject). {page} = the page’s name, {url} = its address.',
+              },
+            },
+          ],
+        },
+        {
           // Phase 2 (D9): rules for residents reopening a resolved complaint. Panchayat policy, not law;
           // change them here at any time.
           name: 'residentServices',

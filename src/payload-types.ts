@@ -3455,6 +3455,18 @@ export interface NewsPortalBlock {
     copyLinkLabel?: string | null;
     copiedLabel?: string | null;
     whatsappLabel?: string | null;
+    /**
+     * Read aloud for the poster button, e.g. "View full size"
+     */
+    viewPictureLabel?: string | null;
+    /**
+     * e.g. "Download poster"
+     */
+    downloadLabel?: string | null;
+    /**
+     * e.g. "Close"
+     */
+    closeLabel?: string | null;
     relatedHeading?: string | null;
     backLabel?: string | null;
     unavailableTitle?: string | null;
@@ -4788,6 +4800,9 @@ export interface NewsPortalBlockSelect<T extends boolean = true> {
         copyLinkLabel?: T;
         copiedLabel?: T;
         whatsappLabel?: T;
+        viewPictureLabel?: T;
+        downloadLabel?: T;
+        closeLabel?: T;
         relatedHeading?: T;
         backLabel?: T;
         unavailableTitle?: T;
@@ -5993,6 +6008,31 @@ export interface SiteSetting {
      */
     offlineText?: string | null;
   };
+  /**
+   * Asks visitors to tell you about mistakes. Shown once as a panel on a visitor’s first visit, and as a small box at the end of every page.
+   */
+  corrections?: {
+    enabled?: boolean | null;
+    /**
+     * With country code, e.g. +91 98765 43210. Shown publicly.
+     */
+    whatsappNumber?: string | null;
+    /**
+     * Shown publicly.
+     */
+    email?: string | null;
+    heading?: string | null;
+    message?: string | null;
+    whatsappButton?: string | null;
+    emailButton?: string | null;
+    okButton?: string | null;
+    boxHeading?: string | null;
+    boxText?: string | null;
+    /**
+     * Filled in when a visitor taps WhatsApp (and used as the email subject). {page} = the page’s name, {url} = its address.
+     */
+    messageTemplate?: string | null;
+  };
   residentServices: {
     reopenWithinDays: number;
     maxReopens: number;
@@ -7120,6 +7160,21 @@ export interface SiteSettingsSelect<T extends boolean = true> {
         offlineHeading?: T;
         offlineRetry?: T;
         offlineText?: T;
+      };
+  corrections?:
+    | T
+    | {
+        enabled?: T;
+        whatsappNumber?: T;
+        email?: T;
+        heading?: T;
+        message?: T;
+        whatsappButton?: T;
+        emailButton?: T;
+        okButton?: T;
+        boxHeading?: T;
+        boxText?: T;
+        messageTemplate?: T;
       };
   residentServices?:
     | T

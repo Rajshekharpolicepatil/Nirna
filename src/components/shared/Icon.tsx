@@ -2,7 +2,14 @@ import type { SVGProps } from 'react'
 
 /** A line-drawn shape (the account icons below), in the current text colour. */
 const line = (d: string) => (
-  <path d={d} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+  <path
+    d={d}
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  />
 )
 
 /** Small inline SVG icon set (no icon library → no extra JS). Decorative by default. */
@@ -122,16 +129,32 @@ const paths = {
   sliders: line('M4 6h9m4 0h3M4 12h3m4 0h9M4 18h11m4 0h1M15 4v4M9 10v4M17 16v4'),
   check: line('m5 12.5 4.5 4.5L19 7.5'),
   info: line('M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 8v5m0-8.5v.5'),
-  idea: line('M9 18h6m-5 3h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z'),
+  idea: line(
+    'M9 18h6m-5 3h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z',
+  ),
   chat: line('M4 5h16v11H9l-5 4z'),
   alert: line('M12 3.5 2.5 20h19zM12 10v4m0 3v.5'),
   list: line('M9 6h11M9 12h11M9 18h11M4 6h.5M4 12h.5M4 18h.5'),
   eye: line('M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zm10-3a3 3 0 1 0 0 6 3 3 0 0 0 0-6z'),
-  eyeOff: line('M3 3l18 18M10.6 5.1A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.2M6.6 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7a10.4 10.4 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2'),
+  eyeOff: line(
+    'M3 3l18 18M10.6 5.1A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.2M6.6 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7a10.4 10.4 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2',
+  ),
   grid: line('M4 4h7v7H4zm9 0h7v7h-7zM4 13h7v7H4zm9 0h7v7h-7z'),
-  globe: line('M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c2.4 2.5 3.6 5.5 3.6 9s-1.2 6.5-3.6 9c-2.4-2.5-3.6-5.5-3.6-9S9.6 5.5 12 3z'),
-  account: line('M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 4.5a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM6.5 18c1.2-2 3.2-3 5.5-3s4.3 1 5.5 3'),
+  globe: line(
+    'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c2.4 2.5 3.6 5.5 3.6 9s-1.2 6.5-3.6 9c-2.4-2.5-3.6-5.5-3.6-9S9.6 5.5 12 3z',
+  ),
+  account: line(
+    'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 4.5a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM6.5 18c1.2-2 3.2-3 5.5-3s4.3 1 5.5 3',
+  ),
   award: line('M12 3a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11zM8.6 13l-1.6 8 5-2.6 5 2.6-1.6-8'),
+  /** A filled envelope: "email" for any address that isn't Gmail. */
+  envelope: (
+    <path d="M3 5h18a2 2 0 0 1 2 2v.4l-11 6.9L1 7.4V7a2 2 0 0 1 2-2zm-2 4.75 10.47 6.57a1 1 0 0 0 1.06 0L23 9.75V17a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2z" />
+  ),
+  download: line('M12 4v11m-4.5-4.5L12 15l4.5-4.5M5 19.5h14'),
+  zoomIn: line(
+    'M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.2 15.2 20 20M10.5 7.8v5.4M7.8 10.5h5.4',
+  ),
   cloud: line('M7 18.5h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.5 9.6 4.5 4.5 0 0 0 7 18.5z'),
 } as const
 

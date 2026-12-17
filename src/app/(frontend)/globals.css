@@ -183,8 +183,21 @@
 .pwa-slide-in {
   animation: pwa-slide-in 200ms ease-out both;
 }
+/* Corrections notice: slides up from the bottom when opened. */
+@keyframes corrections-sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: none;
+  }
+}
+.corrections-sheet[open] {
+  animation: corrections-sheet-up 250ms ease-out both;
+}
 @media (prefers-reduced-motion: reduce) {
-  .pwa-slide-in {
+  .pwa-slide-in,
+  .corrections-sheet[open] {
     animation: none;
   }
 }

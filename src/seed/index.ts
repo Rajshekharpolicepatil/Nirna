@@ -33,6 +33,7 @@ import { announcementTextsEn, announcementTextsKn } from './announcementTexts'
 import { DASHBOARD_TEXT_GROUP_KEYS } from '@/globals/DashboardTexts'
 import { dashboardTextsEn, dashboardTextsKn } from './dashboardTexts'
 import * as content from './content'
+import { correctionsTexts } from './correctionsTexts'
 import { installAppTexts } from './installAppTexts'
 import { ensureContentViews } from '@/lib/content/views'
 import { applyVillageUpdates } from './updates/villageUpdates'
@@ -111,13 +112,16 @@ export async function seedInitialContent(
     log('✓ Site Settings')
   } else log('• Site Settings already filled — skipped')
 
-  // Site Settings › Install as app: words filled while empty (edits are kept).
-  {
+  // Site Settings › Install as app and › Corrections notice: words filled while empty (edits are kept).
+  for (const [tab, texts, name] of [
+    ['installApp', installAppTexts, 'Install as app'],
+    ['corrections', correctionsTexts, 'Corrections notice'],
+  ] as const) {
     let filled = 0
     for (const locale of locales) {
       const current = await payload.findGlobal({ slug: 'site-settings', locale, depth: 0 })
-      const words = current.installApp ?? {}
-      const missing = Object.entries(installAppTexts[locale]).filter(
+      const words = current[tab] ?? {}
+      const missing = Object.entries(texts[locale]).filter(
         ([key]) => !(words as Record<string, unknown>)[key],
       )
       if (!missing.length) continue
@@ -125,11 +129,11 @@ export async function seedInitialContent(
         slug: 'site-settings',
         locale,
         context,
-        data: { installApp: { ...words, ...Object.fromEntries(missing) } },
+        data: { [tab]: { ...words, ...Object.fromEntries(missing) } },
       })
       filled += missing.length
     }
-    log(filled ? `✓ Install as app words (${filled})` : '• Install as app words already filled — skipped')
+    log(filled ? `✓ ${name} words (${filled})` : `• ${name} words already filled — skipped`)
   }
 
   // --- Header ----------------------------------------------------------------------------

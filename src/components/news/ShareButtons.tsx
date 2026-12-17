@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 
+import { WhatsApp } from '@/components/icons/brand/WhatsApp'
 import { Icon } from '@/components/shared/Icon'
 
 /** Share an article: the phone's share sheet when available, WhatsApp, or copy the link. */
@@ -39,7 +40,7 @@ export function ShareButtons({
     }
   }
   const btn =
-    'inline-flex h-10 items-center gap-2 rounded-full border border-border bg-surface px-4 text-sm font-semibold text-ink hover:border-primary hover:text-primary'
+    'inline-flex h-11 items-center gap-2 rounded-full border border-border bg-surface px-4 text-sm font-semibold text-ink hover:border-primary hover:text-primary'
 
   return (
     <div className="flex flex-wrap items-center gap-2">
@@ -56,6 +57,7 @@ export function ShareButtons({
         target="_blank"
         rel="noopener noreferrer"
       >
+        <WhatsApp width={24} height={24} aria-hidden />
         {labels.whatsapp}
       </a>
       <button type="button" onClick={copy} className={btn} aria-live="polite">

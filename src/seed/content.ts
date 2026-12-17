@@ -135,9 +135,22 @@ export const complaintCategories: L[] = [
 ]
 
 /** Header → "Resident sign-in button" labels. */
-export const headerAccount: Record<Locale, { signIn: string; register: string; myAccount: string; unread: string }> = {
-  kn: { signIn: 'ಲಾಗಿನ್', register: 'ಖಾತೆ ತೆರೆಯಿರಿ', myAccount: 'ನನ್ನ ಖಾತೆ', unread: '{count} ಓದದ ಸೂಚನೆಗಳು' },
-  en: { signIn: 'Sign in', register: 'Create account', myAccount: 'My account', unread: '{count} unread notices' },
+export const headerAccount: Record<
+  Locale,
+  { signIn: string; register: string; myAccount: string; unread: string }
+> = {
+  kn: {
+    signIn: 'ಲಾಗಿನ್',
+    register: 'ಖಾತೆ ತೆರೆಯಿರಿ',
+    myAccount: 'ನನ್ನ ಖಾತೆ',
+    unread: '{count} ಓದದ ಸೂಚನೆಗಳು',
+  },
+  en: {
+    signIn: 'Sign in',
+    register: 'Create account',
+    myAccount: 'My account',
+    unread: '{count} unread notices',
+  },
 }
 
 /** Home page "Resident services": what a free resident account gives (true of the site today). */
@@ -170,14 +183,20 @@ export const residentServicesBlock = {
         shared: { icon: 'alert', comingSoon: false, service: 'complaints' },
         localized: {
           title: { kn: 'ದೂರುಗಳು', en: 'Complaints' },
-          description: { kn: 'ಸಮಸ್ಯೆಗಳನ್ನು ತಿಳಿಸಿ ಮತ್ತು ಅವುಗಳ ಪ್ರಗತಿಯನ್ನು ನೋಡಿ.', en: 'Report problems and follow their progress.' },
+          description: {
+            kn: 'ಸಮಸ್ಯೆಗಳನ್ನು ತಿಳಿಸಿ ಮತ್ತು ಅವುಗಳ ಪ್ರಗತಿಯನ್ನು ನೋಡಿ.',
+            en: 'Report problems and follow their progress.',
+          },
         },
       },
       {
         shared: { icon: 'idea', comingSoon: false, service: 'feedback' },
         localized: {
           title: { kn: 'ಅಭಿಪ್ರಾಯ ಮತ್ತು ಸಲಹೆಗಳು', en: 'Feedback and ideas' },
-          description: { kn: 'ಪಂಚಾಯಿತಿಗೆ ಅಭಿಪ್ರಾಯ ತಿಳಿಸಿ, ಯೋಜನೆಗಳನ್ನು ಸೂಚಿಸಿ.', en: 'Share feedback with the Panchayat and suggest projects.' },
+          description: {
+            kn: 'ಪಂಚಾಯಿತಿಗೆ ಅಭಿಪ್ರಾಯ ತಿಳಿಸಿ, ಯೋಜನೆಗಳನ್ನು ಸೂಚಿಸಿ.',
+            en: 'Share feedback with the Panchayat and suggest projects.',
+          },
         },
       },
     ],
@@ -334,35 +353,50 @@ export const servicesPage = {
             shared: { icon: 'alert', comingSoon: false, service: 'complaints' },
             localized: {
               title: { kn: 'ದೂರುಗಳು', en: 'Complaints' },
-              description: { kn: 'ಸಮಸ್ಯೆಯನ್ನು ತಿಳಿಸಿ; ಸಂಬಂಧಿತ ವಿಭಾಗಕ್ಕೆ ಕಳುಹಿಸಲಾಗುತ್ತದೆ ಮತ್ತು ಪ್ರಗತಿಯನ್ನು ನೋಡಬಹುದು.', en: 'Report a problem; it goes to the right department and you can follow its progress.' },
+              description: {
+                kn: 'ಸಮಸ್ಯೆಯನ್ನು ತಿಳಿಸಿ; ಸಂಬಂಧಿತ ವಿಭಾಗಕ್ಕೆ ಕಳುಹಿಸಲಾಗುತ್ತದೆ ಮತ್ತು ಪ್ರಗತಿಯನ್ನು ನೋಡಬಹುದು.',
+                en: 'Report a problem; it goes to the right department and you can follow its progress.',
+              },
             },
           },
           {
             shared: { icon: 'chat', comingSoon: false, service: 'feedback' },
             localized: {
               title: { kn: 'ಪಂಚಾಯಿತಿಗೆ ಅಭಿಪ್ರಾಯ', en: 'Panchayat feedback' },
-              description: { kn: 'ಪಂಚಾಯಿತಿಯ ಕೆಲಸದ ಬಗ್ಗೆ ನಿಮ್ಮ ಅಭಿಪ್ರಾಯ ತಿಳಿಸಿ.', en: "Tell the Panchayat what is working well and what needs attention." },
+              description: {
+                kn: 'ಪಂಚಾಯಿತಿಯ ಕೆಲಸದ ಬಗ್ಗೆ ನಿಮ್ಮ ಅಭಿಪ್ರಾಯ ತಿಳಿಸಿ.',
+                en: 'Tell the Panchayat what is working well and what needs attention.',
+              },
             },
           },
           {
             shared: { icon: 'idea', comingSoon: false, service: 'projectSuggestions' },
             localized: {
               title: { kn: 'ಯೋಜನಾ ಸಲಹೆಗಳು', en: 'Project suggestions' },
-              description: { kn: 'ಗ್ರಾಮಕ್ಕೆ ಬೇಕಾದ ಕಾಮಗಾರಿಗಳನ್ನು ಸೂಚಿಸಿ.', en: 'Suggest works the village needs.' },
+              description: {
+                kn: 'ಗ್ರಾಮಕ್ಕೆ ಬೇಕಾದ ಕಾಮಗಾರಿಗಳನ್ನು ಸೂಚಿಸಿ.',
+                en: 'Suggest works the village needs.',
+              },
             },
           },
           {
             shared: { icon: 'bell', comingSoon: false, service: 'notifications' },
             localized: {
               title: { kn: 'ಸೂಚನೆಗಳು', en: 'Notices' },
-              description: { kn: 'ಗ್ರಾಮ ಸಭೆ, ಪ್ರಕಟಣೆಗಳು ಮತ್ತು ತುರ್ತು ಎಚ್ಚರಿಕೆಗಳು ನಿಮ್ಮ ಖಾತೆಯಲ್ಲಿ.', en: 'Gram Sabha meetings, announcements and emergency alerts, in your account.' },
+              description: {
+                kn: 'ಗ್ರಾಮ ಸಭೆ, ಪ್ರಕಟಣೆಗಳು ಮತ್ತು ತುರ್ತು ಎಚ್ಚರಿಕೆಗಳು ನಿಮ್ಮ ಖಾತೆಯಲ್ಲಿ.',
+                en: 'Gram Sabha meetings, announcements and emergency alerts, in your account.',
+              },
             },
           },
           {
             shared: { icon: 'megaphone', comingSoon: false, service: 'submissions' },
             localized: {
               title: { kn: 'ನನ್ನ ಸಲ್ಲಿಕೆಗಳು', en: 'My submissions' },
-              description: { kn: 'ನೀವು ಕಳುಹಿಸಿದ ದೂರು, ಅಭಿಪ್ರಾಯ ಮತ್ತು ಸಲಹೆಗಳ ಸ್ಥಿತಿ.', en: 'The status of the complaints, feedback and suggestions you have sent.' },
+              description: {
+                kn: 'ನೀವು ಕಳುಹಿಸಿದ ದೂರು, ಅಭಿಪ್ರಾಯ ಮತ್ತು ಸಲಹೆಗಳ ಸ್ಥಿತಿ.',
+                en: 'The status of the complaints, feedback and suggestions you have sent.',
+              },
             },
           },
         ],
@@ -534,7 +568,10 @@ export const mapPage = {
 /** Header submenu rows, added under the matching top-level item when it has none yet. */
 export const navChildren: Record<string, ReturnType<typeof customLink>[]> = {
   '/places': [
-    customLink('/places/temples', { kn: 'ದೇವಾಲಯಗಳು ಮತ್ತು ಧಾರ್ಮಿಕ ಸ್ಥಳಗಳು', en: 'Temples & Religious Places' }),
+    customLink('/places/temples', {
+      kn: 'ದೇವಾಲಯಗಳು ಮತ್ತು ಧಾರ್ಮಿಕ ಸ್ಥಳಗಳು',
+      en: 'Temples & Religious Places',
+    }),
     customLink('/education', { kn: 'ಶಿಕ್ಷಣ', en: 'Education' }),
     customLink('/healthcare', { kn: 'ಆರೋಗ್ಯ', en: 'Healthcare' }),
     customLink('/facilities', { kn: 'ಇತರ ಸೌಲಭ್ಯಗಳು', en: 'Other Facilities' }),
@@ -836,7 +873,10 @@ export const templesPage = {
         majorLabel: { kn: 'ಪ್ರಮುಖ ಸ್ಥಳಗಳು', en: 'Major Places' },
         otherLabel: { kn: 'ಇತರ ಸ್ಥಳಗಳು', en: 'Other Places' },
         locationLabel: { kn: 'ಸ್ಥಳದ ಪ್ರಕಾರ', en: 'By Location' },
-        searchPlaceholder: { kn: 'ದೇವಾಲಯ, ಚರ್ಚ್, ಮಸೀದಿ ಹುಡುಕಿ…', en: 'Search temples, churches, masjids…' },
+        searchPlaceholder: {
+          kn: 'ದೇವಾಲಯ, ಚರ್ಚ್, ಮಸೀದಿ ಹುಡುಕಿ…',
+          en: 'Search temples, churches, masjids…',
+        },
         emptyText: {
           kn: 'ಧಾರ್ಮಿಕ ಸ್ಥಳಗಳನ್ನು ಸೇರಿಸಿದ ನಂತರ ಇಲ್ಲಿ ಪಟ್ಟಿ ಮಾಡಲಾಗುವುದು.',
           en: 'Religious places will be listed here once they are added.',
@@ -876,7 +916,10 @@ export const templesPage = {
       shared: { groups: ['temples'], listLimit: 6 },
       localized: {
         ...nearMeLabels,
-        heading: { kn: 'ಗ್ರಾಮ ನಕ್ಷೆಯಲ್ಲಿ ಧಾರ್ಮಿಕ ಸ್ಥಳಗಳು', en: 'Religious Places on the Village Map' },
+        heading: {
+          kn: 'ಗ್ರಾಮ ನಕ್ಷೆಯಲ್ಲಿ ಧಾರ್ಮಿಕ ಸ್ಥಳಗಳು',
+          en: 'Religious Places on the Village Map',
+        },
         emptyText: {
           kn: 'ಪರಿಶೀಲನೆಯ ನಂತರ ಧಾರ್ಮಿಕ ಸ್ಥಳಗಳ ಸ್ಥಳಗಳು ನಕ್ಷೆಯಲ್ಲಿ ಕಾಣಿಸುತ್ತವೆ.',
           en: 'Locations of religious places will appear on the map once verified.',
@@ -890,12 +933,14 @@ export const templesPage = {
     suggestBox(
       'temples',
       { kn: 'ಧಾರ್ಮಿಕ ಸ್ಥಳವನ್ನು ಸೂಚಿಸಿ', en: 'Suggest a Religious Place' },
-      { kn: 'ಪಟ್ಟಿಯಲ್ಲಿ ಯಾವುದಾದರೂ ದೇವಾಲಯ, ಚರ್ಚ್ ಅಥವಾ ಮಸೀದಿ ಇಲ್ಲವೇ ಅಥವಾ ಮಾಹಿತಿ ತಪ್ಪಾಗಿದೆಯೇ? ನಮಗೆ ತಿಳಿಸಿ.', en: 'Is a temple, church or masjid missing, or is some information wrong? Let us know.' },
+      {
+        kn: 'ಪಟ್ಟಿಯಲ್ಲಿ ಯಾವುದಾದರೂ ದೇವಾಲಯ, ಚರ್ಚ್ ಅಥವಾ ಮಸೀದಿ ಇಲ್ಲವೇ ಅಥವಾ ಮಾಹಿತಿ ತಪ್ಪಾಗಿದೆಯೇ? ನಮಗೆ ತಿಳಿಸಿ.',
+        en: 'Is a temple, church or masjid missing, or is some information wrong? Let us know.',
+      },
       { kn: 'ಧಾರ್ಮಿಕ ಸ್ಥಳವನ್ನು ಸೂಚಿಸಿ', en: 'Suggest a Religious Place' },
     ),
   ],
 }
-
 
 /**
  * Education section (/education). The counts come from Village Profile (owner-provided,
@@ -1011,7 +1056,10 @@ export const educationPage = {
     suggestBox(
       'education',
       { kn: 'ಸಂಸ್ಥೆಯನ್ನು ಸೂಚಿಸಿ', en: 'Suggest an Institution' },
-      { kn: 'ಯಾವುದಾದರೂ ಶಾಲೆ ಅಥವಾ ಕಾಲೇಜು ಪಟ್ಟಿಯಲ್ಲಿ ಇಲ್ಲವೇ ಅಥವಾ ಮಾಹಿತಿ ತಪ್ಪಾಗಿದೆಯೇ? ನಮಗೆ ತಿಳಿಸಿ.', en: 'Is a school or college missing, or is some information wrong? Let us know.' },
+      {
+        kn: 'ಯಾವುದಾದರೂ ಶಾಲೆ ಅಥವಾ ಕಾಲೇಜು ಪಟ್ಟಿಯಲ್ಲಿ ಇಲ್ಲವೇ ಅಥವಾ ಮಾಹಿತಿ ತಪ್ಪಾಗಿದೆಯೇ? ನಮಗೆ ತಿಳಿಸಿ.',
+        en: 'Is a school or college missing, or is some information wrong? Let us know.',
+      },
       { kn: 'ಸಂಸ್ಥೆಯನ್ನು ಸೂಚಿಸಿ', en: 'Suggest an Institution' },
     ),
   ],
@@ -1077,7 +1125,10 @@ export const healthcarePage = {
         heading: { kn: 'ಆಸ್ಪತ್ರೆಗಳು ಮತ್ತು ಚಿಕಿತ್ಸಾಲಯಗಳು', en: 'Hospitals and Clinics' },
         allLabel: { kn: 'ಎಲ್ಲಾ ಸೌಲಭ್ಯಗಳು', en: 'All Facilities' },
         locationLabel: { kn: 'ಸ್ಥಳದ ಪ್ರಕಾರ', en: 'By Location' },
-        searchPlaceholder: { kn: 'ಆಸ್ಪತ್ರೆ ಅಥವಾ ಸೇವೆ ಹುಡುಕಿ…', en: 'Search hospitals or services…' },
+        searchPlaceholder: {
+          kn: 'ಆಸ್ಪತ್ರೆ ಅಥವಾ ಸೇವೆ ಹುಡುಕಿ…',
+          en: 'Search hospitals or services…',
+        },
         emptyText: {
           kn: 'ಆಸ್ಪತ್ರೆಗಳು ಮತ್ತು ಚಿಕಿತ್ಸಾಲಯಗಳ ವಿವರಗಳನ್ನು ಪರಿಶೀಲಿಸಿ ಸೇರಿಸಿದ ನಂತರ ಇಲ್ಲಿ ಪಟ್ಟಿ ಮಾಡಲಾಗುವುದು.',
           en: 'Hospitals and clinics will be listed here once their details are verified and added.',
@@ -1131,7 +1182,10 @@ export const healthcarePage = {
     suggestBox(
       'healthcare',
       { kn: 'ಆರೋಗ್ಯ ಸೌಲಭ್ಯವನ್ನು ಸೂಚಿಸಿ', en: 'Suggest a Healthcare Facility' },
-      { kn: 'ಯಾವುದಾದರೂ ಆಸ್ಪತ್ರೆ ಅಥವಾ ಚಿಕಿತ್ಸಾಲಯ ಪಟ್ಟಿಯಲ್ಲಿ ಇಲ್ಲವೇ ಅಥವಾ ಮಾಹಿತಿ ತಪ್ಪಾಗಿದೆಯೇ? ನಮಗೆ ತಿಳಿಸಿ.', en: 'Is a hospital or clinic missing, or is some information wrong? Let us know.' },
+      {
+        kn: 'ಯಾವುದಾದರೂ ಆಸ್ಪತ್ರೆ ಅಥವಾ ಚಿಕಿತ್ಸಾಲಯ ಪಟ್ಟಿಯಲ್ಲಿ ಇಲ್ಲವೇ ಅಥವಾ ಮಾಹಿತಿ ತಪ್ಪಾಗಿದೆಯೇ? ನಮಗೆ ತಿಳಿಸಿ.',
+        en: 'Is a hospital or clinic missing, or is some information wrong? Let us know.',
+      },
       { kn: 'ಸೌಲಭ್ಯವನ್ನು ಸೂಚಿಸಿ', en: 'Suggest a Facility' },
     ),
   ],
@@ -1259,7 +1313,10 @@ export const facilitiesPage = {
     suggestBox(
       'facilities',
       { kn: 'ಸೌಲಭ್ಯವನ್ನು ಸೂಚಿಸಿ', en: 'Suggest a Facility' },
-      { kn: 'ಯಾವುದಾದರೂ ಸೌಲಭ್ಯ ಅಥವಾ ಸೇವೆ ಪಟ್ಟಿಯಲ್ಲಿ ಇಲ್ಲವೇ ಅಥವಾ ಮಾಹಿತಿ ತಪ್ಪಾಗಿದೆಯೇ? ನಮಗೆ ತಿಳಿಸಿ.', en: 'Is a facility or service missing, or is some information wrong? Let us know.' },
+      {
+        kn: 'ಯಾವುದಾದರೂ ಸೌಲಭ್ಯ ಅಥವಾ ಸೇವೆ ಪಟ್ಟಿಯಲ್ಲಿ ಇಲ್ಲವೇ ಅಥವಾ ಮಾಹಿತಿ ತಪ್ಪಾಗಿದೆಯೇ? ನಮಗೆ ತಿಳಿಸಿ.',
+        en: 'Is a facility or service missing, or is some information wrong? Let us know.',
+      },
       { kn: 'ಸೌಲಭ್ಯವನ್ನು ಸೂಚಿಸಿ', en: 'Suggest a Facility' },
     ),
   ],
@@ -1387,6 +1444,9 @@ export const newsPage = {
           copyLinkLabel: { kn: 'ಲಿಂಕ್ ನಕಲಿಸಿ', en: 'Copy link' },
           copiedLabel: { kn: 'ಲಿಂಕ್ ನಕಲಿಸಲಾಗಿದೆ', en: 'Link copied' },
           whatsappLabel: { kn: 'ವಾಟ್ಸಾಪ್', en: 'WhatsApp' },
+          viewPictureLabel: { kn: 'ಪೂರ್ಣ ಗಾತ್ರದಲ್ಲಿ ನೋಡಿ', en: 'View full size' },
+          downloadLabel: { kn: 'ಚಿತ್ರ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ', en: 'Download picture' },
+          closeLabel: { kn: 'ಮುಚ್ಚಿ', en: 'Close' },
           relatedHeading: { kn: 'ಸಂಬಂಧಿತ ಸುದ್ದಿ', en: 'Related News' },
           backLabel: { kn: 'ಎಲ್ಲಾ ಸುದ್ದಿ', en: 'All news' },
           unavailableTitle: { kn: 'ಕನ್ನಡದಲ್ಲಿ ಲಭ್ಯವಿಲ್ಲ', en: 'Not available in English' },

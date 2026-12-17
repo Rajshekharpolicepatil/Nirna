@@ -1,4 +1,7 @@
 import type { Metadata, Viewport } from 'next'
+import { CorrectionsBox } from '@/components/corrections/CorrectionsBox'
+import { CorrectionsPanel } from '@/components/corrections/CorrectionsPanel'
+import { correctionsFrom } from '@/components/corrections/contact'
 import { Inter, Noto_Sans_Kannada, Noto_Serif, Noto_Serif_Kannada } from 'next/font/google'
 import { notFound } from 'next/navigation'
 
@@ -89,13 +92,21 @@ export default async function LocaleLayout({ children, params }: LayoutProps<'/[
     process.env.NEXT_PUBLIC_DISABLE_INSTALL_PROMPT === 'true',
   )
   const showInstall = promptSettings.enabled && !preview
+  // "Help us keep the information correct" (Site Settings › Corrections notice).
+  const corrections = correctionsFrom(settings)
 
   return (
     <html lang={localeTags[locale]} className={fontVariables}>
       <body className="min-h-screen bg-page font-sans text-ink antialiased">
         {/* Keeps Chrome's install offer if it arrives before the page is interactive. */}
         {showInstall && <script dangerouslySetInnerHTML={{ __html: EARLY_CAPTURE_SCRIPT }} />}
-        <JsonLd nodes={[websiteLd(settings, locale), organizationLd(settings, locale), villageLd(village, locale)]} />
+        <JsonLd
+          nodes={[
+            websiteLd(settings, locale),
+            organizationLd(settings, locale),
+            villageLd(village, locale),
+          ]}
+        />
         <a
           href="#main"
           className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded focus:bg-accent focus:px-4 focus:py-2 focus:text-accent-foreground"
@@ -125,11 +136,18 @@ export default async function LocaleLayout({ children, params }: LayoutProps<'/[
           </>
         )}
 
-        <SiteHeader locale={locale} t={t} logo={chrome.logo} items={chrome.navItems} account={chrome.account} />
+        <SiteHeader
+          locale={locale}
+          t={t}
+          logo={chrome.logo}
+          items={chrome.navItems}
+          account={chrome.account}
+        />
         {/* Stage 3.5: live emergency alerts on every page (asked for on each view; pages are cached). */}
         <EmergencyBanner locale={locale} />
 
         <main id="main">{children}</main>
+        {corrections && <CorrectionsBox texts={corrections} />}
 
         <SiteFooter
           locale={locale}
@@ -139,11 +157,14 @@ export default async function LocaleLayout({ children, params }: LayoutProps<'/[
           copyright={chrome.footer.copyright}
         />
 
-        {!preview && <ServiceWorker
+        {!preview && (
+          <ServiceWorker
             updateText={installTexts.updateText}
             updateButton={installTexts.updateButton}
             closeLabel={installTexts.closeLabel}
-          />}
+          />
+        )}
+        {corrections && !preview && <CorrectionsPanel texts={corrections} />}
         {showInstall && <InstallPrompt settings={promptSettings} texts={installTexts} />}
       </body>
     </html>

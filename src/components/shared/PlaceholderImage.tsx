@@ -6,7 +6,7 @@ import Image from 'next/image'
  * or generated picture is never presented as a real Nirna landmark.
  */
 type Props = {
-  image?: { src: string; alt: string; isIllustrative?: boolean }
+  image?: { src: string; alt: string; isIllustrative?: boolean; width?: number; height?: number }
   /** Visible label on uploaded images that are not genuine Nirna photos */
   illustrativeLabel?: string
   /** Accessible description used for the placeholder */
@@ -19,6 +19,8 @@ type Props = {
   sizes?: string
   priority?: boolean
   tone?: 'light' | 'dark'
+  /** 'whole': the full picture at its own shape (posters), never cropped; needs width/height. */
+  fit?: 'cover' | 'whole'
 }
 
 export function PlaceholderImage({
@@ -31,7 +33,30 @@ export function PlaceholderImage({
   sizes = '(min-width: 1024px) 25vw, 50vw',
   priority = false,
   tone = 'light',
+  fit = 'cover',
 }: Props) {
+  if (image && fit === 'whole' && image.width && image.height) {
+    return (
+      <div className={`relative flex justify-center overflow-hidden bg-surface-muted ${className}`}>
+        <Image
+          src={image.src}
+          alt={image.alt}
+          width={image.width}
+          height={image.height}
+          sizes={sizes}
+          priority={priority}
+          className="h-auto max-h-[85vh] w-full object-contain"
+        />
+        {image.isIllustrative && illustrativeLabel && (
+          <span
+            className={`absolute ${labelClassName} rounded-full bg-black/45 px-2.5 py-0.5 text-xs font-medium text-white`}
+          >
+            {illustrativeLabel}
+          </span>
+        )}
+      </div>
+    )
+  }
   if (image) {
     return (
       <div className={`relative overflow-hidden ${className}`}>

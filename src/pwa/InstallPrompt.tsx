@@ -16,6 +16,7 @@ import {
   type PromptSettings,
 } from './rules'
 import type { InstallTexts } from './texts'
+import { SHOWN_THIS_VISIT_KEY } from '@/components/corrections/contact'
 
 /** Wait this long on a page before showing the card. */
 const SHOW_DELAY_MS = 1200
@@ -83,7 +84,13 @@ function IosSteps({ text, shareLabel }: { text: string; shareLabel: string }) {
  * It slides in (not with reduced motion) without taking focus; Escape or × closes it, and focus
  * goes back to where it was before the visitor moved into the card.
  */
-export function InstallPrompt({ settings, texts }: { settings: PromptSettings; texts: InstallTexts }) {
+export function InstallPrompt({
+  settings,
+  texts,
+}: {
+  settings: PromptSettings
+  texts: InstallTexts
+}) {
   const pathname = usePathname()
   const [installEvent, setInstallEvent] = useState<InstallEvent | null>(null)
   const [mode, setMode] = useState<InstallMode | null>(null)
@@ -126,10 +133,16 @@ export function InstallPrompt({ settings, texts }: { settings: PromptSettings; t
   useEffect(() => {
     if (mode) return
     const timer = window.setTimeout(() => {
+      // Never on the same visit as the corrections notice: one popup at a time.
+      if (read(() => sessionStorage, SHOWN_THIS_VISIT_KEY)) return
       const next = promptMode({
         settings,
         installed: isInstalled(),
-        snoozed: isSnoozed(Number(read(() => localStorage, DISMISSED_KEY)) || null, Date.now(), settings.snoozeDays),
+        snoozed: isSnoozed(
+          Number(read(() => localStorage, DISMISSED_KEY)) || null,
+          Date.now(),
+          settings.snoozeDays,
+        ),
         pages: pages.current,
         hasInstallEvent: Boolean(installEvent),
         userAgent: navigator.userAgent,
@@ -182,13 +195,23 @@ export function InstallPrompt({ settings, texts }: { settings: PromptSettings; t
     >
       {/* A static file: the image optimiser only takes CMS photos. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/icons/icon-192.png" alt="" width={48} height={48} className="size-12 shrink-0 rounded-xl shadow-sm" />
+      <img
+        src="/icons/icon-192.png"
+        alt=""
+        width={48}
+        height={48}
+        className="size-12 shrink-0 rounded-xl shadow-sm"
+      />
       <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <h2 id="pwa-install-heading" className="font-semibold leading-snug text-primary">
+        <h2 id="pwa-install-heading" className="leading-snug font-semibold text-primary">
           {texts.heading}
         </h2>
         <p className="text-sm leading-relaxed text-ink-muted">
-          {mode === 'install' ? texts.installText : <IosSteps text={texts.iosText} shareLabel={texts.shareLabel} />}
+          {mode === 'install' ? (
+            texts.installText
+          ) : (
+            <IosSteps text={texts.iosText} shareLabel={texts.shareLabel} />
+          )}
         </p>
         <div className="mt-2 flex flex-wrap gap-2">
           {mode === 'install' && (
@@ -215,7 +238,15 @@ export function InstallPrompt({ settings, texts }: { settings: PromptSettings; t
         aria-label={texts.closeLabel || texts.laterButton}
         className="-m-1 flex size-9 shrink-0 items-center justify-center rounded-full text-ink-muted hover:bg-primary-soft hover:text-primary focus-visible:outline-2 focus-visible:outline-accent"
       >
-        <svg aria-hidden viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round">
+        <svg
+          aria-hidden
+          viewBox="0 0 24 24"
+          className="size-5"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={2}
+          strokeLinecap="round"
+        >
           <path d="M6 6l12 12M18 6 6 18" />
         </svg>
       </button>

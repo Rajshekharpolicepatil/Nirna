@@ -10,9 +10,16 @@ import { formatEventWhen, hasEnded } from '@/lib/events/dates'
 import { richTextToPlain } from '@/seo/documents'
 import { breadcrumbLd, eventLd } from '@/seo/jsonLd'
 import { generateMeta } from '@/seo/metadata'
-import { resolveImage } from '@/utilities/media'
-import { getEventBySlug, getEventSlugs, getNamedLocales, getPageBySlug, getSiteSettings } from '@/utilities/queries'
+import { pictureFileName, resolveImage } from '@/utilities/media'
+import {
+  getEventBySlug,
+  getEventSlugs,
+  getNamedLocales,
+  getPageBySlug,
+  getSiteSettings,
+} from '@/utilities/queries'
 import { docPath } from '@/utilities/routes'
+import { absoluteUrl } from '@/utilities/siteUrl'
 
 /** Page that holds the Upcoming events box: its hero gives the breadcrumb, the box the words. */
 const LIST_PAGE = 'news'
@@ -32,7 +39,9 @@ async function findEvent(slug: string, locale: Parameters<typeof getEventBySlug>
   return doc?.name ? doc : null
 }
 
-export async function generateMetadata({ params }: PageProps<'/[locale]/events/[slug]'>): Promise<Metadata> {
+export async function generateMetadata({
+  params,
+}: PageProps<'/[locale]/events/[slug]'>): Promise<Metadata> {
   const { locale, slug } = await params
   if (!isLocale(locale)) return {}
   const doc = await findEvent(slug, locale)
@@ -47,14 +56,25 @@ export default async function EventPage({ params }: PageProps<'/[locale]/events/
   const doc = await findEvent(slug, locale)
   if (!doc) notFound()
 
-  const [page, settings] = await Promise.all([getPageBySlug(LIST_PAGE, locale), getSiteSettings(locale)])
+  const [page, settings] = await Promise.all([
+    getPageBySlug(LIST_PAGE, locale),
+    getSiteSettings(locale),
+  ])
   const hero = page?.layout?.find((b) => b.blockType === 'pageHero')
   const box = page?.layout?.find((b) => b.blockType === 'upcomingEvents')
+  // Share / download words: the same as on Village Updates (the page's Village Updates box).
+  const portal = page?.layout?.find((b) => b.blockType === 'newsPortal')
+  const a = (portal && 'article' in portal ? portal.article : null) ?? {}
   const backHref = docPath('pages', LIST_PAGE, locale)
   const crumbs = hero
-    ? pageHeroCrumbs(hero, locale).map((c, i, all) => (i === all.length - 1 ? { ...c, href: backHref } : c))
+    ? pageHeroCrumbs(hero, locale).map((c, i, all) =>
+        i === all.length - 1 ? { ...c, href: backHref } : c,
+      )
     : []
-  const place = doc.place && typeof doc.place === 'object' && doc.place.name && doc.place.slug ? doc.place : undefined
+  const place =
+    doc.place && typeof doc.place === 'object' && doc.place.name && doc.place.slug
+      ? doc.place
+      : undefined
 
   return (
     <>
@@ -74,7 +94,10 @@ export default async function EventPage({ params }: PageProps<'/[locale]/events/
           when: formatEventWhen(doc.startDate, doc.endDate, locale),
           startDate: doc.startDate,
           location: doc.location?.trim() || undefined,
-          place: place && { name: place.name, href: docPath('places', place.slug, locale, place.category) },
+          place: place && {
+            name: place.name,
+            href: docPath('places', place.slug, locale, place.category),
+          },
           description: richTextToPlain(doc.description) ? doc.description : undefined,
           images: (doc.images ?? []).map((img) => resolveImage(img)).filter((i) => i !== undefined),
           ended: hasEnded(doc.startDate, doc.endDate),
@@ -82,6 +105,21 @@ export default async function EventPage({ params }: PageProps<'/[locale]/events/
         crumbs={crumbs}
         backHref={backHref}
         labels={box?.detail ?? {}}
+        share={{
+          url: absoluteUrl(docPath('events', doc.slug, locale)),
+          labels: {
+            share: a.shareLabel ?? '',
+            copy: a.copyLinkLabel ?? '',
+            copied: a.copiedLabel ?? '',
+            whatsapp: a.whatsappLabel ?? '',
+          },
+        }}
+        poster={{
+          view: a.viewPictureLabel ?? '',
+          download: a.downloadLabel ?? '',
+          close: a.closeLabel ?? '',
+        }}
+        fileName={pictureFileName(doc.slug, doc.images?.[0])}
         locale={locale}
         t={getDictionary(locale)}
       />

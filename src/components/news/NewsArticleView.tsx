@@ -6,13 +6,13 @@ import { JsonLd } from '@/components/JsonLd'
 import { RichText } from '@/components/RichText'
 import { Container } from '@/components/shared/Container'
 import { Icon } from '@/components/shared/Icon'
-import { PlaceholderImage } from '@/components/shared/PlaceholderImage'
+import { PosterViewer } from '@/components/shared/PosterViewer'
 import type { Locale } from '@/i18n/config'
 import type { Dictionary } from '@/i18n/dictionaries/en'
 import type { News, NewsPortalBlock } from '@/payload-types'
 import { breadcrumbLd, newsArticleLd } from '@/seo/jsonLd'
 import { richTextToPlain } from '@/seo/documents'
-import { resolveImage } from '@/utilities/media'
+import { pictureFileName, resolveImage } from '@/utilities/media'
 import { docPath } from '@/utilities/routes'
 import { absoluteUrl } from '@/utilities/siteUrl'
 
@@ -45,7 +45,9 @@ export function NewsArticleView({
   t: Dictionary
 }) {
   const a = portal?.article ?? {}
-  const labels = portal ? portalLabels(portal) : { category: {}, location: {} as Record<string, string> }
+  const labels = portal
+    ? portalLabels(portal)
+    : { category: {}, location: {} as Record<string, string> }
   const external = EXTERNAL.has(doc.newsOrigin)
   const image = external ? undefined : resolveImage(doc.featuredImage)
   const path = docPath('news', doc.slug, locale)
@@ -85,7 +87,10 @@ export function NewsArticleView({
               <>
                 <li aria-hidden>/</li>
                 <li>
-                  <Link href={`/${locale}/news/${doc.coverageLocation}`} className="hover:text-primary hover:underline">
+                  <Link
+                    href={`/${locale}/news/${doc.coverageLocation}`}
+                    className="hover:text-primary hover:underline"
+                  >
                     {locationLabel}
                   </Link>
                 </li>
@@ -95,20 +100,27 @@ export function NewsArticleView({
         </nav>
 
         <div className="mt-5 flex flex-wrap items-center gap-2 text-xs font-semibold">
-          <span className={`rounded-full px-3 py-1 ${external ? 'bg-[#e8eefc] text-[#1e3a8a]' : 'bg-primary-soft text-primary'}`}>
+          <span
+            className={`rounded-full px-3 py-1 ${external ? 'bg-[#e8eefc] text-[#1e3a8a]' : 'bg-primary-soft text-primary'}`}
+          >
             {external ? portal?.externalBadge : portal?.nirnaBadge}
           </span>
           {(labels.category as Record<string, string>)[doc.category] && (
-            <span className="rounded-full bg-surface-muted px-3 py-1 text-ink">{(labels.category as Record<string, string>)[doc.category]}</span>
+            <span className="rounded-full bg-surface-muted px-3 py-1 text-ink">
+              {(labels.category as Record<string, string>)[doc.category]}
+            </span>
           )}
         </div>
 
-        <h1 className="mt-3 font-heading text-3xl leading-tight font-bold text-ink sm:text-4xl">{doc.title}</h1>
+        <h1 className="mt-3 font-heading text-3xl leading-tight font-bold text-ink sm:text-4xl">
+          {doc.title}
+        </h1>
 
         <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink-muted">
           {doc.publishedAt && (
             <span>
-              {a.publishedLabel} <time dateTime={doc.publishedAt}>{formatDate(doc.publishedAt, locale)}</time>
+              {a.publishedLabel}{' '}
+              <time dateTime={doc.publishedAt}>{formatDate(doc.publishedAt, locale)}</time>
             </span>
           )}
           {!external && doc.authorName && (
@@ -125,14 +137,18 @@ export function NewsArticleView({
 
         {image && (
           <figure className="mt-6">
-            <PlaceholderImage
+            <PosterViewer
               image={image}
-              illustrativeLabel={t.placeholder.illustrative}
-              placeholderAlt={t.placeholder.photoAlt(doc.title ?? '')}
-              label={t.placeholder.photo}
+              fileName={pictureFileName(doc.slug, doc.featuredImage)}
+              labels={{
+                view: a.viewPictureLabel ?? '',
+                download: a.downloadLabel ?? '',
+                close: a.closeLabel ?? '',
+                illustrative: t.placeholder.illustrative,
+              }}
               priority
               sizes="(min-width: 768px) 768px, 100vw"
-              className="aspect-[16/9] rounded-2xl"
+              className={image.width && image.height ? 'rounded-2xl' : 'aspect-[16/9] rounded-2xl'}
             />
             {(doc.imageCaption || doc.imageCredit) && (
               <figcaption className="mt-2 text-sm text-ink-muted">
@@ -147,7 +163,9 @@ export function NewsArticleView({
           </figure>
         )}
 
-        {doc.summary && <p className="mt-6 text-lg leading-relaxed font-medium text-ink">{doc.summary}</p>}
+        {doc.summary && (
+          <p className="mt-6 text-lg leading-relaxed font-medium text-ink">{doc.summary}</p>
+        )}
         {body && (
           <div className="mt-6">
             <RichText data={body as RichValue} locale={locale} enableGutter={false} />
@@ -156,8 +174,14 @@ export function NewsArticleView({
 
         {external && (
           <aside className="mt-8 rounded-2xl border border-[#c7d4f5] bg-[#f3f6fd] p-5">
-            {a.externalNote && <p className="text-sm text-ink">{a.externalNote.replace('{source}', doc.sourceName ?? '')}</p>}
-            {doc.sourceAttribution && <p className="mt-2 text-xs text-ink-muted">{doc.sourceAttribution}</p>}
+            {a.externalNote && (
+              <p className="text-sm text-ink">
+                {a.externalNote.replace('{source}', doc.sourceName ?? '')}
+              </p>
+            )}
+            {doc.sourceAttribution && (
+              <p className="mt-2 text-xs text-ink-muted">{doc.sourceAttribution}</p>
+            )}
             {doc.originalPublishedAt && (
               <p className="mt-1 text-xs text-ink-muted">
                 {a.originalPublishedLabel} {formatDate(doc.originalPublishedAt, locale)}
@@ -181,12 +205,20 @@ export function NewsArticleView({
           <ShareButtons
             url={url}
             title={doc.title ?? ''}
-            labels={{ share: a.shareLabel ?? '', copy: a.copyLinkLabel ?? '', copied: a.copiedLabel ?? '', whatsapp: a.whatsappLabel ?? '' }}
+            labels={{
+              share: a.shareLabel ?? '',
+              copy: a.copyLinkLabel ?? '',
+              copied: a.copiedLabel ?? '',
+              whatsapp: a.whatsappLabel ?? '',
+            }}
           />
         </div>
 
         <p className="mt-6">
-          <Link href={`/${locale}/news`} className="inline-flex items-center gap-2 text-sm font-semibold text-primary hover:underline">
+          <Link
+            href={`/${locale}/news`}
+            className="inline-flex items-center gap-2 text-sm font-semibold text-primary hover:underline"
+          >
             <Icon name="arrowRight" className="size-4 rotate-180" />
             {a.backLabel}
           </Link>
@@ -217,8 +249,15 @@ export function NewsArticleView({
                         external: ext,
                         sourceName: ext ? r.sourceName : undefined,
                       }}
-                      badges={{ nirna: portal?.nirnaBadge ?? '', external: portal?.externalBadge ?? '' }}
-                      placeholder={{ label: t.placeholder.photo, illustrative: t.placeholder.illustrative, alt: t.placeholder.photoAlt(r.title ?? '') }}
+                      badges={{
+                        nirna: portal?.nirnaBadge ?? '',
+                        external: portal?.externalBadge ?? '',
+                      }}
+                      placeholder={{
+                        label: t.placeholder.photo,
+                        illustrative: t.placeholder.illustrative,
+                        alt: t.placeholder.photoAlt(r.title ?? ''),
+                      }}
                     />
                   </li>
                 )
