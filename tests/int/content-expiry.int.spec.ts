@@ -5,9 +5,9 @@ import { runContentExpiry, TRASH_DAYS } from '@/lib/content/expiry'
 import config from '@/payload.config'
 
 /**
- * Content expiry (December 2026): expired Village Updates, ended events and expired announcements
- * move to the Trash; anything in the Trash for 30 days is deleted for good; nothing else is
- * touched. LOCAL test database; everything created here is removed afterwards.
+ * Content expiry (December 2026): Village Updates, Events and Announcements whose optional expiry
+ * date and time has passed are off the public site at once and move to the Trash on the daily run;
+ * anything in the Trash for 30 days is deleted for good; nothing else is touched. LOCAL test database; everything created here is removed afterwards.
  */
 let payload: Payload
 const run = `ce${Date.now().toString(36)}`
@@ -25,7 +25,8 @@ async function make(slug: CollectionSlug, data: Record<string, unknown>) {
 }
 const news = (title: string, extra: Record<string, unknown> = {}) =>
   make('news', { title: `${title} ${run}`, newsOrigin: 'admin', sourceType: 'official-announcement', category: 'other', status: 'published', _status: 'published', ...extra })
-const event = (name: string, startDate: string, endDate?: string) => make('events', { name: `${name} ${run}`, startDate, endDate, _status: 'published' })
+const event = (name: string, startDate: string, endDate?: string, expiresAt?: string) =>
+  make('events', { name: `${name} ${run}`, startDate, endDate, expiresAt, _status: 'published' })
 const announcement = (title: string, expiresAt?: string) => make('announcements', { title: `${title} ${run}`, category: 'general', expiresAt, _status: 'draft' }) // draft: no resident notices are sent
 
 const state = async (slug: CollectionSlug, id: number) => {
@@ -40,10 +41,9 @@ beforeAll(async () => {
   ids.newsExpired = await news('Expired update', { expiresAt: ago(1) })
   ids.newsFuture = await news('Future update', { expiresAt: ahead(5) })
   ids.newsNoDate = await news('Undated update')
-  ids.eventEnded = await event('Ended event', ago(3), ago(2))
-  ids.eventStartOnlyPast = await event('Past one-time event', ago(2))
-  ids.eventUpcoming = await event('Upcoming event', ahead(2), ahead(3))
-  ids.eventRunning = await event('Running event', ago(1), ahead(1))
+  ids.eventExpired = await event('Expired event', ago(3), ago(2), ago(1))
+  ids.eventEndedKept = await event('Ended event without expiry (kept, like the Jatra)', ago(3), ago(2))
+  ids.eventFuture = await event('Event expiring later', ago(1), ahead(1), ahead(2))
   ids.annExpired = await announcement('Expired notice', ago(1))
   ids.annLive = await announcement('Live notice', ahead(3))
   ids.annNoExpiry = await announcement('Standing notice')
@@ -60,7 +60,19 @@ afterAll(async () => {
   }
 })
 
+const publicCount = async (slug: 'news' | 'events', id: number) =>
+  (await payload.find({ collection: slug, where: { id: { equals: id } }, overrideAccess: false, depth: 0 })).totalDocs
+
 describe('Content expiry', () => {
+  it('hides expired items from the public at their time, before the daily run', async () => {
+    expect(await publicCount('news', ids.newsExpired)).toBe(0)
+    expect(await publicCount('news', ids.newsFuture)).toBe(1)
+    expect(await publicCount('news', ids.newsNoDate)).toBe(1)
+    expect(await publicCount('events', ids.eventExpired)).toBe(0)
+    expect(await publicCount('events', ids.eventEndedKept)).toBe(1)
+    expect(await publicCount('events', ids.eventFuture)).toBe(1)
+  })
+
   it('moves expired content to the Trash and deletes old Trash, leaving everything else', async () => {
     const result = await runContentExpiry(payload, now)
     expect(result.failed).toBe(0)
@@ -68,10 +80,9 @@ describe('Content expiry', () => {
     expect(await state('news', ids.newsExpired)).toBe('trashed')
     expect(await state('news', ids.newsFuture)).toBe('live')
     expect(await state('news', ids.newsNoDate)).toBe('live')
-    expect(await state('events', ids.eventEnded)).toBe('trashed')
-    expect(await state('events', ids.eventStartOnlyPast)).toBe('trashed')
-    expect(await state('events', ids.eventUpcoming)).toBe('live')
-    expect(await state('events', ids.eventRunning)).toBe('live')
+    expect(await state('events', ids.eventExpired)).toBe('trashed')
+    expect(await state('events', ids.eventEndedKept)).toBe('live')
+    expect(await state('events', ids.eventFuture)).toBe('live')
     expect(await state('announcements', ids.annExpired)).toBe('trashed')
     expect(await state('announcements', ids.annLive)).toBe('live')
     expect(await state('announcements', ids.annNoExpiry)).toBe('live')

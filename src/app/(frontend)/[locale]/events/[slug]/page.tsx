@@ -17,9 +17,9 @@ import { docPath } from '@/utilities/routes'
 /** Page that holds the Upcoming events box: its hero gives the breadcrumb, the box the words. */
 const LIST_PAGE = 'news'
 
-// Built ahead for published events; refreshed when any content is saved, and at least hourly so
-// "This event has ended" appears on time.
-export const revalidate = 3600
+// Built ahead for published events; refreshed when any content is saved, and at least every 15
+// minutes so "This event has ended" appears, and an expired event leaves, on time.
+export const revalidate = 900
 
 export const generateStaticParams = async () => {
   const slugs = await getEventSlugs()

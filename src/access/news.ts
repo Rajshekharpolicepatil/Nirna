@@ -1,5 +1,7 @@
 import type { Access, FieldAccess, Where } from 'payload'
 
+import { notExpired } from '@/lib/content/notExpired'
+
 import { can, staffAccess, versionScopeWhere } from './permissions'
 import { isReporter, isSuperAdmin } from './roles'
 
@@ -25,8 +27,10 @@ export const ownReporterArticles = (userId: number | string): Where => ({
 export const newsRead: Access = ({ req }) => {
   if (isSuperAdmin(req.user) || isReporter(req.user)) return true
   const scoped = staffAccess(req.user, 'news', 'view')
-  if (scoped === false) return PUBLISHED
-  return scoped === true ? true : { or: [PUBLISHED, scoped] }
+  // The public sees published articles until their "Expires on" moment.
+  const publicNews: Where = { and: [PUBLISHED, notExpired()] }
+  if (scoped === false) return publicNews
+  return scoped === true ? true : { or: [publicNews, scoped] }
 }
 
 /** Revision history: the same people who may see unpublished articles. */

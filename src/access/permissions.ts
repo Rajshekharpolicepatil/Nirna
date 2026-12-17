@@ -251,12 +251,14 @@ const PUBLISHED: Where = { _status: { equals: 'published' } }
  * what their View switch and scope allow. Draft history (versions) follows the same rule —
  * Payload's default would let ANY signed-in account read drafts.
  */
-export function moduleAccess(module: ModuleKey) {
+export function moduleAccess(module: ModuleKey, { publicAlso }: { publicAlso?: () => Where } = {}) {
   const read: Access = ({ req }) => {
     if (isSuperAdmin(req.user)) return true
     const scoped = staffAccess(req.user, module, 'view')
-    if (scoped === false) return PUBLISHED
-    return scoped === true ? true : { or: [PUBLISHED, scoped] }
+    // `publicAlso`: an extra condition for what the public sees (Events: not yet expired).
+    const visible: Where = publicAlso ? { and: [PUBLISHED, publicAlso()] } : PUBLISHED
+    if (scoped === false) return visible
+    return scoped === true ? true : { or: [visible, scoped] }
   }
   const readVersions: Access = ({ req }) => versionScopeWhere(req.user, module)
   return {

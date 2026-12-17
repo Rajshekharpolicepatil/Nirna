@@ -23,6 +23,7 @@ import * as migration_20261215_041721_media_folders from './20261215_041721_medi
 import * as migration_20261215_071813_kannada_village_name from './20261215_071813_kannada_village_name';
 import * as migration_20261215_092002_pwa_install from './20261215_092002_pwa_install';
 import * as migration_20261216_143717_content_expiry from './20261216_143717_content_expiry';
+import * as migration_20261216_151616_event_expiry from './20261216_151616_event_expiry';
 
 export const migrations = [
   {
@@ -148,6 +149,11 @@ export const migrations = [
   {
     up: migration_20261216_143717_content_expiry.up,
     down: migration_20261216_143717_content_expiry.down,
-    name: '20261216_143717_content_expiry'
+    name: '20261216_143717_content_expiry',
+  },
+  {
+    up: migration_20261216_151616_event_expiry.up,
+    down: migration_20261216_151616_event_expiry.down,
+    name: '20261216_151616_event_expiry'
   },
 ];

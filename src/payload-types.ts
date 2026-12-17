@@ -515,7 +515,7 @@ export interface News {
    */
   publishedAt?: string | null;
   /**
-   * Optional. From the morning of this day it leaves the website and goes to the Trash (deleted for good 30 days later). Empty = stays.
+   * Optional. At this date and time it leaves the website; the next morning (6 AM) it moves to the Trash, deleted for good 30 days later. Empty = stays.
    */
   expiresAt?: string | null;
   /**
@@ -903,9 +903,6 @@ export interface Event {
    */
   slug: string;
   startDate: string;
-  /**
-   * The morning after the event ends (or starts, if no end), it moves to the Trash; deleted for good 30 days later.
-   */
   endDate?: string | null;
   description?: {
     root: {
@@ -947,6 +944,10 @@ export interface Event {
      */
     canonicalUrl?: string | null;
   };
+  /**
+   * Optional. At this date and time it leaves the website; the next morning (6 AM) it moves to the Trash, deleted for good 30 days later. Empty = stays, also after the event has ended.
+   */
+  expiresAt?: string | null;
   /**
    * Staff with “Assigned records only” can work on this record. Does not grant any permission by itself.
    */
@@ -5086,6 +5087,7 @@ export interface EventsSelect<T extends boolean = true> {
         noindex?: T;
         canonicalUrl?: T;
       };
+  expiresAt?: T;
   assignedTo?: T;
   reviewStatus?: T;
   reviewRequestNote?: T;

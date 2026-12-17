@@ -7,6 +7,10 @@ import { getPublishedPageSlugs } from '@/utilities/queries'
 import { docPath, HOME_SLUG, PAGE_PATHS } from '@/utilities/routes'
 
 /** Any other CMS page, e.g. /kn/about, built from blocks. */
+// Rebuilt when content is saved, and at least every 15 minutes so Village Updates and Events
+// leave the page at their "Expires on" time (lib/content/notExpired.ts).
+export const revalidate = 900
+
 export async function generateStaticParams() {
   // The homepage and section pages (e.g. /places/temples) have their own routes.
   const slugs = (await getPublishedPageSlugs()).filter(

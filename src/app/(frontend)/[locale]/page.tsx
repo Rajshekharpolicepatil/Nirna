@@ -10,6 +10,10 @@ import { getPageBySlug } from '@/utilities/queries'
 import { HOME_SLUG } from '@/utilities/routes'
 
 /** Homepage: the published Pages document with slug "home", built from blocks in the CMS. */
+// Rebuilt when content is saved, and at least every 15 minutes so Village Updates and Events
+// leave the page at their "Expires on" time (lib/content/notExpired.ts).
+export const revalidate = 900
+
 export async function generateMetadata({ params }: PageProps<'/[locale]'>): Promise<Metadata> {
   const { locale } = await params
   if (!isLocale(locale)) return {}
