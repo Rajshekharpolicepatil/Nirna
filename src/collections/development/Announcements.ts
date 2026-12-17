@@ -126,43 +126,59 @@ export const Announcements: CollectionConfig = withContentWorkflow({
   fields: [
     { name: 'title', type: 'text', required: true, localized: true, maxLength: 160 },
     slugField('title', { fallback: () => `announcement-${Date.now().toString(36)}` }),
+    // Layout only (unnamed tabs keep every field where it is in the database).
     {
-      name: 'category',
-      type: 'select',
-      required: true,
-      defaultValue: 'general',
-      index: true,
-      options: [...ANNOUNCEMENT_CATEGORIES],
-      admin: { description: 'Emergency alerts need Publish permission, must expire within 7 days, and are shown on every page while live.' },
-    },
-    { name: 'summary', type: 'textarea', localized: true, maxLength: 300, admin: { description: 'One or two sentences: shown in lists, the banner and the residents’ notice.' } },
-    { name: 'body', type: 'richText', localized: true },
-    {
-      type: 'row',
-      fields: [
+      type: 'tabs',
+      tabs: [
         {
-          name: 'publishFrom',
-          type: 'date',
-          admin: { width: '50%', date: { pickerAppearance: 'dayAndTime', timeIntervals: 15 }, description: 'Empty = as soon as it is published.' },
-        },
-        { name: 'expiresAt', label: 'Expires', type: 'date', index: true, admin: { width: '50%', date: { pickerAppearance: 'dayAndTime', timeIntervals: 15 }, description: 'Then it leaves the live list. At the next morning run it moves to the Trash; deleted for good 30 days later.' } },
-      ],
-    },
-    {
-      type: 'row',
-      fields: [
-        { name: 'liveFrom', label: 'Visible from', type: 'date', index: true, access: serverOnly, admin: { readOnly: true, width: '33%', date: { pickerAppearance: 'dayAndTime' } } },
-        { name: 'noticesSentAt', label: 'Residents notified', type: 'date', access: { read: internal, ...serverOnly }, admin: { readOnly: true, width: '33%', date: { pickerAppearance: 'dayAndTime' } } },
-        {
-          name: 'issuedByRole',
-          label: 'Issued by',
-          type: 'select',
-          options: [
-            { label: 'Super Admin', value: 'super-admin' },
-            { label: 'Panchayat staff', value: 'staff' },
+          label: 'Content',
+          fields: [
+            {
+              name: 'category',
+              type: 'select',
+              required: true,
+              defaultValue: 'general',
+              index: true,
+              options: [...ANNOUNCEMENT_CATEGORIES],
+              admin: { description: 'Emergency alerts need Publish permission, must expire within 7 days, and are shown on every page while live.' },
+            },
+            { name: 'summary', type: 'textarea', localized: true, maxLength: 300, admin: { description: 'One or two sentences: shown in lists, the banner and the residents’ notice.' } },
+            { name: 'body', type: 'richText', localized: true },
           ],
-          access: serverOnly,
-          admin: { readOnly: true, width: '34%', description: 'The role (never the person) shown on emergency alerts.' },
+        },
+        {
+          label: 'Timing & notice',
+          fields: [
+            {
+              type: 'row',
+              fields: [
+                {
+                  name: 'publishFrom',
+                  type: 'date',
+                  admin: { width: '50%', date: { pickerAppearance: 'dayAndTime', timeIntervals: 15 }, description: 'Empty = as soon as it is published.' },
+                },
+                { name: 'expiresAt', label: 'Expires', type: 'date', index: true, admin: { width: '50%', date: { pickerAppearance: 'dayAndTime', timeIntervals: 15 }, description: 'Then it leaves the live list. At the next morning run it moves to the Trash; deleted for good 30 days later.' } },
+              ],
+            },
+            {
+              type: 'row',
+              fields: [
+                { name: 'liveFrom', label: 'Visible from', type: 'date', index: true, access: serverOnly, admin: { readOnly: true, width: '33%', date: { pickerAppearance: 'dayAndTime' } } },
+                { name: 'noticesSentAt', label: 'Residents notified', type: 'date', access: { read: internal, ...serverOnly }, admin: { readOnly: true, width: '33%', date: { pickerAppearance: 'dayAndTime' } } },
+                {
+                  name: 'issuedByRole',
+                  label: 'Issued by',
+                  type: 'select',
+                  options: [
+                    { label: 'Super Admin', value: 'super-admin' },
+                    { label: 'Panchayat staff', value: 'staff' },
+                  ],
+                  access: serverOnly,
+                  admin: { readOnly: true, width: '34%', description: 'The role (never the person) shown on emergency alerts.' },
+                },
+              ],
+            },
+          ],
         },
       ],
     },

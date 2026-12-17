@@ -95,133 +95,145 @@ export const DevelopmentProjects: CollectionConfig = withContentWorkflow({
       hooks: { afterRead: [({ data }) => (data?.id && data?.createdAt ? projectReference(data.id, data.createdAt) : null)] },
     },
     { name: 'title', type: 'text', required: true, localized: true, maxLength: 160 },
-    { name: 'summary', type: 'textarea', localized: true, maxLength: 300, admin: { description: 'One or two sentences for lists and cards.' } },
-    { name: 'description', type: 'richText', localized: true },
+    // Layout only (unnamed tabs keep every field where it is in the database).
     {
-      type: 'row',
-      fields: [
-        { name: 'category', type: 'select', required: true, options: [...PROJECT_CATEGORIES], admin: { width: '50%' } },
+      type: 'tabs',
+      tabs: [
         {
-          name: 'status',
-          type: 'select',
-          // Its own database type: Payload's drafts field "_status" would otherwise get the same
-          // type name (enum_development_projects_status) and the two would clash.
-          enumName: 'enum_development_projects_project_status',
-          required: true,
-          defaultValue: 'proposed',
-          index: true,
-          options: [...PROJECT_STATUSES],
-          admin: { width: '50%', description: 'Proposed → Approved → In progress ⇄ On hold → Completed (or Cancelled).' },
-        },
-      ],
-    },
-    {
-      name: 'progressPercent',
-      label: 'Progress (%)',
-      type: 'number',
-      min: 0,
-      max: 100,
-      defaultValue: 0,
-      admin: { description: 'Set to 100 automatically when the project is completed.' },
-    },
-    {
-      type: 'collapsible',
-      label: 'Money and funding',
-      fields: [
-        { type: 'row', fields: [...moneyFields('estimatedCost', 'Estimated cost (₹)', { width: '50%' }), ...moneyFields('approvedBudget', 'Approved budget (₹)', { width: '50%' })] },
-        {
-          type: 'row',
+          label: 'Overview',
           fields: [
-            { name: 'fundingSources', type: 'relationship', relationTo: 'funding-sources', hasMany: true, admin: { width: '50%' } },
-            { name: 'financialYear', type: 'relationship', relationTo: 'financial-years', index: true, admin: { width: '50%' } },
+            { name: 'summary', type: 'textarea', localized: true, maxLength: 300, admin: { description: 'One or two sentences for lists and cards.' } },
+            { name: 'description', type: 'richText', localized: true },
+            {
+              type: 'row',
+              fields: [
+                { name: 'category', type: 'select', required: true, options: [...PROJECT_CATEGORIES], admin: { width: '50%' } },
+                {
+                  name: 'status',
+                  type: 'select',
+                  // Its own database type: Payload's drafts field "_status" would otherwise get the same
+                  // type name (enum_development_projects_status) and the two would clash.
+                  enumName: 'enum_development_projects_project_status',
+                  required: true,
+                  defaultValue: 'proposed',
+                  index: true,
+                  options: [...PROJECT_STATUSES],
+                  admin: { width: '50%', description: 'Proposed → Approved → In progress ⇄ On hold → Completed (or Cancelled).' },
+                },
+              ],
+            },
+            {
+              name: 'progressPercent',
+              label: 'Progress (%)',
+              type: 'number',
+              min: 0,
+              max: 100,
+              defaultValue: 0,
+              admin: { description: 'Set to 100 automatically when the project is completed.' },
+            },
           ],
         },
-      ],
-    },
-    {
-      type: 'collapsible',
-      label: 'Who and when',
-      fields: [
         {
-          type: 'row',
+          label: 'Money & funding',
+          fields: [
+            { type: 'row', fields: [...moneyFields('estimatedCost', 'Estimated cost (₹)', { width: '50%' }), ...moneyFields('approvedBudget', 'Approved budget (₹)', { width: '50%' })] },
+            {
+              type: 'row',
+              fields: [
+                { name: 'fundingSources', type: 'relationship', relationTo: 'funding-sources', hasMany: true, admin: { width: '50%' } },
+                { name: 'financialYear', type: 'relationship', relationTo: 'financial-years', index: true, admin: { width: '50%' } },
+              ],
+            },
+          ],
+        },
+        {
+          label: 'People & dates',
           fields: [
             {
-              name: 'assignedDepartment',
-              label: 'Implementing department',
+              type: 'row',
+              fields: [
+                {
+                  name: 'assignedDepartment',
+                  label: 'Implementing department',
+                  type: 'relationship',
+                  relationTo: 'departments',
+                  index: true,
+                  admin: { width: '50%', description: 'Staff with "My department\'s records" see the projects of their department.' },
+                },
+                {
+                  name: 'implementingAgency',
+                  label: 'Implementing agency / contractor (organisation)',
+                  type: 'text',
+                  localized: true,
+                  maxLength: 160,
+                  admin: { width: '50%', description: 'Organisation name only — published (decision D7).' },
+                },
+              ],
+            },
+            {
+              name: 'agencyContact',
+              label: 'Agency / contractor contact (internal)',
+              type: 'textarea',
+              maxLength: 500,
+              access: { read: internal },
+              admin: { description: 'Names of individuals, phone numbers: never shown publicly.' },
+            },
+            {
+              type: 'row',
+              fields: [
+                { name: 'startDate', type: 'date', admin: { width: '33%', date: { pickerAppearance: 'dayOnly' } } },
+                { name: 'expectedCompletionDate', type: 'date', admin: { width: '33%', date: { pickerAppearance: 'dayOnly' } } },
+                { name: 'actualCompletionDate', type: 'date', admin: { width: '34%', date: { pickerAppearance: 'dayOnly' } } },
+              ],
+            },
+          ],
+        },
+        {
+          label: 'Location & photos',
+          fields: [
+            {
+              type: 'row',
+              fields: [
+                { name: 'ward', type: 'text', maxLength: 60, admin: { width: '33%' } },
+                { name: 'locationText', label: 'Location', type: 'text', localized: true, maxLength: 200, admin: { width: '67%' } },
+              ],
+            },
+            { name: 'place', type: 'relationship', relationTo: 'places', admin: { description: 'Optional: a Place this project is at.' } },
+            coordinateFields(),
+            { name: 'coverImage', type: 'upload', relationTo: 'media', admin: { description: 'A genuine photograph of the site or work.' } },
+          ],
+        },
+        {
+          label: 'Progress & documents',
+          fields: [
+            {
+              // The project's updates and documents, listed on the record (nothing stored here).
+              name: 'progressUpdates',
+              type: 'join',
+              collection: 'project-updates',
+              on: 'project',
+              defaultSort: '-date',
+            },
+            { name: 'documents', type: 'join', collection: 'documents', on: 'project' },
+          ],
+        },
+        {
+          label: 'Internal',
+          description: 'Never shown on the public website.',
+          fields: [
+            {
+              name: 'linkedSuggestions',
+              label: 'Resident project suggestions this project answers',
               type: 'relationship',
-              relationTo: 'departments',
-              index: true,
-              admin: { width: '50%', description: 'Staff with "My department\'s records" see the projects of their department.' },
+              relationTo: 'resident-submissions',
+              hasMany: true,
+              filterOptions: { kind: { equals: 'project_suggestion' } },
+              access: { read: internal, update: fieldNeeds(MODULE, 'edit'), create: (({ req }) => can(req.user, MODULE, 'create') || can(req.user, MODULE, 'edit')) as FieldAccess },
+              admin: { description: 'Never published. The residents who sent them get a notice when the project is approved or completed (decision D10).' },
             },
-            {
-              name: 'implementingAgency',
-              label: 'Implementing agency / contractor (organisation)',
-              type: 'text',
-              localized: true,
-              maxLength: 160,
-              admin: { width: '50%', description: 'Organisation name only — published (decision D7).' },
-            },
+            { name: 'internalNotes', type: 'textarea', access: { read: internal } },
           ],
         },
-        {
-          name: 'agencyContact',
-          label: 'Agency / contractor contact (internal)',
-          type: 'textarea',
-          maxLength: 500,
-          access: { read: internal },
-          admin: { description: 'Names of individuals, phone numbers: never shown publicly.' },
-        },
-        {
-          type: 'row',
-          fields: [
-            { name: 'startDate', type: 'date', admin: { width: '33%', date: { pickerAppearance: 'dayOnly' } } },
-            { name: 'expectedCompletionDate', type: 'date', admin: { width: '33%', date: { pickerAppearance: 'dayOnly' } } },
-            { name: 'actualCompletionDate', type: 'date', admin: { width: '34%', date: { pickerAppearance: 'dayOnly' } } },
-          ],
-        },
-      ],
-    },
-    {
-      type: 'collapsible',
-      label: 'Location',
-      fields: [
-        {
-          type: 'row',
-          fields: [
-            { name: 'ward', type: 'text', maxLength: 60, admin: { width: '33%' } },
-            { name: 'locationText', label: 'Location', type: 'text', localized: true, maxLength: 200, admin: { width: '67%' } },
-          ],
-        },
-        { name: 'place', type: 'relationship', relationTo: 'places', admin: { description: 'Optional: a Place this project is at.' } },
-        coordinateFields(),
-      ],
-    },
-    { name: 'coverImage', type: 'upload', relationTo: 'media', admin: { description: 'A genuine photograph of the site or work.' } },
-    {
-      // The project's updates and documents, listed on the record (nothing stored here).
-      name: 'progressUpdates',
-      type: 'join',
-      collection: 'project-updates',
-      on: 'project',
-      defaultSort: '-date',
-    },
-    { name: 'documents', type: 'join', collection: 'documents', on: 'project' },
-    {
-      type: 'collapsible',
-      label: 'Internal (never public)',
-      admin: { initCollapsed: true },
-      fields: [
-        {
-          name: 'linkedSuggestions',
-          label: 'Resident project suggestions this project answers',
-          type: 'relationship',
-          relationTo: 'resident-submissions',
-          hasMany: true,
-          filterOptions: { kind: { equals: 'project_suggestion' } },
-          access: { read: internal, update: fieldNeeds(MODULE, 'edit'), create: (({ req }) => can(req.user, MODULE, 'create') || can(req.user, MODULE, 'edit')) as FieldAccess },
-          admin: { description: 'Never published. The residents who sent them get a notice when the project is approved or completed (decision D10).' },
-        },
-        { name: 'internalNotes', type: 'textarea', access: { read: internal } },
       ],
     },
     assignedToField,

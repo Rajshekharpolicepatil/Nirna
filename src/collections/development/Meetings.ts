@@ -156,87 +156,101 @@ export const Meetings: CollectionConfig = withContentWorkflow({
   fields: [
     { name: 'title', type: 'text', required: true, localized: true, maxLength: 160, admin: { description: 'e.g. "Gram Sabha — December 2026"' } },
     slugField('title', { fallback: () => `meeting-${Date.now().toString(36)}` }),
+    // Layout only (unnamed tabs keep every field where it is in the database).
     {
-      type: 'row',
-      fields: [
-        { name: 'type', type: 'select', required: true, defaultValue: 'gram_sabha', options: [...MEETING_TYPES], admin: { width: '50%' } },
+      type: 'tabs',
+      tabs: [
         {
-          name: 'status',
-          type: 'select',
-          // Its own database type (Payload's drafts field "_status" would otherwise clash).
-          enumName: 'enum_meetings_meeting_status',
-          required: true,
-          defaultValue: 'scheduled',
-          index: true,
-          options: [...MEETING_STATUSES],
-          admin: { width: '50%', description: 'Scheduled → Held, Postponed (then rescheduled) or Cancelled.' },
-        },
-      ],
-    },
-    {
-      type: 'row',
-      fields: [
-        { name: 'startsAt', label: 'Date and time', type: 'date', required: true, index: true, admin: { width: '50%', date: { pickerAppearance: 'dayAndTime', timeIntervals: 15 } } },
-        { name: 'ward', type: 'text', maxLength: 60, admin: { width: '50%', description: 'For a Ward Sabha.' } },
-      ],
-    },
-    { name: 'venue', type: 'text', required: true, localized: true, maxLength: 200 },
-    { name: 'agenda', type: 'richText', localized: true, admin: { description: 'Needed before the notice is published.' } },
-    {
-      name: 'statusNote',
-      label: 'Reason for postponement or cancellation',
-      type: 'textarea',
-      localized: true,
-      maxLength: 500,
-      admin: { description: 'Shown publicly and sent to residents. Required when postponing or cancelling.' },
-    },
-    {
-      type: 'collapsible',
-      label: 'Attendance (numbers only)',
-      admin: { description: 'Counts and quorum only — never names (decision D8). Once the meeting is held.' },
-      fields: [
-        {
-          type: 'row',
+          label: 'Notice',
           fields: [
-            { name: 'attendeesCount', label: 'People present', type: 'number', min: 0, admin: { width: '25%' } },
-            { name: 'quorumRequired', label: 'Quorum needed', type: 'number', min: 0, admin: { width: '25%' } },
-            { name: 'membersPresent', label: 'Panchayat members present', type: 'number', min: 0, admin: { width: '25%' } },
-            { name: 'membersTotal', label: 'Panchayat members (total)', type: 'number', min: 0, admin: { width: '25%' } },
+            {
+              type: 'row',
+              fields: [
+                { name: 'type', type: 'select', required: true, defaultValue: 'gram_sabha', options: [...MEETING_TYPES], admin: { width: '50%' } },
+                {
+                  name: 'status',
+                  type: 'select',
+                  // Its own database type (Payload's drafts field "_status" would otherwise clash).
+                  enumName: 'enum_meetings_meeting_status',
+                  required: true,
+                  defaultValue: 'scheduled',
+                  index: true,
+                  options: [...MEETING_STATUSES],
+                  admin: { width: '50%', description: 'Scheduled → Held, Postponed (then rescheduled) or Cancelled.' },
+                },
+              ],
+            },
+            {
+              type: 'row',
+              fields: [
+                { name: 'startsAt', label: 'Date and time', type: 'date', required: true, index: true, admin: { width: '50%', date: { pickerAppearance: 'dayAndTime', timeIntervals: 15 } } },
+                { name: 'ward', type: 'text', maxLength: 60, admin: { width: '50%', description: 'For a Ward Sabha.' } },
+              ],
+            },
+            { name: 'venue', type: 'text', required: true, localized: true, maxLength: 200 },
+            { name: 'agenda', type: 'richText', localized: true, admin: { description: 'Needed before the notice is published.' } },
+            {
+              name: 'statusNote',
+              label: 'Reason for postponement or cancellation',
+              type: 'textarea',
+              localized: true,
+              maxLength: 500,
+              admin: { description: 'Shown publicly and sent to residents. Required when postponing or cancelling.' },
+            },
           ],
         },
         {
-          name: 'quorumMet',
-          type: 'checkbox',
-          virtual: true,
-          admin: { readOnly: true, description: 'Worked out from the numbers above.' },
-          hooks: { afterRead: [({ siblingData }) => quorumMet(siblingData?.attendeesCount, siblingData?.quorumRequired)] },
-        },
-      ],
-    },
-    {
-      type: 'collapsible',
-      label: 'Minutes',
-      fields: [
-        { name: 'minutes', type: 'richText', localized: true, access: { read: minutesRead } },
-        {
-          name: 'minutesStatus',
-          type: 'select',
-          required: true,
-          defaultValue: 'none',
-          options: [...MINUTES_STATUSES],
-          admin: { description: 'Approving needs Meetings → Publish. Only approved minutes (and the resolutions) are public.' },
-        },
-        {
-          type: 'row',
+          label: 'Attendance',
+          description: 'Counts and quorum only — never names (decision D8). Once the meeting is held.',
           fields: [
-            { name: 'minutesApprovedAt', type: 'date', access: { read: internal, ...serverOnly }, admin: { readOnly: true, width: '50%' } },
-            { name: 'minutesApprovedBy', type: 'relationship', relationTo: 'users', access: { read: internal, ...serverOnly }, admin: { readOnly: true, width: '50%' } },
+            {
+              type: 'row',
+              fields: [
+                { name: 'attendeesCount', label: 'People present', type: 'number', min: 0, admin: { width: '25%' } },
+                { name: 'quorumRequired', label: 'Quorum needed', type: 'number', min: 0, admin: { width: '25%' } },
+                { name: 'membersPresent', label: 'Panchayat members present', type: 'number', min: 0, admin: { width: '25%' } },
+                { name: 'membersTotal', label: 'Panchayat members (total)', type: 'number', min: 0, admin: { width: '25%' } },
+              ],
+            },
+            {
+              name: 'quorumMet',
+              type: 'checkbox',
+              virtual: true,
+              admin: { readOnly: true, description: 'Worked out from the numbers above.' },
+              hooks: { afterRead: [({ siblingData }) => quorumMet(siblingData?.attendeesCount, siblingData?.quorumRequired)] },
+            },
+          ],
+        },
+        {
+          label: 'Minutes & resolutions',
+          fields: [
+            { name: 'minutes', type: 'richText', localized: true, access: { read: minutesRead } },
+            {
+              name: 'minutesStatus',
+              type: 'select',
+              required: true,
+              defaultValue: 'none',
+              options: [...MINUTES_STATUSES],
+              admin: { description: 'Approving needs Meetings → Publish. Only approved minutes (and the resolutions) are public.' },
+            },
+            {
+              type: 'row',
+              fields: [
+                { name: 'minutesApprovedAt', type: 'date', access: { read: internal, ...serverOnly }, admin: { readOnly: true, width: '50%' } },
+                { name: 'minutesApprovedBy', type: 'relationship', relationTo: 'users', access: { read: internal, ...serverOnly }, admin: { readOnly: true, width: '50%' } },
+              ],
+            },
+            { name: 'resolutions', type: 'join', collection: 'meeting-resolutions', on: 'meeting', defaultSort: 'number' },
+          ],
+        },
+        {
+          label: 'Documents',
+          fields: [
+            { name: 'documents', type: 'join', collection: 'documents', on: 'meeting' },
           ],
         },
       ],
     },
-    { name: 'resolutions', type: 'join', collection: 'meeting-resolutions', on: 'meeting', defaultSort: 'number' },
-    { name: 'documents', type: 'join', collection: 'documents', on: 'meeting' },
     {
       name: 'assignedDepartment',
       label: 'Responsible department',

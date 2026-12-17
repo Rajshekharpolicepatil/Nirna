@@ -1993,10 +1993,6 @@ export interface FundTransaction {
   amount?: number | null;
   date: string;
   /**
-   * Required for expenditure; optional for an allocation.
-   */
-  project?: (number | null) | DevelopmentProject;
-  /**
    * Required for funds received and expenditure.
    */
   voucherNumber?: string | null;
@@ -2013,6 +2009,10 @@ export interface FundTransaction {
    * Tick only when an entry with the same amount and date really is a separate payment.
    */
   notDuplicate?: boolean | null;
+  /**
+   * Required for expenditure; optional for an allocation.
+   */
+  project?: (number | null) | DevelopmentProject;
   documents?: {
     docs?: (number | Document)[];
     hasNextPage?: boolean;
@@ -4670,12 +4670,12 @@ export interface FundTransactionsSelect<T extends boolean = true> {
   amountPaise?: T;
   amount?: T;
   date?: T;
-  project?: T;
   voucherNumber?: T;
   payee?: T;
   description?: T;
   reversalOf?: T;
   notDuplicate?: T;
+  project?: T;
   documents?: T;
   rejectionReason?: T;
   internalNotes?: T;

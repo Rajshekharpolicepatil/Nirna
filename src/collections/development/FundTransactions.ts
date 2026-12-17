@@ -259,88 +259,103 @@ export const FundTransactions: CollectionConfig = {
       admin: { readOnly: true, position: 'sidebar', description: 'Set automatically after the first save.' },
       hooks: { afterRead: [({ data }) => (data?.id && data?.createdAt ? transactionReference(data.id, data.createdAt) : null)] },
     },
+    // Layout only (unnamed tabs keep every field where it is in the database).
     {
-      type: 'row',
-      fields: [
-        { name: 'type', type: 'select', required: true, options: [...TRANSACTION_TYPES], admin: { width: '50%' } },
+      type: 'tabs',
+      tabs: [
         {
-          name: 'approvalStatus',
-          label: 'Approval',
-          type: 'select',
-          required: true,
-          defaultValue: 'draft',
-          index: true,
-          options: [...APPROVAL_STATUSES],
-          admin: { width: '50%', description: 'Draft → Submitted → Approved (Super Admin only) or Rejected.' },
-        },
-      ],
-    },
-    {
-      type: 'row',
-      fields: [
-        { name: 'fundingSource', type: 'relationship', relationTo: 'funding-sources', required: true, index: true, admin: { width: '50%' } },
-        { name: 'financialYear', type: 'relationship', relationTo: 'financial-years', required: true, index: true, admin: { width: '50%' } },
-      ],
-    },
-    {
-      type: 'row',
-      fields: [
-        ...moneyFields('amount', 'Amount (₹)', { width: '50%' }),
-        { name: 'date', type: 'date', required: true, index: true, admin: { width: '50%', date: { pickerAppearance: 'dayOnly' } } },
-      ],
-    },
-    {
-      name: 'project',
-      type: 'relationship',
-      relationTo: 'development-projects',
-      index: true,
-      admin: { description: 'Required for expenditure; optional for an allocation.' },
-    },
-    {
-      type: 'row',
-      fields: [
-        { name: 'voucherNumber', label: 'Voucher / bill number', type: 'text', maxLength: 60, admin: { width: '50%', description: 'Required for funds received and expenditure.' } },
-        { name: 'payee', label: 'Paid to (organisation)', type: 'text', maxLength: 160, admin: { width: '50%', description: 'Expenditure only. Organisation name only — published (D7).' } },
-      ],
-    },
-    { name: 'description', type: 'textarea', required: true, localized: true, maxLength: 500 },
-    {
-      name: 'reversalOf',
-      label: 'Reverses entry',
-      type: 'relationship',
-      relationTo: 'fund-transactions',
-      filterOptions: { approvalStatus: { equals: 'approved' }, type: { not_equals: 'reversal' } },
-      admin: { condition: (data) => data?.type === 'reversal', description: 'The approved entry this corrects. Its amount, source, year and project are copied.' },
-    },
-    {
-      name: 'notDuplicate',
-      label: 'This is not a duplicate',
-      type: 'checkbox',
-      defaultValue: false,
-      access: { read: internal },
-      admin: { description: 'Tick only when an entry with the same amount and date really is a separate payment.' },
-    },
-    { name: 'documents', type: 'join', collection: 'documents', on: 'transaction' },
-    {
-      type: 'collapsible',
-      label: 'Approval details (internal)',
-      admin: { initCollapsed: true },
-      fields: [
-        { name: 'rejectionReason', type: 'textarea', maxLength: 1000, access: { read: internal }, admin: { description: 'Required when rejecting.' } },
-        { name: 'internalNotes', type: 'textarea', access: { read: internal } },
-        {
-          type: 'row',
+          label: 'Entry',
           fields: [
-            { name: 'createdBy', type: 'relationship', relationTo: 'users', access: { read: internal, ...serverOnly }, admin: { readOnly: true, width: '33%' } },
-            { name: 'submittedBy', type: 'relationship', relationTo: 'users', access: { read: internal, ...serverOnly }, admin: { readOnly: true, width: '33%' } },
-            { name: 'decidedBy', label: 'Approved / rejected by', type: 'relationship', relationTo: 'users', access: { read: internal, ...serverOnly }, admin: { readOnly: true, width: '34%' } },
+            {
+              type: 'row',
+              fields: [
+                { name: 'type', type: 'select', required: true, options: [...TRANSACTION_TYPES], admin: { width: '50%' } },
+                {
+                  name: 'approvalStatus',
+                  label: 'Approval',
+                  type: 'select',
+                  required: true,
+                  defaultValue: 'draft',
+                  index: true,
+                  options: [...APPROVAL_STATUSES],
+                  admin: { width: '50%', description: 'Draft → Submitted → Approved (Super Admin only) or Rejected.' },
+                },
+              ],
+            },
+            {
+              type: 'row',
+              fields: [
+                { name: 'fundingSource', type: 'relationship', relationTo: 'funding-sources', required: true, index: true, admin: { width: '50%' } },
+                { name: 'financialYear', type: 'relationship', relationTo: 'financial-years', required: true, index: true, admin: { width: '50%' } },
+              ],
+            },
+            {
+              type: 'row',
+              fields: [
+                ...moneyFields('amount', 'Amount (₹)', { width: '50%' }),
+                { name: 'date', type: 'date', required: true, index: true, admin: { width: '50%', date: { pickerAppearance: 'dayOnly' } } },
+              ],
+            },
+            {
+              type: 'row',
+              fields: [
+                { name: 'voucherNumber', label: 'Voucher / bill number', type: 'text', maxLength: 60, admin: { width: '50%', description: 'Required for funds received and expenditure.' } },
+                { name: 'payee', label: 'Paid to (organisation)', type: 'text', maxLength: 160, admin: { width: '50%', description: 'Expenditure only. Organisation name only — published (D7).' } },
+              ],
+            },
+            { name: 'description', type: 'textarea', required: true, localized: true, maxLength: 500 },
+            {
+              name: 'reversalOf',
+              label: 'Reverses entry',
+              type: 'relationship',
+              relationTo: 'fund-transactions',
+              filterOptions: { approvalStatus: { equals: 'approved' }, type: { not_equals: 'reversal' } },
+              admin: { condition: (data) => data?.type === 'reversal', description: 'The approved entry this corrects. Its amount, source, year and project are copied.' },
+            },
+            {
+              name: 'notDuplicate',
+              label: 'This is not a duplicate',
+              type: 'checkbox',
+              defaultValue: false,
+              access: { read: internal },
+              admin: { description: 'Tick only when an entry with the same amount and date really is a separate payment.' },
+            },
           ],
         },
         {
-          type: 'row',
+          label: 'Project & documents',
           fields: [
-            { name: 'submittedAt', type: 'date', access: { read: internal, ...serverOnly }, admin: { readOnly: true, width: '50%' } },
-            { name: 'decidedAt', type: 'date', access: serverOnly, admin: { readOnly: true, width: '50%' } },
+            {
+              name: 'project',
+              type: 'relationship',
+              relationTo: 'development-projects',
+              index: true,
+              admin: { description: 'Required for expenditure; optional for an allocation.' },
+            },
+            { name: 'documents', type: 'join', collection: 'documents', on: 'transaction' },
+          ],
+        },
+        {
+          label: 'Approval details',
+          description: 'Internal: never shown on the public website.',
+          fields: [
+            { name: 'rejectionReason', type: 'textarea', maxLength: 1000, access: { read: internal }, admin: { description: 'Required when rejecting.' } },
+            { name: 'internalNotes', type: 'textarea', access: { read: internal } },
+            {
+              type: 'row',
+              fields: [
+                { name: 'createdBy', type: 'relationship', relationTo: 'users', access: { read: internal, ...serverOnly }, admin: { readOnly: true, width: '33%' } },
+                { name: 'submittedBy', type: 'relationship', relationTo: 'users', access: { read: internal, ...serverOnly }, admin: { readOnly: true, width: '33%' } },
+                { name: 'decidedBy', label: 'Approved / rejected by', type: 'relationship', relationTo: 'users', access: { read: internal, ...serverOnly }, admin: { readOnly: true, width: '34%' } },
+              ],
+            },
+            {
+              type: 'row',
+              fields: [
+                { name: 'submittedAt', type: 'date', access: { read: internal, ...serverOnly }, admin: { readOnly: true, width: '50%' } },
+                { name: 'decidedAt', type: 'date', access: serverOnly, admin: { readOnly: true, width: '50%' } },
+              ],
+            },
           ],
         },
       ],
