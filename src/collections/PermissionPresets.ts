@@ -21,7 +21,7 @@ export const PermissionPresets: CollectionConfig = {
   slug: 'permission-presets',
   labels: { singular: 'Role', plural: 'Roles' },
   admin: {
-    group: 'User Management',
+    group: 'Users & Access',
     hidden: hiddenUnlessSuperAdmin,
     useAsTitle: 'name',
     defaultColumns: ['name', 'description', 'updatedAt'],

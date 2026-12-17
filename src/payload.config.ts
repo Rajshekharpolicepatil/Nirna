@@ -183,22 +183,28 @@ export default buildConfig({
     },
   },
   collections: [
-    // Website
-    Pages,
-    // Village
+    // The admin sidebar follows this order: a group appears where its first screen is listed and
+    // globals come after all collections. Keep news → resident-submissions → development-projects
+    // → fund-transactions → meetings → announcements → content-index → users → residents in this
+    // relative order: saved list views store that list in the database, so changing it needs a
+    // migration.
+    // Inbox
+    Notifications,
+    // Content (Content Management joins this group further down)
+    News,
+    Events,
+    Media,
+    // Village (Village Profile, a global, comes last in this group)
     Places,
     Facilities,
     MapLocations,
     Departments,
-    // Content
-    News,
-    Events,
-    Media,
-    // Complaints (categories only; workflow in Phase 4)
-    ComplaintCategories,
+    // Residents: what residents send in, and how it is handled
     ResidentSubmissions,
     SubmissionUpdates,
-    // Panchayat & Development (Phase 3)
+    ComplaintCategories,
+    ContentSubmissions,
+    // Panchayat & Development
     DevelopmentProjects,
     ProjectUpdates,
     Documents,
@@ -208,20 +214,18 @@ export default buildConfig({
     Announcements,
     FundingSources,
     FinancialYears,
-    // News Management (one News collection + private configuration / history)
+    // Content: Content Management (listed here only to keep the saved-views order above)
+    ContentIndex,
+    // Website (Header, Footer and Site Settings, globals, follow Pages)
+    Pages,
+    // News sync configuration and history (hidden)
     NewsSources,
     NewsSyncLogs,
-    AuditLog,
-    // Moderation
-    ContentSubmissions,
-    // Content Management (User Management spec §4)
-    ContentIndex,
-    // Settings
+    // Users & Access. Residents sign in on the public website only (never the admin panel).
     Users,
     PermissionPresets,
-    // Residents sign in on the public website only (never the admin panel).
     Residents,
-    Notifications,
+    AuditLog,
   ].map(withAdminPickerNames),
   // Saved list views ("Panchayat Staff", "Suspended"…) on Users and Residents — Super Admin only.
   /**
@@ -248,7 +252,7 @@ export default buildConfig({
         ? options
         : options.filter((o) => (typeof o === 'string' ? o : o.value) === 'onlyMe'),
   },
-  globals: [SiteSettings, Header, Footer, VillageProfile, AccountTexts, ResidentDashboardTexts, ResidentServicesTexts, ResidentServicesNotices, ResidentComplaintsTexts, ResidentHistoryTexts, DevelopmentTexts, MeetingTexts, AnnouncementTexts, DashboardTexts],
+  globals: [Header, Footer, SiteSettings, VillageProfile, AccountTexts, ResidentDashboardTexts, ResidentServicesTexts, ResidentServicesNotices, ResidentComplaintsTexts, ResidentHistoryTexts, DevelopmentTexts, MeetingTexts, AnnouncementTexts, DashboardTexts],
   /**
    * Payload's built-in Folders, used by the Media library. Payload's default lets any signed-in
    * account manage folders (residents included), so access is narrowed: people who may upload see
@@ -325,7 +329,7 @@ export default buildConfig({
       ],
       overrideExportCollection: ({ collection }) => ({
         ...collection,
-        admin: { ...collection.admin, group: 'User Management', hidden: hiddenUnlessSuperAdmin },
+        admin: { ...collection.admin, group: 'Users & Access', hidden: hiddenUnlessSuperAdmin },
         access: { read: superAdminOnly, create: superAdminOnly, update: superAdminOnly, delete: superAdminOnly },
         // The plugin's own endpoints (/api/exports/download, /export-preview) do not use the access
         // rules above: Super Admin only here too (Phase 1, K10).

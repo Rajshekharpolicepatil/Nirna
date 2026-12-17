@@ -25,7 +25,7 @@ export const ContentSubmissions: CollectionConfig = {
   slug: 'content-submissions',
   labels: { singular: 'Suggestion', plural: 'Suggestions' },
   admin: {
-    group: 'Moderation',
+    group: 'Residents',
     hidden: hiddenUnlessSuperAdmin,
     useAsTitle: 'placeName',
     defaultColumns: ['placeName', 'kind', 'section', 'status', 'createdAt'],

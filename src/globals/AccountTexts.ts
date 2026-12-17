@@ -299,7 +299,7 @@ export const DASHBOARD_GROUPS = ['dashboard', 'dashboardSections', 'accountArea'
 
 /** Shared settings of the text globals (read by anyone, edited by the Super Admin). */
 export const textGlobalCommon = {
-  admin: { group: 'Settings', hidden: hiddenUnlessSuperAdmin },
+  admin: { group: 'Page wording', hidden: hiddenUnlessSuperAdmin },
   access: { read: anyone, update: superAdminOnly },
   hooks: { afterChange: [revalidateGlobalAfterChange] },
 } satisfies Partial<GlobalConfig>

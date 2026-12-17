@@ -19,7 +19,7 @@ export const SubmissionUpdates: CollectionConfig = {
   slug: 'submission-updates',
   labels: { singular: 'Submission update', plural: 'Submission updates' },
   admin: {
-    group: 'Resident Services',
+    group: 'Residents',
     // Reached from each submission's History; the separate list is for the Super Admin only.
     hidden: hiddenUnlessSuperAdmin,
     useAsTitle: 'type',

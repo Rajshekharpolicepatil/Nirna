@@ -85,9 +85,9 @@ const languageOf = (user: { preferredLanguage?: string | null } | undefined): Lo
  */
 export const Residents: CollectionConfig = {
   slug: 'residents',
-  labels: { singular: 'Resident', plural: 'Residents' },
+  labels: { singular: 'Resident account', plural: 'Resident accounts' },
   admin: {
-    group: 'User Management',
+    group: 'Users & Access',
     hidden: hiddenUnlessSuperAdmin,
     useAsTitle: 'email',
     defaultColumns: ['name', 'lastName', 'email', 'ward', 'accountStatus', 'createdAt'],

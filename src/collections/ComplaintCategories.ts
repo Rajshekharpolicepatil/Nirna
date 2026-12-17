@@ -11,7 +11,7 @@ import { revalidateHooks } from '@/hooks/revalidateSite'
 export const ComplaintCategories: CollectionConfig = {
   slug: 'complaint-categories',
   admin: {
-    group: 'Complaints',
+    group: 'Residents',
     hidden: hiddenUnlessSuperAdmin,
     useAsTitle: 'name',
     defaultColumns: ['name', 'department', 'status'],

@@ -24,7 +24,7 @@ const serverOnly: FieldAccess = () => false
 export const Notifications: CollectionConfig = {
   slug: 'notifications',
   admin: {
-    group: 'User Management',
+    group: 'Inbox',
     useAsTitle: 'title',
     defaultColumns: ['title', 'category', 'readAt', 'createdAt'],
     description: 'Your notifications (for example, staff accounts about to expire).',

@@ -131,9 +131,9 @@ export type AuditModule = (typeof auditModules)[number]['value']
  */
 export const AuditLog: CollectionConfig = {
   slug: 'audit-log',
-  labels: { singular: 'Audit entry', plural: 'Audit log' },
+  labels: { singular: 'Activity entry', plural: 'Activity log' },
   admin: {
-    group: 'User Management',
+    group: 'Users & Access',
     hidden: hiddenUnlessSuperAdmin,
     useAsTitle: 'action',
     defaultColumns: ['createdAt', 'action', 'actorLabel', 'module', 'recordTitle', 'result'],

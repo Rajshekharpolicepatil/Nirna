@@ -60,7 +60,7 @@ const otherActiveSuperAdmins = async (req: PayloadRequest, exceptId: number | st
 export const Users: CollectionConfig = {
   slug: 'users',
   admin: {
-    group: 'User Management',
+    group: 'Users & Access',
     // Super Admin; password delegates see the accounts assigned to them.
     hidden: hiddenUnlessSuperAdminOrDelegate,
     useAsTitle: 'email',

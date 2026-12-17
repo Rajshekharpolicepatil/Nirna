@@ -1,6 +1,6 @@
 import { APIError, type Access, type CollectionConfig, type Where } from 'payload'
 
-import { can, isTrashing, scopeThrough, staffAccess } from '@/access/permissions'
+import { can, hiddenUnlessAnyModule, isTrashing, scopeThrough, staffAccess } from '@/access/permissions'
 import { isSuperAdmin } from '@/access/roles'
 import { auditRecord } from '@/hooks/auditTrail'
 
@@ -76,7 +76,9 @@ export const Documents: CollectionConfig = {
   labels: { singular: 'Document', plural: 'Documents' },
   admin: {
     group: 'Panchayat & Development',
-    hidden: ({ user }) => !can(user, MODULE, 'view') && !can(user, FINANCE, 'view') && !can(user, MEETINGS, 'view'),
+    // Shown with any switch in these modules, like every other screen; what is listed is still
+    // decided by `read` (without View: public documents only).
+    hidden: hiddenUnlessAnyModule([MODULE, FINANCE, MEETINGS]),
     useAsTitle: 'title',
     defaultColumns: ['title', 'kind', 'visibility', 'project', 'transaction', 'meeting', 'updatedAt'],
     description: 'Private files for development projects, financial entries and meetings. Public ones are shown only once their project / meeting is published or their entry approved.',

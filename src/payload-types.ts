@@ -68,17 +68,18 @@ export interface Config {
   };
   blocks: {};
   collections: {
-    pages: Page;
+    notifications: Notification;
+    news: News;
+    events: Event;
+    media: Media;
     places: Place;
     facilities: Facility;
     'map-locations': MapLocation;
     departments: Department;
-    news: News;
-    events: Event;
-    media: Media;
-    'complaint-categories': ComplaintCategory;
     'resident-submissions': ResidentSubmission;
     'submission-updates': SubmissionUpdate;
+    'complaint-categories': ComplaintCategory;
+    'content-submissions': ContentSubmission;
     'development-projects': DevelopmentProject;
     'project-updates': ProjectUpdate;
     documents: Document;
@@ -88,15 +89,14 @@ export interface Config {
     announcements: Announcement;
     'funding-sources': FundingSource;
     'financial-years': FinancialYear;
+    'content-index': ContentIndex;
+    pages: Page;
     'news-sources': NewsSource;
     'news-sync-logs': NewsSyncLog;
-    'audit-log': AuditLog;
-    'content-submissions': ContentSubmission;
-    'content-index': ContentIndex;
     users: User;
     'permission-presets': PermissionPreset;
     residents: Resident;
-    notifications: Notification;
+    'audit-log': AuditLog;
     exports: Export;
     imports: Import;
     'payload-kv': PayloadKv;
@@ -137,17 +137,18 @@ export interface Config {
     };
   };
   collectionsSelect: {
-    pages: PagesSelect<false> | PagesSelect<true>;
+    notifications: NotificationsSelect<false> | NotificationsSelect<true>;
+    news: NewsSelect<false> | NewsSelect<true>;
+    events: EventsSelect<false> | EventsSelect<true>;
+    media: MediaSelect<false> | MediaSelect<true>;
     places: PlacesSelect<false> | PlacesSelect<true>;
     facilities: FacilitiesSelect<false> | FacilitiesSelect<true>;
     'map-locations': MapLocationsSelect<false> | MapLocationsSelect<true>;
     departments: DepartmentsSelect<false> | DepartmentsSelect<true>;
-    news: NewsSelect<false> | NewsSelect<true>;
-    events: EventsSelect<false> | EventsSelect<true>;
-    media: MediaSelect<false> | MediaSelect<true>;
-    'complaint-categories': ComplaintCategoriesSelect<false> | ComplaintCategoriesSelect<true>;
     'resident-submissions': ResidentSubmissionsSelect<false> | ResidentSubmissionsSelect<true>;
     'submission-updates': SubmissionUpdatesSelect<false> | SubmissionUpdatesSelect<true>;
+    'complaint-categories': ComplaintCategoriesSelect<false> | ComplaintCategoriesSelect<true>;
+    'content-submissions': ContentSubmissionsSelect<false> | ContentSubmissionsSelect<true>;
     'development-projects': DevelopmentProjectsSelect<false> | DevelopmentProjectsSelect<true>;
     'project-updates': ProjectUpdatesSelect<false> | ProjectUpdatesSelect<true>;
     documents: DocumentsSelect<false> | DocumentsSelect<true>;
@@ -157,15 +158,14 @@ export interface Config {
     announcements: AnnouncementsSelect<false> | AnnouncementsSelect<true>;
     'funding-sources': FundingSourcesSelect<false> | FundingSourcesSelect<true>;
     'financial-years': FinancialYearsSelect<false> | FinancialYearsSelect<true>;
+    'content-index': ContentIndexSelect<false> | ContentIndexSelect<true>;
+    pages: PagesSelect<false> | PagesSelect<true>;
     'news-sources': NewsSourcesSelect<false> | NewsSourcesSelect<true>;
     'news-sync-logs': NewsSyncLogsSelect<false> | NewsSyncLogsSelect<true>;
-    'audit-log': AuditLogSelect<false> | AuditLogSelect<true>;
-    'content-submissions': ContentSubmissionsSelect<false> | ContentSubmissionsSelect<true>;
-    'content-index': ContentIndexSelect<false> | ContentIndexSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
     'permission-presets': PermissionPresetsSelect<false> | PermissionPresetsSelect<true>;
     residents: ResidentsSelect<false> | ResidentsSelect<true>;
-    notifications: NotificationsSelect<false> | NotificationsSelect<true>;
+    'audit-log': AuditLogSelect<false> | AuditLogSelect<true>;
     exports: ExportsSelect<false> | ExportsSelect<true>;
     imports: ImportsSelect<false> | ImportsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
@@ -181,9 +181,9 @@ export interface Config {
   };
   fallbackLocale: ('false' | 'none' | 'null') | false | null | ('kn' | 'en') | ('kn' | 'en')[];
   globals: {
-    'site-settings': SiteSetting;
     header: Header;
     footer: Footer;
+    'site-settings': SiteSetting;
     'village-profile': VillageProfile;
     'account-texts': AccountText;
     'resident-dashboard-texts': ResidentDashboardText;
@@ -197,9 +197,9 @@ export interface Config {
     'dashboard-texts': DashboardText;
   };
   globalsSelect: {
-    'site-settings': SiteSettingsSelect<false> | SiteSettingsSelect<true>;
     header: HeaderSelect<false> | HeaderSelect<true>;
     footer: FooterSelect<false> | FooterSelect<true>;
+    'site-settings': SiteSettingsSelect<false> | SiteSettingsSelect<true>;
     'village-profile': VillageProfileSelect<false> | VillageProfileSelect<true>;
     'account-texts': AccountTextsSelect<false> | AccountTextsSelect<true>;
     'resident-dashboard-texts': ResidentDashboardTextsSelect<false> | ResidentDashboardTextsSelect<true>;
@@ -270,340 +270,40 @@ export interface ResidentAuthOperations {
   };
 }
 /**
+ * Your notifications (for example, staff accounts about to expire).
+ *
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "pages".
+ * via the `definition` "notifications".
  */
-export interface Page {
+export interface Notification {
   id: number;
   title: string;
-  /**
-   * Used in the page address. Leave empty to generate it from the title (English, or the Kannada spelled in Latin letters).
-   */
-  slug: string;
-  layout?:
-    | (
-        | HeroBlock
-        | VillageStatsBlock
-        | AboutBlock
-        | ExplorePlacesBlock
-        | MapPreviewBlock
-        | EducationHealthBlock
-        | LatestNewsBlock
-        | VillagePrideBlock
-        | DevelopmentPreviewBlock
-        | ResidentServicesBlock
-        | PageHeroBlock
-        | VillageIntroBlock
-        | MediaTextBlock
-        | LocationCardBlock
-        | VillageMapBlock
-        | RichContentBlock
-        | CategoryIntroBlock
-        | CategoryCardsBlock
-        | FeaturedPlacesBlock
-        | PlaceDirectoryBlock
-        | CategoryMapBlock
-        | SuggestBoxBlock
-        | NewsPortalBlock
-        | AchieversListBlock
-        | UpcomingEventsBlock
-      )[]
-    | null;
-  /**
-   * How this page appears in Google and when its link is shared on WhatsApp or Facebook. Empty fields use the page’s own title, summary and first photo — or press “Auto-generate” to fill a field from them, then adjust it.
-   */
-  seo?: {
-    title?: string | null;
-    description?: string | null;
-    /**
-     * Empty: the first photo is used. Best under 500 KB (uploads up to 10 MB).
-     */
-    image?: (number | null) | Media;
-    /**
-     * Also leaves the page out of the sitemap.
-     */
-    noindex?: boolean | null;
-    /**
-     * Rarely needed: only when this content is a copy of another page. Leave empty to use this page’s own address.
-     */
-    canonicalUrl?: string | null;
-  };
-  updatedAt: string;
-  createdAt: string;
-  _status?: ('draft' | 'published') | null;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "HeroBlock".
- */
-export interface HeroBlock {
-  /**
-   * First line, shown in Kannada on both language versions (as in the design).
-   */
-  kannadaHeadline?: string | null;
-  /**
-   * Second line, shown in English on both versions.
-   */
-  englishHeadline?: string | null;
-  subtitle?: string | null;
-  cta?: {
-    type?: ('reference' | 'custom') | null;
-    newTab?: boolean | null;
-    reference?:
-      | ({
-          relationTo: 'pages';
-          value: number | Page;
-        } | null)
-      | ({
-          relationTo: 'news';
-          value: number | News;
-        } | null)
-      | ({
-          relationTo: 'events';
-          value: number | Event;
-        } | null)
-      | ({
-          relationTo: 'places';
-          value: number | Place;
-        } | null)
-      | ({
-          relationTo: 'facilities';
-          value: number | Facility;
-        } | null);
-    url?: string | null;
-    label?: string | null;
-  };
-  /**
-   * Background photo. Use a genuine Nirna photo; other images are labelled "Illustrative".
-   */
-  image?: (number | null) | Media;
-  id?: string | null;
-  blockName?: string | null;
-  blockType: 'hero';
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "news".
- */
-export interface News {
-  id: number;
-  title?: string | null;
-  /**
-   * Short description for cards and search results.
-   */
-  summary?: string | null;
-  /**
-   * Who achieved what. The photo is taken from the Image tab.
-   */
-  achievement?: {
-    achieverName?: string | null;
-    award?: string | null;
-    field?:
-      | ('education' | 'sports' | 'agriculture' | 'arts' | 'government-job' | 'defence' | 'social-service' | 'other')
-      | null;
-    level?: ('village' | 'taluk' | 'district' | 'state' | 'national' | 'international') | null;
-    year?: number | null;
-  };
-  /**
-   * External items: leave empty unless the source explicitly permits full text.
-   */
-  content?: {
-    root: {
-      type: string;
-      children: {
-        type: any;
-        version: number;
-        [k: string]: unknown;
-      }[];
-      direction: ('ltr' | 'rtl') | null;
-      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
-      indent: number;
-      version: number;
-    };
-    [k: string]: unknown;
-  } | null;
-  /**
-   * From the Media Library. Never upload an external publisher’s photo without permission.
-   */
-  featuredImage?: (number | null) | Media;
-  imageCaption?: string | null;
-  /**
-   * Photographer / owner.
-   */
-  imageCredit?: string | null;
-  newsOrigin: 'reporter' | 'admin' | 'external_api' | 'official_rss';
-  sourceType?: ('nirna-reporter' | 'official-announcement' | 'external-news' | 'government-rss') | null;
-  /**
-   * Publisher, e.g. "Press Information Bureau".
-   */
-  sourceName?: string | null;
-  /**
-   * Publisher’s home page.
-   */
-  sourceUrl?: string | null;
-  /**
-   * Link to the original article (readers are sent here).
-   */
-  originalArticleUrl?: string | null;
-  /**
-   * Credit line shown with the article, as the source requires.
-   */
-  sourceAttribution?: string | null;
-  externalSource?: (number | null) | NewsSource;
-  sourcePermissionStatus?: ('unknown' | 'headline-link' | 'summary' | 'full' | 'not-permitted') | null;
-  /**
-   * ID given by the provider.
-   */
-  externalArticleId?: string | null;
-  originalLanguage?: ('kn' | 'en' | 'hi' | 'other') | null;
-  /**
-   * Fingerprint used to stop the same article being imported twice (set by the sync).
-   */
-  dedupeKey?: string | null;
-  originalPublishedAt?: string | null;
-  importedAt?: string | null;
-  lastSyncedAt?: string | null;
-  /**
-   * Why the sync held this for review (set automatically; editable).
-   */
-  reviewNote?: string | null;
-  /**
-   * How this page appears in Google and when its link is shared on WhatsApp or Facebook. Empty fields use the page’s own title, summary and first photo — or press “Auto-generate” to fill a field from them, then adjust it.
-   */
-  seo?: {
-    title?: string | null;
-    description?: string | null;
-    /**
-     * Empty: the first photo is used. Best under 500 KB (uploads up to 10 MB).
-     */
-    image?: (number | null) | Media;
-    /**
-     * Also leaves the page out of the sitemap.
-     */
-    noindex?: boolean | null;
-    /**
-     * Rarely needed: only when this content is a copy of another page. Leave empty to use this page’s own address.
-     */
-    canonicalUrl?: string | null;
-  };
-  /**
-   * Used in the page address. Leave empty to generate it from the title (English, or the Kannada spelled in Latin letters).
-   */
-  slug: string;
-  /**
-   * Only “Published” is visible on the website. Changes with Publish, Unpublish and Delete.
-   */
-  status: 'draft' | 'published' | 'unpublished' | 'pending-review' | 'deleted' | 'archived';
+  message?: string | null;
   category:
-    | 'village'
-    | 'education'
-    | 'healthcare'
-    | 'development'
-    | 'government'
-    | 'culture'
-    | 'sports'
-    | 'achievement'
-    | 'other';
+    | 'account'
+    | 'complaint'
+    | 'feedback'
+    | 'project'
+    | 'meeting'
+    | 'event'
+    | 'scheme'
+    | 'announcement'
+    | 'emergency'
+    | 'content';
   /**
-   * Reporters can choose only areas within their own coverage.
+   * Where to go to act on it (a page of this site).
    */
-  coverageLocation: 'nirna' | 'bidar' | 'karnataka' | 'india';
-  featured?: boolean | null;
-  showAsAnnouncement?: boolean | null;
+  link?: string | null;
   /**
-   * Set automatically when first published.
+   * Language the text was written in.
    */
-  publishedAt?: string | null;
-  /**
-   * Optional. At this date and time it leaves the website; the next morning (6 AM) it moves to the Trash, deleted for good 30 days later. Empty = stays.
-   */
-  expiresAt?: string | null;
-  /**
-   * The NIRNA reporter who wrote it. Empty for external items.
-   */
-  author?: (number | null) | User;
-  /**
-   * Byline shown on the website (copied from the author’s account).
-   */
-  authorName?: string | null;
-  createdBySource?: ('reporter-dashboard' | 'admin' | 'sync') | null;
-  /**
-   * Who moved it to the Trash.
-   */
-  deletedBy?: (number | null) | User;
-  /**
-   * Staff with “Assigned records only” can work on this record. Does not grant any permission by itself.
-   */
-  assignedTo?: (number | User)[] | null;
-  reviewStatus?: ('none' | 'pending' | 'changes-requested') | null;
-  reviewRequestNote?: string | null;
-  reviewSubmittedBy?: (number | null) | User;
-  reviewSubmittedAt?: string | null;
+  language?: ('kn' | 'en') | null;
+  readAt?: string | null;
+  recipientUser?: (number | null) | User;
+  recipientResident?: (number | null) | Resident;
+  dedupeKey?: string | null;
   updatedAt: string;
   createdAt: string;
-  deletedAt?: string | null;
-  _status?: ('draft' | 'published') | null;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "media".
- */
-export interface Media {
-  id: number;
-  /**
-   * Describe the image for screen-reader users, in each language.
-   */
-  alt: string;
-  caption?: string | null;
-  /**
-   * Leave unticked for illustrations, stock or generated images. The website never presents those as Nirna landmarks.
-   */
-  isGenuineNirnaPhoto?: boolean | null;
-  uploadedBy?: (number | null) | User;
-  /**
-   * Photographer or source, and permission to use it.
-   */
-  credit?: string | null;
-  prefix?: string | null;
-  _objectKey?: string | null;
-  folder?: (number | null) | FolderInterface;
-  updatedAt: string;
-  createdAt: string;
-  url?: string | null;
-  thumbnailURL?: string | null;
-  filename?: string | null;
-  mimeType?: string | null;
-  filesize?: number | null;
-  width?: number | null;
-  height?: number | null;
-  focalX?: number | null;
-  focalY?: number | null;
-  sizes?: {
-    thumbnail?: {
-      url?: string | null;
-      width?: number | null;
-      height?: number | null;
-      mimeType?: string | null;
-      filesize?: number | null;
-      filename?: string | null;
-    };
-    card?: {
-      url?: string | null;
-      width?: number | null;
-      height?: number | null;
-      mimeType?: string | null;
-      filesize?: number | null;
-      filename?: string | null;
-    };
-    hero?: {
-      url?: string | null;
-      width?: number | null;
-      height?: number | null;
-      mimeType?: string | null;
-      filesize?: number | null;
-      filename?: string | null;
-    };
-  };
 }
 /**
  * Super Admin, Panchayat Staff and News Reporters. When you add someone, the password you type is their password: share it with them directly (or tick “Email an invitation instead”). Saved passwords can never be shown, only replaced.
@@ -888,6 +588,330 @@ export interface PermissionPreset {
         id?: string | null;
       }[]
     | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "news".
+ */
+export interface News {
+  id: number;
+  title?: string | null;
+  /**
+   * Short description for cards and search results.
+   */
+  summary?: string | null;
+  /**
+   * Who achieved what. The photo is taken from the Image tab.
+   */
+  achievement?: {
+    achieverName?: string | null;
+    award?: string | null;
+    field?:
+      | ('education' | 'sports' | 'agriculture' | 'arts' | 'government-job' | 'defence' | 'social-service' | 'other')
+      | null;
+    level?: ('village' | 'taluk' | 'district' | 'state' | 'national' | 'international') | null;
+    year?: number | null;
+  };
+  /**
+   * External items: leave empty unless the source explicitly permits full text.
+   */
+  content?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  /**
+   * From the Media Library. Never upload an external publisher’s photo without permission.
+   */
+  featuredImage?: (number | null) | Media;
+  imageCaption?: string | null;
+  /**
+   * Photographer / owner.
+   */
+  imageCredit?: string | null;
+  newsOrigin: 'reporter' | 'admin' | 'external_api' | 'official_rss';
+  sourceType?: ('nirna-reporter' | 'official-announcement' | 'external-news' | 'government-rss') | null;
+  /**
+   * Publisher, e.g. "Press Information Bureau".
+   */
+  sourceName?: string | null;
+  /**
+   * Publisher’s home page.
+   */
+  sourceUrl?: string | null;
+  /**
+   * Link to the original article (readers are sent here).
+   */
+  originalArticleUrl?: string | null;
+  /**
+   * Credit line shown with the article, as the source requires.
+   */
+  sourceAttribution?: string | null;
+  externalSource?: (number | null) | NewsSource;
+  sourcePermissionStatus?: ('unknown' | 'headline-link' | 'summary' | 'full' | 'not-permitted') | null;
+  /**
+   * ID given by the provider.
+   */
+  externalArticleId?: string | null;
+  originalLanguage?: ('kn' | 'en' | 'hi' | 'other') | null;
+  /**
+   * Fingerprint used to stop the same article being imported twice (set by the sync).
+   */
+  dedupeKey?: string | null;
+  originalPublishedAt?: string | null;
+  importedAt?: string | null;
+  lastSyncedAt?: string | null;
+  /**
+   * Why the sync held this for review (set automatically; editable).
+   */
+  reviewNote?: string | null;
+  /**
+   * How this page appears in Google and when its link is shared on WhatsApp or Facebook. Empty fields use the page’s own title, summary and first photo — or press “Auto-generate” to fill a field from them, then adjust it.
+   */
+  seo?: {
+    title?: string | null;
+    description?: string | null;
+    /**
+     * Empty: the first photo is used. Best under 500 KB (uploads up to 10 MB).
+     */
+    image?: (number | null) | Media;
+    /**
+     * Also leaves the page out of the sitemap.
+     */
+    noindex?: boolean | null;
+    /**
+     * Rarely needed: only when this content is a copy of another page. Leave empty to use this page’s own address.
+     */
+    canonicalUrl?: string | null;
+  };
+  /**
+   * Used in the page address. Leave empty to generate it from the title (English, or the Kannada spelled in Latin letters).
+   */
+  slug: string;
+  /**
+   * Only “Published” is visible on the website. Changes with Publish, Unpublish and Delete.
+   */
+  status: 'draft' | 'published' | 'unpublished' | 'pending-review' | 'deleted' | 'archived';
+  category:
+    | 'village'
+    | 'education'
+    | 'healthcare'
+    | 'development'
+    | 'government'
+    | 'culture'
+    | 'sports'
+    | 'achievement'
+    | 'other';
+  /**
+   * Reporters can choose only areas within their own coverage.
+   */
+  coverageLocation: 'nirna' | 'bidar' | 'karnataka' | 'india';
+  featured?: boolean | null;
+  showAsAnnouncement?: boolean | null;
+  /**
+   * Set automatically when first published.
+   */
+  publishedAt?: string | null;
+  /**
+   * Optional. At this date and time it leaves the website; the next morning (6 AM) it moves to the Trash, deleted for good 30 days later. Empty = stays.
+   */
+  expiresAt?: string | null;
+  /**
+   * The NIRNA reporter who wrote it. Empty for external items.
+   */
+  author?: (number | null) | User;
+  /**
+   * Byline shown on the website (copied from the author’s account).
+   */
+  authorName?: string | null;
+  createdBySource?: ('reporter-dashboard' | 'admin' | 'sync') | null;
+  /**
+   * Who moved it to the Trash.
+   */
+  deletedBy?: (number | null) | User;
+  /**
+   * Staff with “Assigned records only” can work on this record. Does not grant any permission by itself.
+   */
+  assignedTo?: (number | User)[] | null;
+  reviewStatus?: ('none' | 'pending' | 'changes-requested') | null;
+  reviewRequestNote?: string | null;
+  reviewSubmittedBy?: (number | null) | User;
+  reviewSubmittedAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  deletedAt?: string | null;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "media".
+ */
+export interface Media {
+  id: number;
+  /**
+   * Describe the image for screen-reader users, in each language.
+   */
+  alt: string;
+  caption?: string | null;
+  /**
+   * Leave unticked for illustrations, stock or generated images. The website never presents those as Nirna landmarks.
+   */
+  isGenuineNirnaPhoto?: boolean | null;
+  uploadedBy?: (number | null) | User;
+  /**
+   * Photographer or source, and permission to use it.
+   */
+  credit?: string | null;
+  prefix?: string | null;
+  _objectKey?: string | null;
+  folder?: (number | null) | FolderInterface;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  focalX?: number | null;
+  focalY?: number | null;
+  sizes?: {
+    thumbnail?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+    card?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+    hero?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+  };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "payload-folders".
+ */
+export interface FolderInterface {
+  id: number;
+  name: string;
+  folder?: (number | null) | FolderInterface;
+  documentsAndFolders?: {
+    docs?: (
+      | {
+          relationTo?: 'payload-folders';
+          value: number | FolderInterface;
+        }
+      | {
+          relationTo?: 'media';
+          value: number | Media;
+        }
+    )[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  folderType?: 'media'[] | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Approved APIs and RSS feeds. Articles they bring in are saved to News; uncertain ones wait in Pending review.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "news-sources".
+ */
+export interface NewsSource {
+  id: number;
+  name: string;
+  provider: 'gnews' | 'rss';
+  enabled?: boolean | null;
+  /**
+   * Off: everything from this source waits in Pending review.
+   */
+  autoPublish?: boolean | null;
+  /**
+   * Only feeds checked to work. Do not guess addresses.
+   */
+  feedUrl?: string | null;
+  /**
+   * One API request each per sync. Keep the number small: the free GNews plan allows 100 requests a day.
+   */
+  queries?:
+    | {
+        query: string;
+        /**
+         * Most local area this search targets.
+         */
+        coverageLocation: 'nirna' | 'bidar' | 'karnataka' | 'india';
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Areas this source may report on.
+   */
+  coverageLocations?: ('nirna' | 'bidar' | 'karnataka' | 'india')[] | null;
+  defaultCategory?:
+    | (
+        | 'village'
+        | 'education'
+        | 'healthcare'
+        | 'development'
+        | 'government'
+        | 'culture'
+        | 'sports'
+        | 'achievement'
+        | 'other'
+      )
+    | null;
+  /**
+   * Language the source publishes in.
+   */
+  sourceLanguage?: ('kn' | 'en' | 'hi' | 'other') | null;
+  trustLevel: 'official' | 'trusted' | 'standard';
+  /**
+   * What this source’s terms allow us to show. Unknown = always review.
+   */
+  contentUsage: 'unknown' | 'headline-link' | 'summary' | 'full' | 'not-permitted';
+  allowImages?: boolean | null;
+  /**
+   * Credit line the source requires, e.g. “Source: PIB”.
+   */
+  attributionText?: string | null;
+  /**
+   * Where the terms were checked.
+   */
+  termsUrl?: string | null;
+  notes?: string | null;
+  lastSyncAt?: string | null;
+  lastSuccessAt?: string | null;
+  lastError?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1630,80 +1654,6 @@ export interface AuditLog {
   createdAt: string;
 }
 /**
- * Approved APIs and RSS feeds. Articles they bring in are saved to News; uncertain ones wait in Pending review.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "news-sources".
- */
-export interface NewsSource {
-  id: number;
-  name: string;
-  provider: 'gnews' | 'rss';
-  enabled?: boolean | null;
-  /**
-   * Off: everything from this source waits in Pending review.
-   */
-  autoPublish?: boolean | null;
-  /**
-   * Only feeds checked to work. Do not guess addresses.
-   */
-  feedUrl?: string | null;
-  /**
-   * One API request each per sync. Keep the number small: the free GNews plan allows 100 requests a day.
-   */
-  queries?:
-    | {
-        query: string;
-        /**
-         * Most local area this search targets.
-         */
-        coverageLocation: 'nirna' | 'bidar' | 'karnataka' | 'india';
-        id?: string | null;
-      }[]
-    | null;
-  /**
-   * Areas this source may report on.
-   */
-  coverageLocations?: ('nirna' | 'bidar' | 'karnataka' | 'india')[] | null;
-  defaultCategory?:
-    | (
-        | 'village'
-        | 'education'
-        | 'healthcare'
-        | 'development'
-        | 'government'
-        | 'culture'
-        | 'sports'
-        | 'achievement'
-        | 'other'
-      )
-    | null;
-  /**
-   * Language the source publishes in.
-   */
-  sourceLanguage?: ('kn' | 'en' | 'hi' | 'other') | null;
-  trustLevel: 'official' | 'trusted' | 'standard';
-  /**
-   * What this source’s terms allow us to show. Unknown = always review.
-   */
-  contentUsage: 'unknown' | 'headline-link' | 'summary' | 'full' | 'not-permitted';
-  allowImages?: boolean | null;
-  /**
-   * Credit line the source requires, e.g. “Source: PIB”.
-   */
-  attributionText?: string | null;
-  /**
-   * Where the terms were checked.
-   */
-  termsUrl?: string | null;
-  notes?: string | null;
-  lastSyncAt?: string | null;
-  lastSuccessAt?: string | null;
-  lastError?: string | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "complaint-categories".
  */
@@ -2279,30 +2229,226 @@ export interface Announcement {
   _status?: ('draft' | 'published') | null;
 }
 /**
+ * Suggestions from visitors. Private: never published automatically. Check the details, then add or correct the real entry yourself.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "payload-folders".
+ * via the `definition` "content-submissions".
  */
-export interface FolderInterface {
+export interface ContentSubmission {
   id: number;
-  name: string;
-  folder?: (number | null) | FolderInterface;
-  documentsAndFolders?: {
-    docs?: (
-      | {
-          relationTo?: 'payload-folders';
-          value: number | FolderInterface;
-        }
-      | {
-          relationTo?: 'media';
-          value: number | Media;
-        }
-    )[];
-    hasNextPage?: boolean;
-    totalDocs?: number;
-  };
-  folderType?: 'media'[] | null;
+  kind: 'new' | 'correction';
+  section: 'temples' | 'education' | 'healthcare' | 'facilities' | 'other';
+  /**
+   * Website language the visitor used.
+   */
+  language?: ('kn' | 'en') | null;
+  placeName: string;
+  location?: string | null;
+  details: string;
+  /**
+   * Page the visitor was on.
+   */
+  pageUrl?: string | null;
+  submitterName?: string | null;
+  /**
+   * Phone or email for follow-up (optional).
+   */
+  contact?: string | null;
+  /**
+   * Set when a signed-in resident sent it.
+   */
+  resident?: (number | null) | Resident;
+  status: 'new' | 'in-review' | 'accepted' | 'rejected';
+  /**
+   * Internal notes; never shown to the visitor.
+   */
+  adminNotes?: string | null;
+  /**
+   * One-way fingerprint of the sender’s network address, used only to limit repeated submissions. The address itself is not stored.
+   */
+  senderHash?: string | null;
   updatedAt: string;
   createdAt: string;
+}
+/**
+ * All website content in one place. “Pending review” comes first. Open an item to publish it, request changes or move it to the Trash.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "content-index".
+ */
+export interface ContentIndex {
+  id: number;
+  title?: string | null;
+  contentType?:
+    | (
+        | 'news'
+        | 'events'
+        | 'places'
+        | 'facilities'
+        | 'map-locations'
+        | 'development-projects'
+        | 'meetings'
+        | 'announcements'
+      )
+    | null;
+  doc?:
+    | ({
+        relationTo: 'news';
+        value: number | News;
+      } | null)
+    | ({
+        relationTo: 'events';
+        value: number | Event;
+      } | null)
+    | ({
+        relationTo: 'places';
+        value: number | Place;
+      } | null)
+    | ({
+        relationTo: 'facilities';
+        value: number | Facility;
+      } | null)
+    | ({
+        relationTo: 'map-locations';
+        value: number | MapLocation;
+      } | null)
+    | ({
+        relationTo: 'development-projects';
+        value: number | DevelopmentProject;
+      } | null)
+    | ({
+        relationTo: 'meetings';
+        value: number | Meeting;
+      } | null)
+    | ({
+        relationTo: 'announcements';
+        value: number | Announcement;
+      } | null);
+  key?: string | null;
+  state?: ('pending' | 'changes-requested' | 'draft' | 'published' | 'trashed') | null;
+  stateOrder?: number | null;
+  /**
+   * A published version is on the website (a newer draft may be waiting).
+   */
+  isLive?: boolean | null;
+  reviewNote?: string | null;
+  submittedBy?: (number | null) | User;
+  lastChangedBy?: (number | null) | User;
+  lastChangedAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "pages".
+ */
+export interface Page {
+  id: number;
+  title: string;
+  /**
+   * Used in the page address. Leave empty to generate it from the title (English, or the Kannada spelled in Latin letters).
+   */
+  slug: string;
+  layout?:
+    | (
+        | HeroBlock
+        | VillageStatsBlock
+        | AboutBlock
+        | ExplorePlacesBlock
+        | MapPreviewBlock
+        | EducationHealthBlock
+        | LatestNewsBlock
+        | VillagePrideBlock
+        | DevelopmentPreviewBlock
+        | ResidentServicesBlock
+        | PageHeroBlock
+        | VillageIntroBlock
+        | MediaTextBlock
+        | LocationCardBlock
+        | VillageMapBlock
+        | RichContentBlock
+        | CategoryIntroBlock
+        | CategoryCardsBlock
+        | FeaturedPlacesBlock
+        | PlaceDirectoryBlock
+        | CategoryMapBlock
+        | SuggestBoxBlock
+        | NewsPortalBlock
+        | AchieversListBlock
+        | UpcomingEventsBlock
+      )[]
+    | null;
+  /**
+   * How this page appears in Google and when its link is shared on WhatsApp or Facebook. Empty fields use the page’s own title, summary and first photo — or press “Auto-generate” to fill a field from them, then adjust it.
+   */
+  seo?: {
+    title?: string | null;
+    description?: string | null;
+    /**
+     * Empty: the first photo is used. Best under 500 KB (uploads up to 10 MB).
+     */
+    image?: (number | null) | Media;
+    /**
+     * Also leaves the page out of the sitemap.
+     */
+    noindex?: boolean | null;
+    /**
+     * Rarely needed: only when this content is a copy of another page. Leave empty to use this page’s own address.
+     */
+    canonicalUrl?: string | null;
+  };
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "HeroBlock".
+ */
+export interface HeroBlock {
+  /**
+   * First line, shown in Kannada on both language versions (as in the design).
+   */
+  kannadaHeadline?: string | null;
+  /**
+   * Second line, shown in English on both versions.
+   */
+  englishHeadline?: string | null;
+  subtitle?: string | null;
+  cta?: {
+    type?: ('reference' | 'custom') | null;
+    newTab?: boolean | null;
+    reference?:
+      | ({
+          relationTo: 'pages';
+          value: number | Page;
+        } | null)
+      | ({
+          relationTo: 'news';
+          value: number | News;
+        } | null)
+      | ({
+          relationTo: 'events';
+          value: number | Event;
+        } | null)
+      | ({
+          relationTo: 'places';
+          value: number | Place;
+        } | null)
+      | ({
+          relationTo: 'facilities';
+          value: number | Facility;
+        } | null);
+    url?: string | null;
+    label?: string | null;
+  };
+  /**
+   * Background photo. Use a genuine Nirna photo; other images are labelled "Illustrative".
+   */
+  image?: (number | null) | Media;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'hero';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -3586,152 +3732,6 @@ export interface NewsSyncLog {
   createdAt: string;
 }
 /**
- * Suggestions from visitors. Private: never published automatically. Check the details, then add or correct the real entry yourself.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "content-submissions".
- */
-export interface ContentSubmission {
-  id: number;
-  kind: 'new' | 'correction';
-  section: 'temples' | 'education' | 'healthcare' | 'facilities' | 'other';
-  /**
-   * Website language the visitor used.
-   */
-  language?: ('kn' | 'en') | null;
-  placeName: string;
-  location?: string | null;
-  details: string;
-  /**
-   * Page the visitor was on.
-   */
-  pageUrl?: string | null;
-  submitterName?: string | null;
-  /**
-   * Phone or email for follow-up (optional).
-   */
-  contact?: string | null;
-  /**
-   * Set when a signed-in resident sent it.
-   */
-  resident?: (number | null) | Resident;
-  status: 'new' | 'in-review' | 'accepted' | 'rejected';
-  /**
-   * Internal notes; never shown to the visitor.
-   */
-  adminNotes?: string | null;
-  /**
-   * One-way fingerprint of the sender’s network address, used only to limit repeated submissions. The address itself is not stored.
-   */
-  senderHash?: string | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * All website content in one place. “Pending review” comes first. Open an item to publish it, request changes or move it to the Trash.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "content-index".
- */
-export interface ContentIndex {
-  id: number;
-  title?: string | null;
-  contentType?:
-    | (
-        | 'news'
-        | 'events'
-        | 'places'
-        | 'facilities'
-        | 'map-locations'
-        | 'development-projects'
-        | 'meetings'
-        | 'announcements'
-      )
-    | null;
-  doc?:
-    | ({
-        relationTo: 'news';
-        value: number | News;
-      } | null)
-    | ({
-        relationTo: 'events';
-        value: number | Event;
-      } | null)
-    | ({
-        relationTo: 'places';
-        value: number | Place;
-      } | null)
-    | ({
-        relationTo: 'facilities';
-        value: number | Facility;
-      } | null)
-    | ({
-        relationTo: 'map-locations';
-        value: number | MapLocation;
-      } | null)
-    | ({
-        relationTo: 'development-projects';
-        value: number | DevelopmentProject;
-      } | null)
-    | ({
-        relationTo: 'meetings';
-        value: number | Meeting;
-      } | null)
-    | ({
-        relationTo: 'announcements';
-        value: number | Announcement;
-      } | null);
-  key?: string | null;
-  state?: ('pending' | 'changes-requested' | 'draft' | 'published' | 'trashed') | null;
-  stateOrder?: number | null;
-  /**
-   * A published version is on the website (a newer draft may be waiting).
-   */
-  isLive?: boolean | null;
-  reviewNote?: string | null;
-  submittedBy?: (number | null) | User;
-  lastChangedBy?: (number | null) | User;
-  lastChangedAt?: string | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * Your notifications (for example, staff accounts about to expire).
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "notifications".
- */
-export interface Notification {
-  id: number;
-  title: string;
-  message?: string | null;
-  category:
-    | 'account'
-    | 'complaint'
-    | 'feedback'
-    | 'project'
-    | 'meeting'
-    | 'event'
-    | 'scheme'
-    | 'announcement'
-    | 'emergency'
-    | 'content';
-  /**
-   * Where to go to act on it (a page of this site).
-   */
-  link?: string | null;
-  /**
-   * Language the text was written in.
-   */
-  language?: ('kn' | 'en') | null;
-  readAt?: string | null;
-  recipientUser?: (number | null) | User;
-  recipientResident?: (number | null) | Resident;
-  dedupeKey?: string | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "exports".
  */
@@ -3923,8 +3923,20 @@ export interface PayloadLockedDocument {
   id: number;
   document?:
     | ({
-        relationTo: 'pages';
-        value: number | Page;
+        relationTo: 'notifications';
+        value: number | Notification;
+      } | null)
+    | ({
+        relationTo: 'news';
+        value: number | News;
+      } | null)
+    | ({
+        relationTo: 'events';
+        value: number | Event;
+      } | null)
+    | ({
+        relationTo: 'media';
+        value: number | Media;
       } | null)
     | ({
         relationTo: 'places';
@@ -3943,28 +3955,20 @@ export interface PayloadLockedDocument {
         value: number | Department;
       } | null)
     | ({
-        relationTo: 'news';
-        value: number | News;
-      } | null)
-    | ({
-        relationTo: 'events';
-        value: number | Event;
-      } | null)
-    | ({
-        relationTo: 'media';
-        value: number | Media;
-      } | null)
-    | ({
-        relationTo: 'complaint-categories';
-        value: number | ComplaintCategory;
-      } | null)
-    | ({
         relationTo: 'resident-submissions';
         value: number | ResidentSubmission;
       } | null)
     | ({
         relationTo: 'submission-updates';
         value: number | SubmissionUpdate;
+      } | null)
+    | ({
+        relationTo: 'complaint-categories';
+        value: number | ComplaintCategory;
+      } | null)
+    | ({
+        relationTo: 'content-submissions';
+        value: number | ContentSubmission;
       } | null)
     | ({
         relationTo: 'development-projects';
@@ -4003,24 +4007,20 @@ export interface PayloadLockedDocument {
         value: number | FinancialYear;
       } | null)
     | ({
+        relationTo: 'content-index';
+        value: number | ContentIndex;
+      } | null)
+    | ({
+        relationTo: 'pages';
+        value: number | Page;
+      } | null)
+    | ({
         relationTo: 'news-sources';
         value: number | NewsSource;
       } | null)
     | ({
         relationTo: 'news-sync-logs';
         value: number | NewsSyncLog;
-      } | null)
-    | ({
-        relationTo: 'audit-log';
-        value: number | AuditLog;
-      } | null)
-    | ({
-        relationTo: 'content-submissions';
-        value: number | ContentSubmission;
-      } | null)
-    | ({
-        relationTo: 'content-index';
-        value: number | ContentIndex;
       } | null)
     | ({
         relationTo: 'users';
@@ -4035,8 +4035,8 @@ export interface PayloadLockedDocument {
         value: number | Resident;
       } | null)
     | ({
-        relationTo: 'notifications';
-        value: number | Notification;
+        relationTo: 'audit-log';
+        value: number | AuditLog;
       } | null)
     | ({
         relationTo: 'payload-folders';
@@ -4151,6 +4151,667 @@ export interface PayloadQueryPreset {
   isTemp?: boolean | null;
   updatedAt: string;
   createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "notifications_select".
+ */
+export interface NotificationsSelect<T extends boolean = true> {
+  title?: T;
+  message?: T;
+  category?: T;
+  link?: T;
+  language?: T;
+  readAt?: T;
+  recipientUser?: T;
+  recipientResident?: T;
+  dedupeKey?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "news_select".
+ */
+export interface NewsSelect<T extends boolean = true> {
+  title?: T;
+  summary?: T;
+  achievement?:
+    | T
+    | {
+        achieverName?: T;
+        award?: T;
+        field?: T;
+        level?: T;
+        year?: T;
+      };
+  content?: T;
+  featuredImage?: T;
+  imageCaption?: T;
+  imageCredit?: T;
+  newsOrigin?: T;
+  sourceType?: T;
+  sourceName?: T;
+  sourceUrl?: T;
+  originalArticleUrl?: T;
+  sourceAttribution?: T;
+  externalSource?: T;
+  sourcePermissionStatus?: T;
+  externalArticleId?: T;
+  originalLanguage?: T;
+  dedupeKey?: T;
+  originalPublishedAt?: T;
+  importedAt?: T;
+  lastSyncedAt?: T;
+  reviewNote?: T;
+  seo?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+        image?: T;
+        noindex?: T;
+        canonicalUrl?: T;
+      };
+  slug?: T;
+  status?: T;
+  category?: T;
+  coverageLocation?: T;
+  featured?: T;
+  showAsAnnouncement?: T;
+  publishedAt?: T;
+  expiresAt?: T;
+  author?: T;
+  authorName?: T;
+  createdBySource?: T;
+  deletedBy?: T;
+  assignedTo?: T;
+  reviewStatus?: T;
+  reviewRequestNote?: T;
+  reviewSubmittedBy?: T;
+  reviewSubmittedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  deletedAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "events_select".
+ */
+export interface EventsSelect<T extends boolean = true> {
+  name?: T;
+  slug?: T;
+  startDate?: T;
+  endDate?: T;
+  description?: T;
+  location?: T;
+  place?: T;
+  images?: T;
+  seo?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+        image?: T;
+        noindex?: T;
+        canonicalUrl?: T;
+      };
+  expiresAt?: T;
+  assignedTo?: T;
+  reviewStatus?: T;
+  reviewRequestNote?: T;
+  reviewSubmittedBy?: T;
+  reviewSubmittedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  deletedAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "media_select".
+ */
+export interface MediaSelect<T extends boolean = true> {
+  alt?: T;
+  caption?: T;
+  isGenuineNirnaPhoto?: T;
+  uploadedBy?: T;
+  credit?: T;
+  prefix?: T;
+  _objectKey?: T;
+  folder?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
+  focalX?: T;
+  focalY?: T;
+  sizes?:
+    | T
+    | {
+        thumbnail?:
+          | T
+          | {
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
+        card?:
+          | T
+          | {
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
+        hero?:
+          | T
+          | {
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
+      };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "places_select".
+ */
+export interface PlacesSelect<T extends boolean = true> {
+  name?: T;
+  slug?: T;
+  category?: T;
+  featured?: T;
+  featuredOnOverview?: T;
+  major?: T;
+  sortOrder?: T;
+  summary?: T;
+  description?: T;
+  images?: T;
+  history?: T;
+  historyVerified?: T;
+  significance?: T;
+  significanceVerified?: T;
+  festivals?: T;
+  festivalsVerified?: T;
+  locality?: T;
+  address?: T;
+  contact?:
+    | T
+    | {
+        phone?: T;
+        email?: T;
+      };
+  latitude?: T;
+  longitude?: T;
+  coordinatesVerified?: T;
+  coordinatesSource?: T;
+  verificationStatus?: T;
+  source?: T;
+  lastReviewed?: T;
+  seo?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+        image?: T;
+        noindex?: T;
+        canonicalUrl?: T;
+      };
+  assignedTo?: T;
+  reviewStatus?: T;
+  reviewRequestNote?: T;
+  reviewSubmittedBy?: T;
+  reviewSubmittedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  deletedAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "facilities_select".
+ */
+export interface FacilitiesSelect<T extends boolean = true> {
+  name?: T;
+  slug?: T;
+  category?: T;
+  department?: T;
+  featured?: T;
+  summary?: T;
+  description?: T;
+  services?: T;
+  programmes?:
+    | T
+    | {
+        label?: T;
+        id?: T;
+      };
+  locality?: T;
+  address?: T;
+  phone?: T;
+  email?: T;
+  openingHours?: T;
+  images?: T;
+  latitude?: T;
+  longitude?: T;
+  coordinatesVerified?: T;
+  coordinatesSource?: T;
+  verificationStatus?: T;
+  source?: T;
+  lastReviewed?: T;
+  seo?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+        image?: T;
+        noindex?: T;
+        canonicalUrl?: T;
+      };
+  assignedTo?: T;
+  reviewStatus?: T;
+  reviewRequestNote?: T;
+  reviewSubmittedBy?: T;
+  reviewSubmittedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  deletedAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "map-locations_select".
+ */
+export interface MapLocationsSelect<T extends boolean = true> {
+  name?: T;
+  category?: T;
+  place?: T;
+  facility?: T;
+  description?: T;
+  latitude?: T;
+  longitude?: T;
+  coordinatesVerified?: T;
+  coordinatesSource?: T;
+  assignedTo?: T;
+  reviewStatus?: T;
+  reviewRequestNote?: T;
+  reviewSubmittedBy?: T;
+  reviewSubmittedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  deletedAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "departments_select".
+ */
+export interface DepartmentsSelect<T extends boolean = true> {
+  name?: T;
+  type?: T;
+  description?: T;
+  contact?:
+    | T
+    | {
+        phone?: T;
+        email?: T;
+        verified?: T;
+      };
+  status?: T;
+  facilities?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "resident-submissions_select".
+ */
+export interface ResidentSubmissionsSelect<T extends boolean = true> {
+  reference?: T;
+  kind?: T;
+  status?: T;
+  resident?: T;
+  title?: T;
+  description?: T;
+  category?: T;
+  projectName?: T;
+  projectPlace?: T;
+  issueType?: T;
+  language?: T;
+  rejectionReason?: T;
+  rejectionNote?: T;
+  assignedDepartment?: T;
+  assignedTo?: T;
+  priority?: T;
+  responseDueAt?: T;
+  resolutionDueAt?: T;
+  overdue?: T;
+  reopenCount?: T;
+  lastResponseAt?: T;
+  resolvedAt?: T;
+  closedAt?: T;
+  anonymisedAt?: T;
+  rating?: T;
+  outcome?: T;
+  ratingComment?: T;
+  senderHash?: T;
+  updates?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "submission-updates_select".
+ */
+export interface SubmissionUpdatesSelect<T extends boolean = true> {
+  submission?: T;
+  type?: T;
+  message?: T;
+  visibility?: T;
+  fromStatus?: T;
+  toStatus?: T;
+  resident?: T;
+  kind?: T;
+  authorUser?: T;
+  authorResident?: T;
+  authorLabel?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "complaint-categories_select".
+ */
+export interface ComplaintCategoriesSelect<T extends boolean = true> {
+  name?: T;
+  description?: T;
+  usedFor?: T;
+  respondWithinDays?: T;
+  resolveWithinDays?: T;
+  department?: T;
+  status?: T;
+  sortOrder?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "content-submissions_select".
+ */
+export interface ContentSubmissionsSelect<T extends boolean = true> {
+  kind?: T;
+  section?: T;
+  language?: T;
+  placeName?: T;
+  location?: T;
+  details?: T;
+  pageUrl?: T;
+  submitterName?: T;
+  contact?: T;
+  resident?: T;
+  status?: T;
+  adminNotes?: T;
+  senderHash?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "development-projects_select".
+ */
+export interface DevelopmentProjectsSelect<T extends boolean = true> {
+  reference?: T;
+  title?: T;
+  summary?: T;
+  description?: T;
+  category?: T;
+  status?: T;
+  progressPercent?: T;
+  estimatedCostPaise?: T;
+  estimatedCost?: T;
+  approvedBudgetPaise?: T;
+  approvedBudget?: T;
+  fundingSources?: T;
+  financialYear?: T;
+  assignedDepartment?: T;
+  implementingAgency?: T;
+  agencyContact?: T;
+  startDate?: T;
+  expectedCompletionDate?: T;
+  actualCompletionDate?: T;
+  ward?: T;
+  locationText?: T;
+  place?: T;
+  latitude?: T;
+  longitude?: T;
+  coordinatesVerified?: T;
+  coordinatesSource?: T;
+  coverImage?: T;
+  progressUpdates?: T;
+  documents?: T;
+  linkedSuggestions?: T;
+  internalNotes?: T;
+  assignedTo?: T;
+  reviewStatus?: T;
+  reviewRequestNote?: T;
+  reviewSubmittedBy?: T;
+  reviewSubmittedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  deletedAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "project-updates_select".
+ */
+export interface ProjectUpdatesSelect<T extends boolean = true> {
+  project?: T;
+  date?: T;
+  progressPercent?: T;
+  visibility?: T;
+  title?: T;
+  text?: T;
+  photos?: T;
+  author?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "documents_select".
+ */
+export interface DocumentsSelect<T extends boolean = true> {
+  title?: T;
+  kind?: T;
+  visibility?: T;
+  project?: T;
+  transaction?: T;
+  meeting?: T;
+  uploadedBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  deletedAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
+  focalX?: T;
+  focalY?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "fund-transactions_select".
+ */
+export interface FundTransactionsSelect<T extends boolean = true> {
+  reference?: T;
+  type?: T;
+  approvalStatus?: T;
+  fundingSource?: T;
+  financialYear?: T;
+  amountPaise?: T;
+  amount?: T;
+  date?: T;
+  project?: T;
+  voucherNumber?: T;
+  payee?: T;
+  description?: T;
+  reversalOf?: T;
+  notDuplicate?: T;
+  documents?: T;
+  rejectionReason?: T;
+  internalNotes?: T;
+  createdBy?: T;
+  submittedBy?: T;
+  decidedBy?: T;
+  submittedAt?: T;
+  decidedAt?: T;
+  reversedType?: T;
+  voucherKey?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "meetings_select".
+ */
+export interface MeetingsSelect<T extends boolean = true> {
+  title?: T;
+  slug?: T;
+  type?: T;
+  status?: T;
+  startsAt?: T;
+  ward?: T;
+  venue?: T;
+  agenda?: T;
+  statusNote?: T;
+  attendeesCount?: T;
+  quorumRequired?: T;
+  membersPresent?: T;
+  membersTotal?: T;
+  quorumMet?: T;
+  minutes?: T;
+  minutesStatus?: T;
+  minutesApprovedAt?: T;
+  minutesApprovedBy?: T;
+  resolutions?: T;
+  documents?: T;
+  assignedDepartment?: T;
+  noticePublishedAt?: T;
+  noticeKey?: T;
+  internalNotes?: T;
+  assignedTo?: T;
+  reviewStatus?: T;
+  reviewRequestNote?: T;
+  reviewSubmittedBy?: T;
+  reviewSubmittedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  deletedAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "meeting-resolutions_select".
+ */
+export interface MeetingResolutionsSelect<T extends boolean = true> {
+  meeting?: T;
+  number?: T;
+  decision?: T;
+  title?: T;
+  text?: T;
+  relatedProjects?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "announcements_select".
+ */
+export interface AnnouncementsSelect<T extends boolean = true> {
+  title?: T;
+  slug?: T;
+  category?: T;
+  summary?: T;
+  body?: T;
+  publishFrom?: T;
+  expiresAt?: T;
+  liveFrom?: T;
+  noticesSentAt?: T;
+  issuedByRole?: T;
+  internalNotes?: T;
+  assignedTo?: T;
+  reviewStatus?: T;
+  reviewRequestNote?: T;
+  reviewSubmittedBy?: T;
+  reviewSubmittedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  deletedAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "funding-sources_select".
+ */
+export interface FundingSourcesSelect<T extends boolean = true> {
+  name?: T;
+  type?: T;
+  schemeCode?: T;
+  description?: T;
+  verified?: T;
+  active?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "financial-years_select".
+ */
+export interface FinancialYearsSelect<T extends boolean = true> {
+  label?: T;
+  startDate?: T;
+  endDate?: T;
+  status?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "content-index_select".
+ */
+export interface ContentIndexSelect<T extends boolean = true> {
+  title?: T;
+  contentType?: T;
+  doc?: T;
+  key?: T;
+  state?: T;
+  stateOrder?: T;
+  isLive?: T;
+  reviewNote?: T;
+  submittedBy?: T;
+  lastChangedBy?: T;
+  lastChangedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -4866,610 +5527,6 @@ export interface UpcomingEventsBlockSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "places_select".
- */
-export interface PlacesSelect<T extends boolean = true> {
-  name?: T;
-  slug?: T;
-  category?: T;
-  featured?: T;
-  featuredOnOverview?: T;
-  major?: T;
-  sortOrder?: T;
-  summary?: T;
-  description?: T;
-  images?: T;
-  history?: T;
-  historyVerified?: T;
-  significance?: T;
-  significanceVerified?: T;
-  festivals?: T;
-  festivalsVerified?: T;
-  locality?: T;
-  address?: T;
-  contact?:
-    | T
-    | {
-        phone?: T;
-        email?: T;
-      };
-  latitude?: T;
-  longitude?: T;
-  coordinatesVerified?: T;
-  coordinatesSource?: T;
-  verificationStatus?: T;
-  source?: T;
-  lastReviewed?: T;
-  seo?:
-    | T
-    | {
-        title?: T;
-        description?: T;
-        image?: T;
-        noindex?: T;
-        canonicalUrl?: T;
-      };
-  assignedTo?: T;
-  reviewStatus?: T;
-  reviewRequestNote?: T;
-  reviewSubmittedBy?: T;
-  reviewSubmittedAt?: T;
-  updatedAt?: T;
-  createdAt?: T;
-  deletedAt?: T;
-  _status?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "facilities_select".
- */
-export interface FacilitiesSelect<T extends boolean = true> {
-  name?: T;
-  slug?: T;
-  category?: T;
-  department?: T;
-  featured?: T;
-  summary?: T;
-  description?: T;
-  services?: T;
-  programmes?:
-    | T
-    | {
-        label?: T;
-        id?: T;
-      };
-  locality?: T;
-  address?: T;
-  phone?: T;
-  email?: T;
-  openingHours?: T;
-  images?: T;
-  latitude?: T;
-  longitude?: T;
-  coordinatesVerified?: T;
-  coordinatesSource?: T;
-  verificationStatus?: T;
-  source?: T;
-  lastReviewed?: T;
-  seo?:
-    | T
-    | {
-        title?: T;
-        description?: T;
-        image?: T;
-        noindex?: T;
-        canonicalUrl?: T;
-      };
-  assignedTo?: T;
-  reviewStatus?: T;
-  reviewRequestNote?: T;
-  reviewSubmittedBy?: T;
-  reviewSubmittedAt?: T;
-  updatedAt?: T;
-  createdAt?: T;
-  deletedAt?: T;
-  _status?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "map-locations_select".
- */
-export interface MapLocationsSelect<T extends boolean = true> {
-  name?: T;
-  category?: T;
-  place?: T;
-  facility?: T;
-  description?: T;
-  latitude?: T;
-  longitude?: T;
-  coordinatesVerified?: T;
-  coordinatesSource?: T;
-  assignedTo?: T;
-  reviewStatus?: T;
-  reviewRequestNote?: T;
-  reviewSubmittedBy?: T;
-  reviewSubmittedAt?: T;
-  updatedAt?: T;
-  createdAt?: T;
-  deletedAt?: T;
-  _status?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "departments_select".
- */
-export interface DepartmentsSelect<T extends boolean = true> {
-  name?: T;
-  type?: T;
-  description?: T;
-  contact?:
-    | T
-    | {
-        phone?: T;
-        email?: T;
-        verified?: T;
-      };
-  status?: T;
-  facilities?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "news_select".
- */
-export interface NewsSelect<T extends boolean = true> {
-  title?: T;
-  summary?: T;
-  achievement?:
-    | T
-    | {
-        achieverName?: T;
-        award?: T;
-        field?: T;
-        level?: T;
-        year?: T;
-      };
-  content?: T;
-  featuredImage?: T;
-  imageCaption?: T;
-  imageCredit?: T;
-  newsOrigin?: T;
-  sourceType?: T;
-  sourceName?: T;
-  sourceUrl?: T;
-  originalArticleUrl?: T;
-  sourceAttribution?: T;
-  externalSource?: T;
-  sourcePermissionStatus?: T;
-  externalArticleId?: T;
-  originalLanguage?: T;
-  dedupeKey?: T;
-  originalPublishedAt?: T;
-  importedAt?: T;
-  lastSyncedAt?: T;
-  reviewNote?: T;
-  seo?:
-    | T
-    | {
-        title?: T;
-        description?: T;
-        image?: T;
-        noindex?: T;
-        canonicalUrl?: T;
-      };
-  slug?: T;
-  status?: T;
-  category?: T;
-  coverageLocation?: T;
-  featured?: T;
-  showAsAnnouncement?: T;
-  publishedAt?: T;
-  expiresAt?: T;
-  author?: T;
-  authorName?: T;
-  createdBySource?: T;
-  deletedBy?: T;
-  assignedTo?: T;
-  reviewStatus?: T;
-  reviewRequestNote?: T;
-  reviewSubmittedBy?: T;
-  reviewSubmittedAt?: T;
-  updatedAt?: T;
-  createdAt?: T;
-  deletedAt?: T;
-  _status?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "events_select".
- */
-export interface EventsSelect<T extends boolean = true> {
-  name?: T;
-  slug?: T;
-  startDate?: T;
-  endDate?: T;
-  description?: T;
-  location?: T;
-  place?: T;
-  images?: T;
-  seo?:
-    | T
-    | {
-        title?: T;
-        description?: T;
-        image?: T;
-        noindex?: T;
-        canonicalUrl?: T;
-      };
-  expiresAt?: T;
-  assignedTo?: T;
-  reviewStatus?: T;
-  reviewRequestNote?: T;
-  reviewSubmittedBy?: T;
-  reviewSubmittedAt?: T;
-  updatedAt?: T;
-  createdAt?: T;
-  deletedAt?: T;
-  _status?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "media_select".
- */
-export interface MediaSelect<T extends boolean = true> {
-  alt?: T;
-  caption?: T;
-  isGenuineNirnaPhoto?: T;
-  uploadedBy?: T;
-  credit?: T;
-  prefix?: T;
-  _objectKey?: T;
-  folder?: T;
-  updatedAt?: T;
-  createdAt?: T;
-  url?: T;
-  thumbnailURL?: T;
-  filename?: T;
-  mimeType?: T;
-  filesize?: T;
-  width?: T;
-  height?: T;
-  focalX?: T;
-  focalY?: T;
-  sizes?:
-    | T
-    | {
-        thumbnail?:
-          | T
-          | {
-              url?: T;
-              width?: T;
-              height?: T;
-              mimeType?: T;
-              filesize?: T;
-              filename?: T;
-            };
-        card?:
-          | T
-          | {
-              url?: T;
-              width?: T;
-              height?: T;
-              mimeType?: T;
-              filesize?: T;
-              filename?: T;
-            };
-        hero?:
-          | T
-          | {
-              url?: T;
-              width?: T;
-              height?: T;
-              mimeType?: T;
-              filesize?: T;
-              filename?: T;
-            };
-      };
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "complaint-categories_select".
- */
-export interface ComplaintCategoriesSelect<T extends boolean = true> {
-  name?: T;
-  description?: T;
-  usedFor?: T;
-  respondWithinDays?: T;
-  resolveWithinDays?: T;
-  department?: T;
-  status?: T;
-  sortOrder?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "resident-submissions_select".
- */
-export interface ResidentSubmissionsSelect<T extends boolean = true> {
-  reference?: T;
-  kind?: T;
-  status?: T;
-  resident?: T;
-  title?: T;
-  description?: T;
-  category?: T;
-  projectName?: T;
-  projectPlace?: T;
-  issueType?: T;
-  language?: T;
-  rejectionReason?: T;
-  rejectionNote?: T;
-  assignedDepartment?: T;
-  assignedTo?: T;
-  priority?: T;
-  responseDueAt?: T;
-  resolutionDueAt?: T;
-  overdue?: T;
-  reopenCount?: T;
-  lastResponseAt?: T;
-  resolvedAt?: T;
-  closedAt?: T;
-  anonymisedAt?: T;
-  rating?: T;
-  outcome?: T;
-  ratingComment?: T;
-  senderHash?: T;
-  updates?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "submission-updates_select".
- */
-export interface SubmissionUpdatesSelect<T extends boolean = true> {
-  submission?: T;
-  type?: T;
-  message?: T;
-  visibility?: T;
-  fromStatus?: T;
-  toStatus?: T;
-  resident?: T;
-  kind?: T;
-  authorUser?: T;
-  authorResident?: T;
-  authorLabel?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "development-projects_select".
- */
-export interface DevelopmentProjectsSelect<T extends boolean = true> {
-  reference?: T;
-  title?: T;
-  summary?: T;
-  description?: T;
-  category?: T;
-  status?: T;
-  progressPercent?: T;
-  estimatedCostPaise?: T;
-  estimatedCost?: T;
-  approvedBudgetPaise?: T;
-  approvedBudget?: T;
-  fundingSources?: T;
-  financialYear?: T;
-  assignedDepartment?: T;
-  implementingAgency?: T;
-  agencyContact?: T;
-  startDate?: T;
-  expectedCompletionDate?: T;
-  actualCompletionDate?: T;
-  ward?: T;
-  locationText?: T;
-  place?: T;
-  latitude?: T;
-  longitude?: T;
-  coordinatesVerified?: T;
-  coordinatesSource?: T;
-  coverImage?: T;
-  progressUpdates?: T;
-  documents?: T;
-  linkedSuggestions?: T;
-  internalNotes?: T;
-  assignedTo?: T;
-  reviewStatus?: T;
-  reviewRequestNote?: T;
-  reviewSubmittedBy?: T;
-  reviewSubmittedAt?: T;
-  updatedAt?: T;
-  createdAt?: T;
-  deletedAt?: T;
-  _status?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "project-updates_select".
- */
-export interface ProjectUpdatesSelect<T extends boolean = true> {
-  project?: T;
-  date?: T;
-  progressPercent?: T;
-  visibility?: T;
-  title?: T;
-  text?: T;
-  photos?: T;
-  author?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "documents_select".
- */
-export interface DocumentsSelect<T extends boolean = true> {
-  title?: T;
-  kind?: T;
-  visibility?: T;
-  project?: T;
-  transaction?: T;
-  meeting?: T;
-  uploadedBy?: T;
-  updatedAt?: T;
-  createdAt?: T;
-  deletedAt?: T;
-  url?: T;
-  thumbnailURL?: T;
-  filename?: T;
-  mimeType?: T;
-  filesize?: T;
-  width?: T;
-  height?: T;
-  focalX?: T;
-  focalY?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "fund-transactions_select".
- */
-export interface FundTransactionsSelect<T extends boolean = true> {
-  reference?: T;
-  type?: T;
-  approvalStatus?: T;
-  fundingSource?: T;
-  financialYear?: T;
-  amountPaise?: T;
-  amount?: T;
-  date?: T;
-  project?: T;
-  voucherNumber?: T;
-  payee?: T;
-  description?: T;
-  reversalOf?: T;
-  notDuplicate?: T;
-  documents?: T;
-  rejectionReason?: T;
-  internalNotes?: T;
-  createdBy?: T;
-  submittedBy?: T;
-  decidedBy?: T;
-  submittedAt?: T;
-  decidedAt?: T;
-  reversedType?: T;
-  voucherKey?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "meetings_select".
- */
-export interface MeetingsSelect<T extends boolean = true> {
-  title?: T;
-  slug?: T;
-  type?: T;
-  status?: T;
-  startsAt?: T;
-  ward?: T;
-  venue?: T;
-  agenda?: T;
-  statusNote?: T;
-  attendeesCount?: T;
-  quorumRequired?: T;
-  membersPresent?: T;
-  membersTotal?: T;
-  quorumMet?: T;
-  minutes?: T;
-  minutesStatus?: T;
-  minutesApprovedAt?: T;
-  minutesApprovedBy?: T;
-  resolutions?: T;
-  documents?: T;
-  assignedDepartment?: T;
-  noticePublishedAt?: T;
-  noticeKey?: T;
-  internalNotes?: T;
-  assignedTo?: T;
-  reviewStatus?: T;
-  reviewRequestNote?: T;
-  reviewSubmittedBy?: T;
-  reviewSubmittedAt?: T;
-  updatedAt?: T;
-  createdAt?: T;
-  deletedAt?: T;
-  _status?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "meeting-resolutions_select".
- */
-export interface MeetingResolutionsSelect<T extends boolean = true> {
-  meeting?: T;
-  number?: T;
-  decision?: T;
-  title?: T;
-  text?: T;
-  relatedProjects?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "announcements_select".
- */
-export interface AnnouncementsSelect<T extends boolean = true> {
-  title?: T;
-  slug?: T;
-  category?: T;
-  summary?: T;
-  body?: T;
-  publishFrom?: T;
-  expiresAt?: T;
-  liveFrom?: T;
-  noticesSentAt?: T;
-  issuedByRole?: T;
-  internalNotes?: T;
-  assignedTo?: T;
-  reviewStatus?: T;
-  reviewRequestNote?: T;
-  reviewSubmittedBy?: T;
-  reviewSubmittedAt?: T;
-  updatedAt?: T;
-  createdAt?: T;
-  deletedAt?: T;
-  _status?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "funding-sources_select".
- */
-export interface FundingSourcesSelect<T extends boolean = true> {
-  name?: T;
-  type?: T;
-  schemeCode?: T;
-  description?: T;
-  verified?: T;
-  active?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "financial-years_select".
- */
-export interface FinancialYearsSelect<T extends boolean = true> {
-  label?: T;
-  startDate?: T;
-  endDate?: T;
-  status?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "news-sources_select".
  */
 export interface NewsSourcesSelect<T extends boolean = true> {
@@ -5522,68 +5579,6 @@ export interface NewsSyncLogsSelect<T extends boolean = true> {
   runLock?: T;
   executionId?: T;
   lockExpiresAt?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "audit-log_select".
- */
-export interface AuditLogSelect<T extends boolean = true> {
-  action?: T;
-  module?: T;
-  actorType?: T;
-  actor?: T;
-  actorResident?: T;
-  actorLabel?: T;
-  targetCollection?: T;
-  recordId?: T;
-  recordTitle?: T;
-  source?: T;
-  result?: T;
-  changes?: T;
-  details?: T;
-  ipHash?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "content-submissions_select".
- */
-export interface ContentSubmissionsSelect<T extends boolean = true> {
-  kind?: T;
-  section?: T;
-  language?: T;
-  placeName?: T;
-  location?: T;
-  details?: T;
-  pageUrl?: T;
-  submitterName?: T;
-  contact?: T;
-  resident?: T;
-  status?: T;
-  adminNotes?: T;
-  senderHash?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "content-index_select".
- */
-export interface ContentIndexSelect<T extends boolean = true> {
-  title?: T;
-  contentType?: T;
-  doc?: T;
-  key?: T;
-  state?: T;
-  stateOrder?: T;
-  isLive?: T;
-  reviewNote?: T;
-  submittedBy?: T;
-  lastChangedBy?: T;
-  lastChangedAt?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -5751,18 +5746,23 @@ export interface ResidentsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "notifications_select".
+ * via the `definition` "audit-log_select".
  */
-export interface NotificationsSelect<T extends boolean = true> {
-  title?: T;
-  message?: T;
-  category?: T;
-  link?: T;
-  language?: T;
-  readAt?: T;
-  recipientUser?: T;
-  recipientResident?: T;
-  dedupeKey?: T;
+export interface AuditLogSelect<T extends boolean = true> {
+  action?: T;
+  module?: T;
+  actorType?: T;
+  actor?: T;
+  actorResident?: T;
+  actorLabel?: T;
+  targetCollection?: T;
+  recordId?: T;
+  recordTitle?: T;
+  source?: T;
+  result?: T;
+  changes?: T;
+  details?: T;
+  ipHash?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -5947,105 +5947,6 @@ export interface PayloadQueryPresetsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "site-settings".
- */
-export interface SiteSetting {
-  id: number;
-  siteName: string;
-  /**
-   * Default search-engine description for pages without their own.
-   */
-  siteDescription?: string | null;
-  /**
-   * Official logo image. While empty, a temporary emblem is shown with the text below.
-   */
-  logo?: (number | null) | Media;
-  logoTitle?: string | null;
-  logoSubtitle?: string | null;
-  /**
-   * Shown when a page without its own photo is shared on WhatsApp or Facebook. Best at 1200×630.
-   */
-  ogImageDefault?: (number | null) | Media;
-  /**
-   * Google Search Console: the content="…" value of the HTML tag.
-   */
-  googleSiteVerification?: string | null;
-  /**
-   * Bing Webmaster Tools: the content="…" value of the HTML tag.
-   */
-  bingSiteVerification?: string | null;
-  /**
-   * For a site that isn’t ready yet: every page gets noindex, robots.txt blocks crawlers and the sitemap is empty.
-   */
-  hideFromSearchEngines?: boolean | null;
-  /**
-   * Visitors can add the website to their phone’s home screen, where it opens like an app.
-   */
-  installApp: {
-    enabled?: boolean | null;
-    minPages: number;
-    snoozeDays: number;
-    /**
-     * Short: about 12 letters at most.
-     */
-    appName?: string | null;
-    heading?: string | null;
-    installText?: string | null;
-    /**
-     * {share} is replaced by the Share icon.
-     */
-    iosText?: string | null;
-    shareLabel?: string | null;
-    installButton?: string | null;
-    laterButton?: string | null;
-    closeLabel?: string | null;
-    updateText?: string | null;
-    updateButton?: string | null;
-    offlineHeading?: string | null;
-    offlineRetry?: string | null;
-    /**
-     * Shown in the app when there is no internet. Visitors get a changed offline page after the next app update.
-     */
-    offlineText?: string | null;
-  };
-  /**
-   * Asks visitors to tell you about mistakes. Shown once as a panel on a visitor’s first visit, and as a small box at the end of every page.
-   */
-  corrections?: {
-    enabled?: boolean | null;
-    /**
-     * With country code, e.g. +91 98765 43210. Shown publicly.
-     */
-    whatsappNumber?: string | null;
-    /**
-     * Shown publicly.
-     */
-    email?: string | null;
-    heading?: string | null;
-    message?: string | null;
-    whatsappButton?: string | null;
-    emailButton?: string | null;
-    okButton?: string | null;
-    boxHeading?: string | null;
-    boxText?: string | null;
-    /**
-     * Filled in when a visitor taps WhatsApp (and used as the email subject). {page} = the page’s name, {url} = its address.
-     */
-    messageTemplate?: string | null;
-  };
-  residentServices: {
-    reopenWithinDays: number;
-    maxReopens: number;
-    /**
-     * After this many years from closing, the resident’s name link and their own words are removed. The record itself (kind, category, status, dates, rating) stays for statistics.
-     */
-    keepFinishedYears: number;
-  };
-  updatedAt?: string | null;
-  createdAt?: string | null;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "header".
  */
 export interface Header {
@@ -6188,6 +6089,105 @@ export interface Footer {
    * Use {year} for the current year, e.g. "© {year} NIRNA Digital Village".
    */
   copyright?: string | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "site-settings".
+ */
+export interface SiteSetting {
+  id: number;
+  siteName: string;
+  /**
+   * Default search-engine description for pages without their own.
+   */
+  siteDescription?: string | null;
+  /**
+   * Official logo image. While empty, a temporary emblem is shown with the text below.
+   */
+  logo?: (number | null) | Media;
+  logoTitle?: string | null;
+  logoSubtitle?: string | null;
+  /**
+   * Shown when a page without its own photo is shared on WhatsApp or Facebook. Best at 1200×630.
+   */
+  ogImageDefault?: (number | null) | Media;
+  /**
+   * Google Search Console: the content="…" value of the HTML tag.
+   */
+  googleSiteVerification?: string | null;
+  /**
+   * Bing Webmaster Tools: the content="…" value of the HTML tag.
+   */
+  bingSiteVerification?: string | null;
+  /**
+   * For a site that isn’t ready yet: every page gets noindex, robots.txt blocks crawlers and the sitemap is empty.
+   */
+  hideFromSearchEngines?: boolean | null;
+  /**
+   * Visitors can add the website to their phone’s home screen, where it opens like an app.
+   */
+  installApp: {
+    enabled?: boolean | null;
+    minPages: number;
+    snoozeDays: number;
+    /**
+     * Short: about 12 letters at most.
+     */
+    appName?: string | null;
+    heading?: string | null;
+    installText?: string | null;
+    /**
+     * {share} is replaced by the Share icon.
+     */
+    iosText?: string | null;
+    shareLabel?: string | null;
+    installButton?: string | null;
+    laterButton?: string | null;
+    closeLabel?: string | null;
+    updateText?: string | null;
+    updateButton?: string | null;
+    offlineHeading?: string | null;
+    offlineRetry?: string | null;
+    /**
+     * Shown in the app when there is no internet. Visitors get a changed offline page after the next app update.
+     */
+    offlineText?: string | null;
+  };
+  /**
+   * Asks visitors to tell you about mistakes. Shown once as a panel on a visitor’s first visit, and as a small box at the end of every page.
+   */
+  corrections?: {
+    enabled?: boolean | null;
+    /**
+     * With country code, e.g. +91 98765 43210. Shown publicly.
+     */
+    whatsappNumber?: string | null;
+    /**
+     * Shown publicly.
+     */
+    email?: string | null;
+    heading?: string | null;
+    message?: string | null;
+    whatsappButton?: string | null;
+    emailButton?: string | null;
+    okButton?: string | null;
+    boxHeading?: string | null;
+    boxText?: string | null;
+    /**
+     * Filled in when a visitor taps WhatsApp (and used as the email subject). {page} = the page’s name, {url} = its address.
+     */
+    messageTemplate?: string | null;
+  };
+  residentServices: {
+    reopenWithinDays: number;
+    maxReopens: number;
+    /**
+     * After this many years from closing, the resident’s name link and their own words are removed. The record itself (kind, category, status, dates, rating) stays for statistics.
+     */
+    keepFinishedYears: number;
+  };
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -7129,66 +7129,6 @@ export interface DashboardText {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "site-settings_select".
- */
-export interface SiteSettingsSelect<T extends boolean = true> {
-  siteName?: T;
-  siteDescription?: T;
-  logo?: T;
-  logoTitle?: T;
-  logoSubtitle?: T;
-  ogImageDefault?: T;
-  googleSiteVerification?: T;
-  bingSiteVerification?: T;
-  hideFromSearchEngines?: T;
-  installApp?:
-    | T
-    | {
-        enabled?: T;
-        minPages?: T;
-        snoozeDays?: T;
-        appName?: T;
-        heading?: T;
-        installText?: T;
-        iosText?: T;
-        shareLabel?: T;
-        installButton?: T;
-        laterButton?: T;
-        closeLabel?: T;
-        updateText?: T;
-        updateButton?: T;
-        offlineHeading?: T;
-        offlineRetry?: T;
-        offlineText?: T;
-      };
-  corrections?:
-    | T
-    | {
-        enabled?: T;
-        whatsappNumber?: T;
-        email?: T;
-        heading?: T;
-        message?: T;
-        whatsappButton?: T;
-        emailButton?: T;
-        okButton?: T;
-        boxHeading?: T;
-        boxText?: T;
-        messageTemplate?: T;
-      };
-  residentServices?:
-    | T
-    | {
-        reopenWithinDays?: T;
-        maxReopens?: T;
-        keepFinishedYears?: T;
-      };
-  updatedAt?: T;
-  createdAt?: T;
-  globalType?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "header_select".
  */
 export interface HeaderSelect<T extends boolean = true> {
@@ -7260,6 +7200,66 @@ export interface FooterSelect<T extends boolean = true> {
       };
   disclaimer?: T;
   copyright?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "site-settings_select".
+ */
+export interface SiteSettingsSelect<T extends boolean = true> {
+  siteName?: T;
+  siteDescription?: T;
+  logo?: T;
+  logoTitle?: T;
+  logoSubtitle?: T;
+  ogImageDefault?: T;
+  googleSiteVerification?: T;
+  bingSiteVerification?: T;
+  hideFromSearchEngines?: T;
+  installApp?:
+    | T
+    | {
+        enabled?: T;
+        minPages?: T;
+        snoozeDays?: T;
+        appName?: T;
+        heading?: T;
+        installText?: T;
+        iosText?: T;
+        shareLabel?: T;
+        installButton?: T;
+        laterButton?: T;
+        closeLabel?: T;
+        updateText?: T;
+        updateButton?: T;
+        offlineHeading?: T;
+        offlineRetry?: T;
+        offlineText?: T;
+      };
+  corrections?:
+    | T
+    | {
+        enabled?: T;
+        whatsappNumber?: T;
+        email?: T;
+        heading?: T;
+        message?: T;
+        whatsappButton?: T;
+        emailButton?: T;
+        okButton?: T;
+        boxHeading?: T;
+        boxText?: T;
+        messageTemplate?: T;
+      };
+  residentServices?:
+    | T
+    | {
+        reopenWithinDays?: T;
+        maxReopens?: T;
+        keepFinishedYears?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;
@@ -8180,17 +8180,18 @@ export interface TaskCreateCollectionExport {
     name: string;
     batchSize?: number | null;
     collectionSlug:
-      | 'pages'
+      | 'notifications'
+      | 'news'
+      | 'events'
+      | 'media'
       | 'places'
       | 'facilities'
       | 'map-locations'
       | 'departments'
-      | 'news'
-      | 'events'
-      | 'media'
-      | 'complaint-categories'
       | 'resident-submissions'
       | 'submission-updates'
+      | 'complaint-categories'
+      | 'content-submissions'
       | 'development-projects'
       | 'project-updates'
       | 'documents'
@@ -8200,15 +8201,14 @@ export interface TaskCreateCollectionExport {
       | 'announcements'
       | 'funding-sources'
       | 'financial-years'
+      | 'content-index'
+      | 'pages'
       | 'news-sources'
       | 'news-sync-logs'
-      | 'audit-log'
-      | 'content-submissions'
-      | 'content-index'
       | 'users'
       | 'permission-presets'
       | 'residents'
-      | 'notifications'
+      | 'audit-log'
       | 'exports'
       | 'imports';
     drafts?: ('yes' | 'no') | null;

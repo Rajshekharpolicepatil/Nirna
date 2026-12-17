@@ -64,7 +64,7 @@ export const News: CollectionConfig = withContentWorkflow({
   labels: { singular: 'Village update', plural: 'Village Updates' },
   admin: {
     ...previewAdmin('news'),
-    group: 'Village Updates',
+    group: 'Content',
     useAsTitle: 'title',
     defaultColumns: [
       'title',

@@ -48,7 +48,7 @@ export const ResidentSubmissions: CollectionConfig = {
   slug: 'resident-submissions',
   labels: { singular: 'Resident submission', plural: 'Resident submissions' },
   admin: {
-    group: 'Resident Services',
+    group: 'Residents',
     hidden: hiddenUnlessAnyModule(SUBMISSION_MODULES),
     useAsTitle: 'reference',
     defaultColumns: ['reference', 'kind', 'title', 'status', 'createdAt', 'lastResponseAt'],
