@@ -1,6 +1,6 @@
 import type { GlobalConfig } from 'payload'
 
-import { group, type Spec, textGlobalCommon } from './AccountTexts'
+import { group, sectionTabs, type Spec, textGlobalCommon } from './AccountTexts'
 
 /**
  * Every word of the public announcement pages, the emergency banner and the homepage strip (Phase 3,
@@ -64,5 +64,5 @@ export const AnnouncementTexts: GlobalConfig = {
   label: 'Announcement Texts',
   ...textGlobalCommon,
   admin: { ...textGlobalCommon.admin, description: 'Wording of the public announcement pages, the emergency banner and the homepage strip.' },
-  fields: ANNOUNCEMENT_TEXT_GROUP_KEYS.map((key) => group(key, LABELS[key], [...ANNOUNCEMENT_TEXT_GROUPS[key]] as Spec[])),
+  fields: sectionTabs(ANNOUNCEMENT_TEXT_GROUP_KEYS.map((key) => group(key, LABELS[key], [...ANNOUNCEMENT_TEXT_GROUPS[key]] as Spec[]))),
 }

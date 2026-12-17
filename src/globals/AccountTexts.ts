@@ -275,6 +275,21 @@ const GROUP_LABELS: Record<keyof typeof ACCOUNT_TEXT_GROUPS, string> = {
   emailAlreadyRegistered: 'Email — registered again with an existing account',
 }
 
+/**
+ * One tab per section, for wording screens with several sections. Layout only: the tabs have no
+ * name, so every text keeps its place in the database. The tab shows the section's name, so the
+ * section's own heading is hidden.
+ */
+export const sectionTabs = (sections: Field[]): Field[] => [
+  {
+    type: 'tabs',
+    tabs: sections.map((section) => ({
+      label: 'label' in section && typeof section.label === 'string' ? section.label : '',
+      fields: [{ ...section, label: false } as Field],
+    })),
+  },
+]
+
 const pagesTab = (keys: readonly (keyof typeof ACCOUNT_TEXT_GROUPS)[]) =>
   keys.map((k) => group(k, GROUP_LABELS[k], [...ACCOUNT_TEXT_GROUPS[k]] as Spec[]))
 
@@ -325,5 +340,5 @@ export const ResidentDashboardTexts: GlobalConfig = {
   label: 'Resident Dashboard Texts',
   ...textGlobalCommon,
   admin: { ...textGlobalCommon.admin, description: 'Wording of the Resident Dashboard, account settings and notifications pages.' },
-  fields: pagesTab(DASHBOARD_GROUPS),
+  fields: sectionTabs(pagesTab(DASHBOARD_GROUPS)),
 }

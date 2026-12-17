@@ -1,6 +1,6 @@
 import type { GlobalConfig } from 'payload'
 
-import { group, type Spec, textGlobalCommon } from './AccountTexts'
+import { group, sectionTabs, type Spec, textGlobalCommon } from './AccountTexts'
 
 /**
  * Every word of the public Gram Sabha pages (Phase 3, Stage 3.4), in Kannada and English, editable
@@ -90,7 +90,7 @@ export const MeetingTexts: GlobalConfig = {
   label: 'Meeting Texts',
   ...textGlobalCommon,
   admin: { ...textGlobalCommon.admin, description: 'Wording of the public Gram Sabha and meeting pages, and of the meeting notices to residents.' },
-  fields: MEETING_TEXT_GROUP_KEYS.map((key) => group(key, LABELS[key], [...MEETING_TEXT_GROUPS[key]] as Spec[])),
+  fields: sectionTabs(MEETING_TEXT_GROUP_KEYS.map((key) => group(key, LABELS[key], [...MEETING_TEXT_GROUPS[key]] as Spec[]))),
 }
 
 /** Text key of a value ("panchayat_general" → "panchayatGeneral"). */

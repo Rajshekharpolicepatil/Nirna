@@ -1,6 +1,6 @@
 import type { GlobalConfig } from 'payload'
 
-import { group, type Spec, textGlobalCommon } from './AccountTexts'
+import { group, sectionTabs, type Spec, textGlobalCommon } from './AccountTexts'
 
 /**
  * Every word residents see in Resident Services (Phase 2), in Kannada and English, editable here.
@@ -158,10 +158,10 @@ export const ResidentServicesNotices: GlobalConfig = {
   label: 'Resident Services Notices',
   ...textGlobalCommon,
   admin: { ...textGlobalCommon.admin, description: 'Website notices sent to residents about their own submissions.' },
-  fields: [
+  fields: sectionTabs([
     group('notices', 'Notices', [...RESIDENT_SERVICES_NOTICE_GROUPS.notices] as Spec[]),
     group('emails', 'Email copies', [...RESIDENT_SERVICES_NOTICE_GROUPS.emails] as Spec[]),
-  ],
+  ]),
 }
 
 export const ResidentServicesTexts: GlobalConfig = {
@@ -172,7 +172,7 @@ export const ResidentServicesTexts: GlobalConfig = {
     ...textGlobalCommon.admin,
     description: 'Wording of Panchayat feedback, project suggestions, complaints and My Submissions.',
   },
-  fields: RESIDENT_SERVICES_GROUPS.map((key) => group(key, LABELS[key], [...RESIDENT_SERVICES_TEXT_GROUPS[key]] as Spec[])),
+  fields: sectionTabs(RESIDENT_SERVICES_GROUPS.map((key) => group(key, LABELS[key], [...RESIDENT_SERVICES_TEXT_GROUPS[key]] as Spec[]))),
 }
 
 /**
@@ -229,8 +229,8 @@ export const ResidentComplaintsTexts: GlobalConfig = {
   label: 'Resident Complaints Texts',
   ...textGlobalCommon,
   admin: { ...textGlobalCommon.admin, description: 'Wording of the complaints pages: sending, rating a resolution and reopening.' },
-  fields: RESIDENT_COMPLAINTS_GROUPS.map((key) =>
-    group(key, COMPLAINT_LABELS[key], [...RESIDENT_COMPLAINTS_TEXT_GROUPS[key]] as Spec[]),
+  fields: sectionTabs(
+    RESIDENT_COMPLAINTS_GROUPS.map((key) => group(key, COMPLAINT_LABELS[key], [...RESIDENT_COMPLAINTS_TEXT_GROUPS[key]] as Spec[])),
   ),
 }
 

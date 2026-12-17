@@ -1,6 +1,6 @@
 import type { GlobalConfig } from 'payload'
 
-import { group, type Spec, textGlobalCommon } from './AccountTexts'
+import { group, sectionTabs, type Spec, textGlobalCommon } from './AccountTexts'
 
 /**
  * Every word of the public Development pages (Phase 3), in Kannada and English, editable here.
@@ -127,7 +127,7 @@ export const DevelopmentTexts: GlobalConfig = {
   label: 'Development Texts',
   ...textGlobalCommon,
   admin: { ...textGlobalCommon.admin, description: 'Wording of the public Development pages (projects, statuses, categories).' },
-  fields: DEVELOPMENT_TEXT_GROUP_KEYS.map((key) => group(key, LABELS[key], [...DEVELOPMENT_TEXT_GROUPS[key]] as Spec[])),
+  fields: sectionTabs(DEVELOPMENT_TEXT_GROUP_KEYS.map((key) => group(key, LABELS[key], [...DEVELOPMENT_TEXT_GROUPS[key]] as Spec[]))),
 }
 
 /** Text key of a project status ("in_progress" → "inProgress"). */
