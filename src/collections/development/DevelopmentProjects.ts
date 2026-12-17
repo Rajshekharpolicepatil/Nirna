@@ -219,7 +219,7 @@ export const DevelopmentProjects: CollectionConfig = withContentWorkflow({
         },
         {
           label: 'Internal',
-          description: 'Never shown on the public website.',
+          admin: { description: 'Never shown on the public website.' },
           fields: [
             {
               name: 'linkedSuggestions',

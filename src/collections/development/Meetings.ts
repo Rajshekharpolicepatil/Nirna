@@ -201,7 +201,7 @@ export const Meetings: CollectionConfig = withContentWorkflow({
         },
         {
           label: 'Attendance',
-          description: 'Counts and quorum only — never names (decision D8). Once the meeting is held.',
+          admin: { description: 'Counts and quorum only — never names (decision D8). Once the meeting is held.' },
           fields: [
             {
               type: 'row',

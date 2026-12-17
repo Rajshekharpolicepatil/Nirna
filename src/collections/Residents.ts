@@ -249,69 +249,6 @@ export const Residents: CollectionConfig = {
     // no spreadsheet formulas, also through the API and the admin (fields/personFields.ts).
     nameFields({ first: 'First name', last: 'Last name' }),
     {
-      type: 'row',
-      fields: [
-        {
-          // Required at sign-up (the website checks it). Residents who registered before it was
-          // required keep an empty number until they add one; once given it cannot be removed.
-          name: 'mobile',
-          label: 'Mobile number',
-          type: 'text',
-          required: true,
-          maxLength: 20,
-          admin: { width: '50%', condition: shown },
-          validate: ((value: unknown, ctx: Parameters<typeof isMissingRequired>[1]) =>
-            isMissingRequired(value, ctx)
-              ? 'This field is required.'
-              : !value || (typeof value === 'string' && /^\+?[0-9 ]{10,15}$/.test(value.trim()))
-                ? true
-                : 'Enter a valid mobile number.') as never,
-        },
-        {
-          name: 'ward',
-          type: 'text',
-          maxLength: 60,
-          admin: { width: '50%' },
-          validate: (value: unknown) =>
-            typeof value === 'string' && startsLikeFormula(value) ? 'The ward cannot start with = + - or @.' : true,
-        },
-      ],
-    },
-    {
-      name: 'preferredLanguage',
-      label: 'Language for emails and notifications',
-      type: 'select',
-      required: true,
-      defaultValue: 'kn',
-      options: [
-        { label: 'ಕನ್ನಡ (Kannada)', value: 'kn' },
-        { label: 'English', value: 'en' },
-      ],
-      access: { update: selfOrSuperAdminField },
-    },
-    {
-      name: 'notificationPreferences',
-      label: 'Notifications wanted',
-      type: 'group',
-      access: { update: selfOrSuperAdminField },
-      admin: { description: 'Emergency alerts are always shown and cannot be switched off.' },
-      fields: RESIDENT_NOTIFICATION_TOPICS.map((value) => ({
-        name: value,
-        type: 'checkbox' as const,
-        defaultValue: true,
-        label: notificationCategories.find((c) => c.value === value)?.label ?? value,
-      })),
-    },
-    {
-      // Phase 2 (D11): short emails about the resident's OWN submissions (information requested,
-      // reply added, resolved). Website notices are sent either way.
-      name: 'emailUpdates',
-      label: 'Email me about my submissions',
-      type: 'checkbox',
-      defaultValue: true,
-      access: { update: selfOrSuperAdminField },
-    },
-    {
       // A new email address waiting for confirmation (the token itself is stored only as a hash).
       name: 'emailChange',
       type: 'group',
@@ -322,6 +259,147 @@ export const Residents: CollectionConfig = {
         // Never readable through the API, not even by the Super Admin (the server reads it directly).
         { name: 'tokenHash', type: 'text', index: true, access: { read: () => false } },
         { name: 'expiresAt', type: 'date' },
+      ],
+    },
+    // Layout only (unnamed tabs keep every field where it is in the database).
+    {
+      type: 'tabs',
+      tabs: [
+        {
+          label: 'Profile',
+          fields: [
+            {
+              type: 'row',
+              fields: [
+                {
+                  // Required at sign-up (the website checks it). Residents who registered before it was
+                  // required keep an empty number until they add one; once given it cannot be removed.
+                  name: 'mobile',
+                  label: 'Mobile number',
+                  type: 'text',
+                  required: true,
+                  maxLength: 20,
+                  admin: { width: '50%', condition: shown },
+                  validate: ((value: unknown, ctx: Parameters<typeof isMissingRequired>[1]) =>
+                    isMissingRequired(value, ctx)
+                      ? 'This field is required.'
+                      : !value || (typeof value === 'string' && /^\+?[0-9 ]{10,15}$/.test(value.trim()))
+                        ? true
+                        : 'Enter a valid mobile number.') as never,
+                },
+                {
+                  name: 'ward',
+                  type: 'text',
+                  maxLength: 60,
+                  admin: { width: '50%' },
+                  validate: (value: unknown) =>
+                    typeof value === 'string' && startsLikeFormula(value) ? 'The ward cannot start with = + - or @.' : true,
+                },
+              ],
+            },
+          ],
+        },
+        {
+          label: 'Notifications & language',
+          fields: [
+            {
+              name: 'preferredLanguage',
+              label: 'Language for emails and notifications',
+              type: 'select',
+              required: true,
+              defaultValue: 'kn',
+              options: [
+                { label: 'ಕನ್ನಡ (Kannada)', value: 'kn' },
+                { label: 'English', value: 'en' },
+              ],
+              access: { update: selfOrSuperAdminField },
+            },
+            {
+              name: 'notificationPreferences',
+              label: 'Notifications wanted',
+              type: 'group',
+              access: { update: selfOrSuperAdminField },
+              admin: { description: 'Emergency alerts are always shown and cannot be switched off.' },
+              fields: RESIDENT_NOTIFICATION_TOPICS.map((value) => ({
+                name: value,
+                type: 'checkbox' as const,
+                defaultValue: true,
+                label: notificationCategories.find((c) => c.value === value)?.label ?? value,
+              })),
+            },
+            {
+              // Phase 2 (D11): short emails about the resident's OWN submissions (information requested,
+              // reply added, resolved). Website notices are sent either way.
+              name: 'emailUpdates',
+              label: 'Email me about my submissions',
+              type: 'checkbox',
+              defaultValue: true,
+              access: { update: selfOrSuperAdminField },
+            },
+          ],
+        },
+        {
+          label: 'Account & activity',
+          fields: [
+            {
+              // The resident's request (filled in by the website) and the Super Admin's decision, made
+              // here: choose Approve or Reject, give a reason and Save (hooks/residentDeletion.ts).
+              name: 'deletionRequest',
+              label: 'Account deletion request',
+              type: 'group',
+              access: { read: selfOrSuperAdminField, create: () => false, update: superAdminFieldOnly },
+              admin: {
+                condition: (data) => Boolean(data?.deletionRequest?.requestedAt),
+                description:
+                  'To decide: choose Approve or Reject, give a reason and save. Approving erases the name, email, mobile and ward permanently and keeps the record anonymously; it cannot be undone. Rejecting makes the account active again.',
+              },
+              fields: [
+                { name: 'requestedAt', type: 'date', access: { update: () => false }, admin: { readOnly: true } },
+                { name: 'reason', label: 'Resident’s reason', type: 'textarea', maxLength: 1000, access: { update: () => false }, admin: { readOnly: true } },
+                {
+                  name: 'decision',
+                  type: 'select',
+                  access: { update: whileDeletionIsOpen },
+                  options: [
+                    { label: 'Waiting for review', value: 'pending' },
+                    { label: 'Approved — account deleted', value: 'approved' },
+                    { label: 'Rejected', value: 'rejected' },
+                  ],
+                },
+                {
+                  name: 'decisionReason',
+                  label: 'Reason for the decision',
+                  type: 'textarea',
+                  maxLength: 1000,
+                  access: { update: whileDeletionIsOpen },
+                  validate: (value: unknown, { siblingData }: { siblingData?: { decision?: string | null } }) =>
+                    (siblingData?.decision === 'approved' || siblingData?.decision === 'rejected') &&
+                    !(typeof value === 'string' && value.trim())
+                      ? 'Give a reason for your decision.'
+                      : true,
+                },
+                { name: 'decidedAt', type: 'date', access: { update: () => false }, admin: { readOnly: true } },
+                { name: 'decidedBy', type: 'relationship', relationTo: 'users', access: { update: () => false }, admin: { readOnly: true } },
+              ],
+            },
+            {
+              // Everything this person did (Audit Log entries where they are the actor), newest first.
+              name: 'activity',
+              label: 'Account activity',
+              type: 'join',
+              collection: 'audit-log',
+              on: 'actorResident',
+              defaultSort: '-createdAt',
+              defaultLimit: 10,
+              access: { read: ({ req }) => isSuperAdmin(req.user) },
+              admin: {
+                defaultColumns: ['createdAt', 'action', 'recordTitle', 'result'],
+                condition: (_data, _sibling, { user }) => isSuperAdmin(user as never),
+                description: 'What this resident did (from the Audit Log).',
+              },
+            },
+          ],
+        },
       ],
     },
     {
@@ -338,69 +416,12 @@ export const Residents: CollectionConfig = {
     statusChangeFields,
     lastLoginField,
     {
-      // The resident's request (filled in by the website) and the Super Admin's decision, made
-      // here: choose Approve or Reject, give a reason and Save (hooks/residentDeletion.ts).
-      name: 'deletionRequest',
-      label: 'Account deletion request',
-      type: 'group',
-      access: { read: selfOrSuperAdminField, create: () => false, update: superAdminFieldOnly },
-      admin: {
-        condition: (data) => Boolean(data?.deletionRequest?.requestedAt),
-        description:
-          'To decide: choose Approve or Reject, give a reason and save. Approving erases the name, email, mobile and ward permanently and keeps the record anonymously; it cannot be undone. Rejecting makes the account active again.',
-      },
-      fields: [
-        { name: 'requestedAt', type: 'date', access: { update: () => false }, admin: { readOnly: true } },
-        { name: 'reason', label: 'Resident’s reason', type: 'textarea', maxLength: 1000, access: { update: () => false }, admin: { readOnly: true } },
-        {
-          name: 'decision',
-          type: 'select',
-          access: { update: whileDeletionIsOpen },
-          options: [
-            { label: 'Waiting for review', value: 'pending' },
-            { label: 'Approved — account deleted', value: 'approved' },
-            { label: 'Rejected', value: 'rejected' },
-          ],
-        },
-        {
-          name: 'decisionReason',
-          label: 'Reason for the decision',
-          type: 'textarea',
-          maxLength: 1000,
-          access: { update: whileDeletionIsOpen },
-          validate: (value: unknown, { siblingData }: { siblingData?: { decision?: string | null } }) =>
-            (siblingData?.decision === 'approved' || siblingData?.decision === 'rejected') &&
-            !(typeof value === 'string' && value.trim())
-              ? 'Give a reason for your decision.'
-              : true,
-        },
-        { name: 'decidedAt', type: 'date', access: { update: () => false }, admin: { readOnly: true } },
-        { name: 'decidedBy', type: 'relationship', relationTo: 'users', access: { update: () => false }, admin: { readOnly: true } },
-      ],
-    },
-    {
       name: 'registrationKey',
       type: 'text',
       index: true,
       // One-way hash of the network address used to register (registration rate limit only).
       access: { read: () => false, create: () => false, update: () => false },
       admin: { hidden: true },
-    },
-    {
-      // Everything this person did (Audit Log entries where they are the actor), newest first.
-      name: 'activity',
-      label: 'Account activity',
-      type: 'join',
-      collection: 'audit-log',
-      on: 'actorResident',
-      defaultSort: '-createdAt',
-      defaultLimit: 10,
-      access: { read: ({ req }) => isSuperAdmin(req.user) },
-      admin: {
-        defaultColumns: ['createdAt', 'action', 'recordTitle', 'result'],
-        condition: (_data, _sibling, { user }) => isSuperAdmin(user as never),
-        description: 'What this resident did (from the Audit Log).',
-      },
     },
   ],
 }

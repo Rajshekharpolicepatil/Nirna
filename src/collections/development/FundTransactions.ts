@@ -337,7 +337,7 @@ export const FundTransactions: CollectionConfig = {
         },
         {
           label: 'Approval details',
-          description: 'Internal: never shown on the public website.',
+          admin: { description: 'Internal: never shown on the public website.' },
           fields: [
             { name: 'rejectionReason', type: 'textarea', maxLength: 1000, access: { read: internal }, admin: { description: 'Required when rejecting.' } },
             { name: 'internalNotes', type: 'textarea', access: { read: internal } },

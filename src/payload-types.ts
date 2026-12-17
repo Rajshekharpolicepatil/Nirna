@@ -329,10 +329,9 @@ export interface User {
    */
   fullAccess?: boolean | null;
   /**
-   * Only Active accounts can do anything. Suspending ends the person’s sessions at once; their articles and history are kept.
+   * Optional: the JioAICloud folder this person works in. It appears as “My JioAICloud folder” in their admin menu and opens in a new tab.
    */
-  accountStatus: 'invited' | 'active' | 'suspended' | 'expired' | 'deactivated';
-  permissionPreset?: (number | null) | PermissionPreset;
+  jioAiCloudLink?: string | null;
   /**
    * Choose one or more Roles (made under User Management → Roles). Linked: when you change a Role, everyone who has it gets the change at once. "News Reporter" is built in and is used on its own.
    */
@@ -471,14 +470,31 @@ export interface User {
    */
   permissionSummary?: string | null;
   /**
-   * Optional: the JioAICloud folder this person works in. It appears as “My JioAICloud folder” in their admin menu and opens in a new tab.
-   */
-  jioAiCloudLink?: string | null;
-  /**
    * They can set a new password for the accounts chosen below — never for a Super Admin or a resident. Every reset signs that person out everywhere and is recorded.
    */
   canResetPasswords?: boolean | null;
   passwordResetTargets?: (number | User)[] | null;
+  /**
+   * What this person did (from the Audit Log).
+   */
+  activity?: {
+    docs?: (number | AuditLog)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  /**
+   * News articles written by this person. Deleted ones are in the News Trash.
+   */
+  articles?: {
+    docs?: (number | News)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  /**
+   * Only Active accounts can do anything. Suspending ends the person’s sessions at once; their articles and history are kept.
+   */
+  accountStatus: 'invited' | 'active' | 'suspended' | 'expired' | 'deactivated';
+  permissionPreset?: (number | null) | PermissionPreset;
   statusChange?: {
     /**
      * Why the account was suspended, deactivated or reactivated (internal).
@@ -505,22 +521,6 @@ export interface User {
    * For future facility administrators (a specific school, hospital, temple).
    */
   facility?: (number | null) | Facility;
-  /**
-   * What this person did (from the Audit Log).
-   */
-  activity?: {
-    docs?: (number | AuditLog)[];
-    hasNextPage?: boolean;
-    totalDocs?: number;
-  };
-  /**
-   * News articles written by this person. Deleted ones are in the News Trash.
-   */
-  articles?: {
-    docs?: (number | News)[];
-    hasNextPage?: boolean;
-    totalDocs?: number;
-  };
   updatedAt: string;
   createdAt: string;
   email: string;
@@ -1373,7 +1373,6 @@ export interface ResidentSubmission {
   projectName?: string | null;
   projectPlace?: string | null;
   issueType?: ('suggestion' | 'delay' | 'quality' | 'other') | null;
-  language?: ('kn' | 'en') | null;
   /**
    * Negative criticism is never a reason to reject.
    */
@@ -1398,19 +1397,20 @@ export interface ResidentSubmission {
   lastResponseAt?: string | null;
   resolvedAt?: string | null;
   closedAt?: string | null;
-  /**
-   * Deleted resident: the resident’s own words were removed. Staff replies and notes are kept.
-   */
-  anonymisedAt?: string | null;
   rating?: number | null;
   outcome?: ('fully' | 'partially' | 'not') | null;
   ratingComment?: string | null;
-  senderHash?: string | null;
   updates?: {
     docs?: (number | SubmissionUpdate)[];
     hasNextPage?: boolean;
     totalDocs?: number;
   };
+  language?: ('kn' | 'en') | null;
+  /**
+   * Deleted resident: the resident’s own words were removed. Staff replies and notes are kept.
+   */
+  anonymisedAt?: string | null;
+  senderHash?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1424,6 +1424,11 @@ export interface Resident {
   id: number;
   name: string;
   lastName?: string | null;
+  emailChange?: {
+    newEmail?: string | null;
+    tokenHash?: string | null;
+    expiresAt?: string | null;
+  };
   mobile?: string | null;
   ward?: string | null;
   preferredLanguage: 'kn' | 'en';
@@ -1440,21 +1445,6 @@ export interface Resident {
     announcement?: boolean | null;
   };
   emailUpdates?: boolean | null;
-  emailChange?: {
-    newEmail?: string | null;
-    tokenHash?: string | null;
-    expiresAt?: string | null;
-  };
-  accountStatus: 'pending-verification' | 'active' | 'suspended' | 'deletion-requested' | 'deleted';
-  statusChange?: {
-    /**
-     * Why the account was suspended, deactivated or reactivated (internal).
-     */
-    reason?: string | null;
-    changedAt?: string | null;
-    changedBy?: (number | null) | User;
-  };
-  lastLoginAt?: string | null;
   /**
    * To decide: choose Approve or Reject, give a reason and save. Approving erases the name, email, mobile and ward permanently and keeps the record anonymously; it cannot be undone. Rejecting makes the account active again.
    */
@@ -1466,7 +1456,6 @@ export interface Resident {
     decidedAt?: string | null;
     decidedBy?: (number | null) | User;
   };
-  registrationKey?: string | null;
   /**
    * What this resident did (from the Audit Log).
    */
@@ -1475,6 +1464,17 @@ export interface Resident {
     hasNextPage?: boolean;
     totalDocs?: number;
   };
+  accountStatus: 'pending-verification' | 'active' | 'suspended' | 'deletion-requested' | 'deleted';
+  statusChange?: {
+    /**
+     * Why the account was suspended, deactivated or reactivated (internal).
+     */
+    reason?: string | null;
+    changedAt?: string | null;
+    changedBy?: (number | null) | User;
+  };
+  lastLoginAt?: string | null;
+  registrationKey?: string | null;
   updatedAt: string;
   createdAt: string;
   email: string;
@@ -4492,7 +4492,6 @@ export interface ResidentSubmissionsSelect<T extends boolean = true> {
   projectName?: T;
   projectPlace?: T;
   issueType?: T;
-  language?: T;
   rejectionReason?: T;
   rejectionNote?: T;
   assignedDepartment?: T;
@@ -4505,12 +4504,13 @@ export interface ResidentSubmissionsSelect<T extends boolean = true> {
   lastResponseAt?: T;
   resolvedAt?: T;
   closedAt?: T;
-  anonymisedAt?: T;
   rating?: T;
   outcome?: T;
   ratingComment?: T;
-  senderHash?: T;
   updates?: T;
+  language?: T;
+  anonymisedAt?: T;
+  senderHash?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -5593,8 +5593,7 @@ export interface UsersSelect<T extends boolean = true> {
   currentPassword?: T;
   role?: T;
   fullAccess?: T;
-  accountStatus?: T;
-  permissionPreset?: T;
+  jioAiCloudLink?: T;
   permissionSets?: T;
   workRecords?: T;
   permissions?:
@@ -5614,9 +5613,12 @@ export interface UsersSelect<T extends boolean = true> {
       };
   effectivePermissions?: T;
   permissionSummary?: T;
-  jioAiCloudLink?: T;
   canResetPasswords?: T;
   passwordResetTargets?: T;
+  activity?: T;
+  articles?: T;
+  accountStatus?: T;
+  permissionPreset?: T;
   statusChange?:
     | T
     | {
@@ -5630,8 +5632,6 @@ export interface UsersSelect<T extends boolean = true> {
   coverageLocation?: T;
   department?: T;
   facility?: T;
-  activity?: T;
-  articles?: T;
   updatedAt?: T;
   createdAt?: T;
   email?: T;
@@ -5681,6 +5681,13 @@ export interface PermissionPresetsSelect<T extends boolean = true> {
 export interface ResidentsSelect<T extends boolean = true> {
   name?: T;
   lastName?: T;
+  emailChange?:
+    | T
+    | {
+        newEmail?: T;
+        tokenHash?: T;
+        expiresAt?: T;
+      };
   mobile?: T;
   ward?: T;
   preferredLanguage?: T;
@@ -5696,22 +5703,6 @@ export interface ResidentsSelect<T extends boolean = true> {
         announcement?: T;
       };
   emailUpdates?: T;
-  emailChange?:
-    | T
-    | {
-        newEmail?: T;
-        tokenHash?: T;
-        expiresAt?: T;
-      };
-  accountStatus?: T;
-  statusChange?:
-    | T
-    | {
-        reason?: T;
-        changedAt?: T;
-        changedBy?: T;
-      };
-  lastLoginAt?: T;
   deletionRequest?:
     | T
     | {
@@ -5722,8 +5713,17 @@ export interface ResidentsSelect<T extends boolean = true> {
         decidedAt?: T;
         decidedBy?: T;
       };
-  registrationKey?: T;
   activity?: T;
+  accountStatus?: T;
+  statusChange?:
+    | T
+    | {
+        reason?: T;
+        changedAt?: T;
+        changedBy?: T;
+      };
+  lastLoginAt?: T;
+  registrationKey?: T;
   updatedAt?: T;
   createdAt?: T;
   email?: T;

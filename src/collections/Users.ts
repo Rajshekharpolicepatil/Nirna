@@ -302,33 +302,241 @@ export const Users: CollectionConfig = {
     // Phase 1 (K14): the sign-in email is changed by the Super Admin only (recorded in the Audit Log
     // as an account change). Merged into Payload's own email field, which keeps its other rules.
     { name: 'email', type: 'email', access: { update: superAdminFieldOnly } },
+    // Layout only (unnamed tabs keep every field where it is in the database).
     {
-      name: 'role',
-      type: 'select',
-      required: true,
-      defaultValue: DEFAULT_ROLE,
-      options: [...roles],
-      saveToJWT: true,
-      // Users can never set or change their own role (§9, §10).
-      access: { create: superAdminFieldOnly, update: superAdminFieldOnly },
-      // Not chosen by hand any more: worked out on save from "Super Admin (full access)" and the
-      // Roles chosen below (lib/accounts/accountRoles.ts). Kept, because every access rule reads it.
-      admin: { hidden: true },
-    },
-    {
-      // Super Admin: a tick box instead of a role. Not stored; shown from (and saved into) `role`.
-      name: 'fullAccess',
-      label: 'Super Admin (full access)',
-      type: 'checkbox',
-      virtual: true,
-      // No default: "not sent" must differ from "unticked" (lib/accounts/accountRoles.ts).
-      access: { read: superAdminOrSelfField, create: superAdminFieldOnly, update: superAdminFieldOnly },
-      admin: {
-        // Payload makes virtual fields read-only unless this says otherwise.
-        readOnly: false,
-        description: 'Can do everything, including accounts. Leave unticked and choose Roles below for everyone else.',
-      },
-      hooks: { afterRead: [({ siblingData }) => siblingData?.role === 'super-admin'] },
+      type: 'tabs',
+      tabs: [
+        {
+          label: 'Account',
+          fields: [
+            {
+              name: 'role',
+              type: 'select',
+              required: true,
+              defaultValue: DEFAULT_ROLE,
+              options: [...roles],
+              saveToJWT: true,
+              // Users can never set or change their own role (§9, §10).
+              access: { create: superAdminFieldOnly, update: superAdminFieldOnly },
+              // Not chosen by hand any more: worked out on save from "Super Admin (full access)" and the
+              // Roles chosen below (lib/accounts/accountRoles.ts). Kept, because every access rule reads it.
+              admin: { hidden: true },
+            },
+            {
+              // Super Admin: a tick box instead of a role. Not stored; shown from (and saved into) `role`.
+              name: 'fullAccess',
+              label: 'Super Admin (full access)',
+              type: 'checkbox',
+              virtual: true,
+              // No default: "not sent" must differ from "unticked" (lib/accounts/accountRoles.ts).
+              access: { read: superAdminOrSelfField, create: superAdminFieldOnly, update: superAdminFieldOnly },
+              admin: {
+                // Payload makes virtual fields read-only unless this says otherwise.
+                readOnly: false,
+                description: 'Can do everything, including accounts. Leave unticked and choose Roles below for everyone else.',
+              },
+              hooks: { afterRead: [({ siblingData }) => siblingData?.role === 'super-admin'] },
+            },
+            {
+              // December 2026: this person's own JioAICloud folder (shared files), opened from the admin
+              // navigation in a new tab. Only a link: nothing is fetched from or sent to JioAICloud.
+              name: 'jioAiCloudLink',
+              label: 'JioAICloud folder link',
+              type: 'text',
+              maxLength: 500,
+              access: { read: superAdminOrSelfField, create: superAdminFieldOnly, update: superAdminOrSelfField },
+              validate: (value: unknown) => {
+                if (value === null || value === undefined || value === '') return true
+                try {
+                  return new URL(String(value)).protocol === 'https:' ? true : 'Paste the full link, starting with https://'
+                } catch {
+                  return 'Paste the full link, starting with https://'
+                }
+              },
+              admin: {
+                placeholder: 'https://www.jioaicloud.com/…',
+                description: 'Optional: the JioAICloud folder this person works in. It appears as “My JioAICloud folder” in their admin menu and opens in a new tab.',
+              },
+            },
+          ],
+        },
+        {
+          label: 'Roles & permissions',
+          fields: [
+            {
+              // Several sets at once (e.g. School Staff + Announcements). LINKED: editing a set in
+              // "Permission presets" changes everyone who has it, at once (lib/accounts/effectivePermissions.ts).
+              name: 'permissionSets',
+              label: 'Roles',
+              type: 'relationship',
+              relationTo: 'permission-presets',
+              hasMany: true,
+              maxDepth: 0,
+              filterOptions: { role: { in: ['staff', 'reporter'] } },
+              // Our own check instead of Payload's: someone saving their own account cannot read the Roles
+              // list, and only the Super Admin (or the server) chooses Roles anyway (field access).
+              validate: async (value: unknown, { req }: { req: PayloadRequest }) => {
+                if (req.user && !isSuperAdmin(req.user)) return true
+                const chosen = [...new Set((Array.isArray(value) ? value : []).map((v) => String(typeof v === 'object' && v ? (v as { id: unknown }).id : v)))]
+                if (!chosen.length) return true
+                const found = await req.payload.count({
+                  collection: 'permission-presets',
+                  where: { and: [{ id: { in: chosen } }, { role: { in: ['staff', 'reporter'] } }] },
+                  overrideAccess: true,
+                  req,
+                })
+                return found.totalDocs === chosen.length ? true : 'Choose Roles from User Management → Roles.'
+              },
+              access: { read: superAdminOrSelfField, create: superAdminFieldOnly, update: superAdminFieldOnly },
+              admin: {
+                condition: (data) => !data?.fullAccess,
+                description:
+                  'Choose one or more Roles (made under User Management → Roles). Linked: when you change a Role, everyone who has it gets the change at once. "News Reporter" is built in and is used on its own.',
+              },
+            },
+            {
+              // "Selected records" (spec §2B): WHICH records this person works on. Roles say what someone may
+              // do; this list says where, for every Role or extra row set to "Selected records".
+              name: 'workRecords',
+              label: 'Their records',
+              type: 'relationship',
+              relationTo: SELECTABLE_COLLECTIONS,
+              hasMany: true,
+              // Ids only when the account is loaded (they are checked on every request).
+              maxDepth: 0,
+              access: { read: superAdminOrSelfField, create: superAdminFieldOnly, update: superAdminFieldOnly },
+              // Offer only the kinds of records this person's Roles / extra rows use with "Their records".
+              filterOptions: async ({ relationTo, data, req }) => (await theirRecordCollections(req, data)).has(relationTo),
+              // Saving is not limited by that list: records kept from an earlier Role do no harm (they only
+              // count for modules set to "Their records").
+              validate: () => true,
+              admin: {
+                condition: (data) => !data?.fullAccess,
+                description:
+                  'The school, hospital, place, project… this person looks after. Only the kinds of records their Roles use with "Their records" are offered (choose the Roles first, then save once if the list is empty). Records assigned to them are always included.',
+              },
+            },
+            permissionsField({
+              withSelected: true,
+              condition: (data) => !data?.fullAccess,
+              label: 'Extra permissions (this person only)',
+              description:
+                'Optional: single permissions for this person, on top of their Roles. One row per module; each switch is independent (Create does not include Edit, Edit does not include Publish). "Their records" means the records picked under "Their records" above. Changes apply at once.',
+            }),
+            {
+              // Sets + extra rows, as every permission check reads them. Never taken from input: rebuilt on
+              // every save, and when one of the person's sets changes.
+              name: 'effectivePermissions',
+              type: 'json',
+              access: { read: superAdminOrSelfField, create: () => false, update: () => false },
+              admin: { hidden: true },
+              hooks: { beforeChange: [rebuildEffectivePermissions] },
+            },
+            {
+              name: 'permissionSummary',
+              label: 'Final permissions (Roles + extra)',
+              type: 'textarea',
+              virtual: true,
+              access: { read: superAdminOrSelfField, create: () => false, update: () => false },
+              admin: {
+                readOnly: true,
+                condition: (data) => !data?.fullAccess,
+                description: 'What this person can do in total, worked out from their Roles and extra permissions when last saved.',
+              },
+              hooks: {
+                afterRead: [
+                  ({ siblingData }) =>
+                    siblingData?.role === 'reporter'
+                      ? REPORTER_SUMMARY
+                      : summarisePermissions(Array.isArray(siblingData?.effectivePermissions) ? siblingData.effectivePermissions : siblingData?.permissions),
+                ],
+              },
+            },
+          ],
+        },
+        {
+          label: 'Password help',
+          fields: [
+            {
+              // Additional permission (spec §2B, §7): set new passwords for the accounts listed below only.
+              name: 'canResetPasswords',
+              label: "Can reset assigned users' passwords",
+              type: 'checkbox',
+              defaultValue: false,
+              access: { read: superAdminOrSelfField, create: superAdminFieldOnly, update: superAdminFieldOnly },
+              admin: {
+                condition: (data) => !data?.fullAccess,
+                description: 'They can set a new password for the accounts chosen below — never for a Super Admin or a resident. Every reset signs that person out everywhere and is recorded.',
+              },
+            },
+            {
+              name: 'passwordResetTargets',
+              label: 'Accounts they can reset',
+              type: 'relationship',
+              relationTo: 'users',
+              hasMany: true,
+              maxDepth: 0,
+              access: { read: superAdminOrSelfField, create: superAdminFieldOnly, update: superAdminFieldOnly },
+              filterOptions: ({ id }): Where => {
+                const notAdmin: Where = { role: { not_equals: 'super-admin' } }
+                return id ? { and: [notAdmin, { id: { not_equals: id } }] } : notAdmin
+              },
+              validate: async (value: unknown, { req, id }: { req: PayloadRequest; id?: number | string }) => {
+                const ids = (Array.isArray(value) ? value : []).map((v) => (typeof v === 'object' && v ? (v as { id: number }).id : v))
+                if (!ids.length) return true
+                if (id !== undefined && ids.some((v) => String(v) === String(id))) return 'Their own account cannot be in this list.'
+                const admins = await req.payload.count({
+                  collection: 'users',
+                  where: { and: [{ id: { in: ids } }, { role: { equals: 'super-admin' } }] },
+                  overrideAccess: true,
+                  req,
+                })
+                return admins.totalDocs ? 'Super Admin accounts cannot be reset by others.' : true
+              },
+              admin: { condition: (data) => Boolean(data?.canResetPasswords) },
+            },
+          ],
+        },
+        {
+          label: 'Activity & articles',
+          fields: [
+            {
+              // Everything this person did (Audit Log entries where they are the actor), newest first.
+              name: 'activity',
+              label: 'Account activity',
+              type: 'join',
+              collection: 'audit-log',
+              on: 'actor',
+              defaultSort: '-createdAt',
+              defaultLimit: 10,
+              access: { read: ({ req }) => isSuperAdmin(req.user) },
+              admin: {
+                allowCreate: false,
+                defaultColumns: ['createdAt', 'action', 'recordTitle', 'result'],
+                condition: (_data, _sibling, { user }) => isSuperAdmin(user as never),
+                description: 'What this person did (from the Audit Log).',
+              },
+            },
+            {
+              // The News articles this person wrote, newest first (Payload's join table). Each row opens
+              // the article; what is listed still follows the News rules for whoever is looking.
+              name: 'articles',
+              label: 'Articles',
+              type: 'join',
+              collection: 'news',
+              on: 'author',
+              defaultSort: '-updatedAt',
+              defaultLimit: 10,
+              admin: {
+                allowCreate: false,
+                defaultColumns: ['title', 'status', 'coverageLocation', 'publishedAt', 'updatedAt'],
+                condition: (data) => !data?.fullAccess,
+                description: 'News articles written by this person. Deleted ones are in the News Trash.',
+              },
+            },
+          ],
+        },
+      ],
     },
     {
       name: 'accountStatus',
@@ -358,154 +566,6 @@ export const Users: CollectionConfig = {
       // Replaced by "Permission sets" below (linked, several at once). Kept for accounts made
       // before; not shown.
       admin: { hidden: true },
-    },
-    {
-      // Several sets at once (e.g. School Staff + Announcements). LINKED: editing a set in
-      // "Permission presets" changes everyone who has it, at once (lib/accounts/effectivePermissions.ts).
-      name: 'permissionSets',
-      label: 'Roles',
-      type: 'relationship',
-      relationTo: 'permission-presets',
-      hasMany: true,
-      maxDepth: 0,
-      filterOptions: { role: { in: ['staff', 'reporter'] } },
-      // Our own check instead of Payload's: someone saving their own account cannot read the Roles
-      // list, and only the Super Admin (or the server) chooses Roles anyway (field access).
-      validate: async (value: unknown, { req }: { req: PayloadRequest }) => {
-        if (req.user && !isSuperAdmin(req.user)) return true
-        const chosen = [...new Set((Array.isArray(value) ? value : []).map((v) => String(typeof v === 'object' && v ? (v as { id: unknown }).id : v)))]
-        if (!chosen.length) return true
-        const found = await req.payload.count({
-          collection: 'permission-presets',
-          where: { and: [{ id: { in: chosen } }, { role: { in: ['staff', 'reporter'] } }] },
-          overrideAccess: true,
-          req,
-        })
-        return found.totalDocs === chosen.length ? true : 'Choose Roles from User Management → Roles.'
-      },
-      access: { read: superAdminOrSelfField, create: superAdminFieldOnly, update: superAdminFieldOnly },
-      admin: {
-        condition: (data) => !data?.fullAccess,
-        description:
-          'Choose one or more Roles (made under User Management → Roles). Linked: when you change a Role, everyone who has it gets the change at once. "News Reporter" is built in and is used on its own.',
-      },
-    },
-    {
-      // "Selected records" (spec §2B): WHICH records this person works on. Roles say what someone may
-      // do; this list says where, for every Role or extra row set to "Selected records".
-      name: 'workRecords',
-      label: 'Their records',
-      type: 'relationship',
-      relationTo: SELECTABLE_COLLECTIONS,
-      hasMany: true,
-      // Ids only when the account is loaded (they are checked on every request).
-      maxDepth: 0,
-      access: { read: superAdminOrSelfField, create: superAdminFieldOnly, update: superAdminFieldOnly },
-      // Offer only the kinds of records this person's Roles / extra rows use with "Their records".
-      filterOptions: async ({ relationTo, data, req }) => (await theirRecordCollections(req, data)).has(relationTo),
-      // Saving is not limited by that list: records kept from an earlier Role do no harm (they only
-      // count for modules set to "Their records").
-      validate: () => true,
-      admin: {
-        condition: (data) => !data?.fullAccess,
-        description:
-          'The school, hospital, place, project… this person looks after. Only the kinds of records their Roles use with "Their records" are offered (choose the Roles first, then save once if the list is empty). Records assigned to them are always included.',
-      },
-    },
-    permissionsField({
-      withSelected: true,
-      condition: (data) => !data?.fullAccess,
-      label: 'Extra permissions (this person only)',
-      description:
-        'Optional: single permissions for this person, on top of their Roles. One row per module; each switch is independent (Create does not include Edit, Edit does not include Publish). "Their records" means the records picked under "Their records" above. Changes apply at once.',
-    }),
-    {
-      // Sets + extra rows, as every permission check reads them. Never taken from input: rebuilt on
-      // every save, and when one of the person's sets changes.
-      name: 'effectivePermissions',
-      type: 'json',
-      access: { read: superAdminOrSelfField, create: () => false, update: () => false },
-      admin: { hidden: true },
-      hooks: { beforeChange: [rebuildEffectivePermissions] },
-    },
-    {
-      name: 'permissionSummary',
-      label: 'Final permissions (Roles + extra)',
-      type: 'textarea',
-      virtual: true,
-      access: { read: superAdminOrSelfField, create: () => false, update: () => false },
-      admin: {
-        readOnly: true,
-        condition: (data) => !data?.fullAccess,
-        description: 'What this person can do in total, worked out from their Roles and extra permissions when last saved.',
-      },
-      hooks: {
-        afterRead: [
-          ({ siblingData }) =>
-            siblingData?.role === 'reporter'
-              ? REPORTER_SUMMARY
-              : summarisePermissions(Array.isArray(siblingData?.effectivePermissions) ? siblingData.effectivePermissions : siblingData?.permissions),
-        ],
-      },
-    },
-    {
-      // December 2026: this person's own JioAICloud folder (shared files), opened from the admin
-      // navigation in a new tab. Only a link: nothing is fetched from or sent to JioAICloud.
-      name: 'jioAiCloudLink',
-      label: 'JioAICloud folder link',
-      type: 'text',
-      maxLength: 500,
-      access: { read: superAdminOrSelfField, create: superAdminFieldOnly, update: superAdminOrSelfField },
-      validate: (value: unknown) => {
-        if (value === null || value === undefined || value === '') return true
-        try {
-          return new URL(String(value)).protocol === 'https:' ? true : 'Paste the full link, starting with https://'
-        } catch {
-          return 'Paste the full link, starting with https://'
-        }
-      },
-      admin: {
-        placeholder: 'https://www.jioaicloud.com/…',
-        description: 'Optional: the JioAICloud folder this person works in. It appears as “My JioAICloud folder” in their admin menu and opens in a new tab.',
-      },
-    },
-    {
-      // Additional permission (spec §2B, §7): set new passwords for the accounts listed below only.
-      name: 'canResetPasswords',
-      label: "Can reset assigned users' passwords",
-      type: 'checkbox',
-      defaultValue: false,
-      access: { read: superAdminOrSelfField, create: superAdminFieldOnly, update: superAdminFieldOnly },
-      admin: {
-        condition: (data) => !data?.fullAccess,
-        description: 'They can set a new password for the accounts chosen below — never for a Super Admin or a resident. Every reset signs that person out everywhere and is recorded.',
-      },
-    },
-    {
-      name: 'passwordResetTargets',
-      label: 'Accounts they can reset',
-      type: 'relationship',
-      relationTo: 'users',
-      hasMany: true,
-      maxDepth: 0,
-      access: { read: superAdminOrSelfField, create: superAdminFieldOnly, update: superAdminFieldOnly },
-      filterOptions: ({ id }): Where => {
-        const notAdmin: Where = { role: { not_equals: 'super-admin' } }
-        return id ? { and: [notAdmin, { id: { not_equals: id } }] } : notAdmin
-      },
-      validate: async (value: unknown, { req, id }: { req: PayloadRequest; id?: number | string }) => {
-        const ids = (Array.isArray(value) ? value : []).map((v) => (typeof v === 'object' && v ? (v as { id: number }).id : v))
-        if (!ids.length) return true
-        if (id !== undefined && ids.some((v) => String(v) === String(id))) return 'Their own account cannot be in this list.'
-        const admins = await req.payload.count({
-          collection: 'users',
-          where: { and: [{ id: { in: ids } }, { role: { equals: 'super-admin' } }] },
-          overrideAccess: true,
-          req,
-        })
-        return admins.totalDocs ? 'Super Admin accounts cannot be reset by others.' : true
-      },
-      admin: { condition: (data) => Boolean(data?.canResetPasswords) },
     },
     statusChangeFields,
     lastLoginField,
@@ -560,40 +620,6 @@ export const Users: CollectionConfig = {
         description: 'For future facility administrators (a specific school, hospital, temple).',
       },
       access: { create: superAdminFieldOnly, update: superAdminFieldOnly },
-    },
-    {
-      // Everything this person did (Audit Log entries where they are the actor), newest first.
-      name: 'activity',
-      label: 'Account activity',
-      type: 'join',
-      collection: 'audit-log',
-      on: 'actor',
-      defaultSort: '-createdAt',
-      defaultLimit: 10,
-      access: { read: ({ req }) => isSuperAdmin(req.user) },
-      admin: {
-        allowCreate: false,
-        defaultColumns: ['createdAt', 'action', 'recordTitle', 'result'],
-        condition: (_data, _sibling, { user }) => isSuperAdmin(user as never),
-        description: 'What this person did (from the Audit Log).',
-      },
-    },
-    {
-      // The News articles this person wrote, newest first (Payload's join table). Each row opens
-      // the article; what is listed still follows the News rules for whoever is looking.
-      name: 'articles',
-      label: 'Articles',
-      type: 'join',
-      collection: 'news',
-      on: 'author',
-      defaultSort: '-updatedAt',
-      defaultLimit: 10,
-      admin: {
-        allowCreate: false,
-        defaultColumns: ['title', 'status', 'coverageLocation', 'publishedAt', 'updatedAt'],
-        condition: (data) => !data?.fullAccess,
-        description: 'News articles written by this person. Deleted ones are in the News Trash.',
-      },
     },
   ],
 }

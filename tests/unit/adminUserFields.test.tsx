@@ -18,9 +18,12 @@ const script = { operation: 'create', req: { payloadAPI: 'local' } } as const
 const legacyEdit = { operation: 'update', previousValue: undefined, req: { payloadAPI: 'REST' } } as const
 const filledEdit = { operation: 'update', previousValue: 'Patil', req: { payloadAPI: 'REST' } } as const
 
-type AnyField = { name?: string; type?: string; required?: boolean; label?: string; fields?: AnyField[]; admin?: { condition?: unknown } }
+type AnyField = { name?: string; type?: string; required?: boolean; label?: string; fields?: AnyField[]; tabs?: AnyField[]; admin?: { condition?: unknown } }
+// Rows and unnamed tabs are layout only: the fields inside them are top-level data fields.
 const flat = (fields: readonly unknown[]): AnyField[] =>
-  (fields as AnyField[]).flatMap((f) => (f.type === 'row' && f.fields ? flat(f.fields) : [f]))
+  (fields as AnyField[]).flatMap((f) =>
+    f.type === 'row' && f.fields ? flat(f.fields) : f.type === 'tabs' && f.tabs ? f.tabs.flatMap((t) => (t.name ? [] : flat(t.fields ?? []))) : [f],
+  )
 const fieldOf = (fields: readonly unknown[], name: string) => flat(fields).find((f) => f.name === name)
 
 describe('Administrative accounts (Users): Name and Last Name, no mobile number', () => {
