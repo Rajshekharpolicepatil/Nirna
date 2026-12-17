@@ -928,6 +928,11 @@ export interface Event {
   slug: string;
   startDate: string;
   endDate?: string | null;
+  location?: string | null;
+  /**
+   * Optional: the Place where it happens.
+   */
+  place?: (number | null) | Place;
   description?: {
     root: {
       type: string;
@@ -943,11 +948,6 @@ export interface Event {
     };
     [k: string]: unknown;
   } | null;
-  location?: string | null;
-  /**
-   * Optional: the Place where it happens.
-   */
-  place?: (number | null) | Place;
   images?: (number | Media)[] | null;
   /**
    * How this page appears in Google and when its link is shared on WhatsApp or Facebook. Empty fields use the page’s own title, summary and first photo — or press “Auto-generate” to fill a field from them, then adjust it.
@@ -1103,15 +1103,6 @@ export interface Place {
    * How the coordinates were verified (e.g. "GPS on site, 2026-11-10").
    */
   coordinatesSource?: string | null;
-  verificationStatus: 'unverified' | 'verified';
-  /**
-   * Where this information came from (person, document, website).
-   */
-  source?: string | null;
-  /**
-   * When this entry was last checked for accuracy.
-   */
-  lastReviewed?: string | null;
   /**
    * How this page appears in Google and when its link is shared on WhatsApp or Facebook. Empty fields use the page’s own title, summary and first photo — or press “Auto-generate” to fill a field from them, then adjust it.
    */
@@ -1131,6 +1122,15 @@ export interface Place {
      */
     canonicalUrl?: string | null;
   };
+  verificationStatus: 'unverified' | 'verified';
+  /**
+   * Where this information came from (person, document, website).
+   */
+  source?: string | null;
+  /**
+   * When this entry was last checked for accuracy.
+   */
+  lastReviewed?: string | null;
   /**
    * Staff with “Assigned records only” can work on this record. Does not grant any permission by itself.
    */
@@ -1201,6 +1201,7 @@ export interface Facility {
         id?: string | null;
       }[]
     | null;
+  images?: (number | Media)[] | null;
   /**
    * Area of the village (used by the "By location" filter).
    */
@@ -1209,7 +1210,6 @@ export interface Facility {
   phone?: string | null;
   email?: string | null;
   openingHours?: string | null;
-  images?: (number | Media)[] | null;
   latitude?: number | null;
   longitude?: number | null;
   coordinatesVerified?: boolean | null;
@@ -1217,15 +1217,6 @@ export interface Facility {
    * How the coordinates were verified (e.g. "GPS on site, 2026-11-10").
    */
   coordinatesSource?: string | null;
-  verificationStatus: 'unverified' | 'verified';
-  /**
-   * Where this information came from (person, document, website).
-   */
-  source?: string | null;
-  /**
-   * When this entry was last checked for accuracy.
-   */
-  lastReviewed?: string | null;
   /**
    * How this page appears in Google and when its link is shared on WhatsApp or Facebook. Empty fields use the page’s own title, summary and first photo — or press “Auto-generate” to fill a field from them, then adjust it.
    */
@@ -1245,6 +1236,15 @@ export interface Facility {
      */
     canonicalUrl?: string | null;
   };
+  verificationStatus: 'unverified' | 'verified';
+  /**
+   * Where this information came from (person, document, website).
+   */
+  source?: string | null;
+  /**
+   * When this entry was last checked for accuracy.
+   */
+  lastReviewed?: string | null;
   /**
    * Staff with “Assigned records only” can work on this record. Does not grant any permission by itself.
    */
@@ -4244,9 +4244,9 @@ export interface EventsSelect<T extends boolean = true> {
   slug?: T;
   startDate?: T;
   endDate?: T;
-  description?: T;
   location?: T;
   place?: T;
+  description?: T;
   images?: T;
   seo?:
     | T
@@ -4360,9 +4360,6 @@ export interface PlacesSelect<T extends boolean = true> {
   longitude?: T;
   coordinatesVerified?: T;
   coordinatesSource?: T;
-  verificationStatus?: T;
-  source?: T;
-  lastReviewed?: T;
   seo?:
     | T
     | {
@@ -4372,6 +4369,9 @@ export interface PlacesSelect<T extends boolean = true> {
         noindex?: T;
         canonicalUrl?: T;
       };
+  verificationStatus?: T;
+  source?: T;
+  lastReviewed?: T;
   assignedTo?: T;
   reviewStatus?: T;
   reviewRequestNote?: T;
@@ -4401,19 +4401,16 @@ export interface FacilitiesSelect<T extends boolean = true> {
         label?: T;
         id?: T;
       };
+  images?: T;
   locality?: T;
   address?: T;
   phone?: T;
   email?: T;
   openingHours?: T;
-  images?: T;
   latitude?: T;
   longitude?: T;
   coordinatesVerified?: T;
   coordinatesSource?: T;
-  verificationStatus?: T;
-  source?: T;
-  lastReviewed?: T;
   seo?:
     | T
     | {
@@ -4423,6 +4420,9 @@ export interface FacilitiesSelect<T extends boolean = true> {
         noindex?: T;
         canonicalUrl?: T;
       };
+  verificationStatus?: T;
+  source?: T;
+  lastReviewed?: T;
   assignedTo?: T;
   reviewStatus?: T;
   reviewRequestNote?: T;

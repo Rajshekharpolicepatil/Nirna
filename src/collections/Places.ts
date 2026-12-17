@@ -1,5 +1,10 @@
 import type { CollectionConfig, Field } from 'payload'
-import { assignedToField, hiddenUnlessModule, moduleAccess, publishGuard } from '@/access/permissions'
+import {
+  assignedToField,
+  hiddenUnlessModule,
+  moduleAccess,
+  publishGuard,
+} from '@/access/permissions'
 
 import { coordinateFields, reservedSlug, seoFields, slugField, verificationFields } from '@/fields'
 import { auditRecord } from '@/hooks/auditTrail'
@@ -46,7 +51,13 @@ const verifiedSection = (name: string, label: string): Field => ({
   admin: { initCollapsed: true },
   fields: [
     // Phase 1 (K12): unverified text stays out of the public API too.
-    { name, type: 'richText', localized: true, label, hooks: { afterRead: [blankUntilVerified(`${name}Verified`)] } },
+    {
+      name,
+      type: 'richText',
+      localized: true,
+      label,
+      hooks: { afterRead: [blankUntilVerified(`${name}Verified`)] },
+    },
     {
       name: `${name}Verified`,
       type: 'checkbox',
@@ -128,49 +139,79 @@ export const Places: CollectionConfig = withContentWorkflow({
       defaultValue: 100,
       admin: { position: 'sidebar', description: 'Lower numbers appear first.' },
     },
+    // Layout only (unnamed tabs keep every field where it is in the database).
     {
-      name: 'summary',
-      type: 'textarea',
-      localized: true,
-      maxLength: 240,
-      admin: { description: 'Short description for cards.' },
-    },
-    { name: 'description', type: 'richText', localized: true },
-    {
-      name: 'images',
-      type: 'upload',
-      relationTo: 'media',
-      hasMany: true,
-      admin: { description: 'Use genuine Nirna photographs only.' },
-    },
-    verifiedSection('history', 'History'),
-    verifiedSection('significance', 'Religious / cultural significance'),
-    verifiedSection('festivals', 'Festivals'),
-    {
-      name: 'locality',
-      type: 'text',
-      localized: true,
-      admin: {
-        description: 'Area of the village (used by the "By location" filter), e.g. "Main Road".',
-      },
-    },
-    { name: 'address', type: 'textarea', localized: true },
-    {
-      name: 'contact',
-      type: 'group',
-      label: 'Public contact (verified only)',
-      admin: { description: 'Only contact details the temple / owner has agreed to publish.' },
-      fields: [
+      type: 'tabs',
+      tabs: [
         {
-          type: 'row',
+          label: 'Details',
           fields: [
-            { name: 'phone', type: 'text', admin: { width: '50%' } },
-            { name: 'email', type: 'email', admin: { width: '50%' } },
+            {
+              name: 'summary',
+              type: 'textarea',
+              localized: true,
+              maxLength: 240,
+              admin: { description: 'Short description for cards.' },
+            },
+            { name: 'description', type: 'richText', localized: true },
           ],
         },
+        {
+          label: 'Photos',
+          fields: [
+            {
+              name: 'images',
+              type: 'upload',
+              relationTo: 'media',
+              hasMany: true,
+              admin: { description: 'Use genuine Nirna photographs only.' },
+            },
+          ],
+        },
+        {
+          label: 'History & festivals',
+          fields: [
+            verifiedSection('history', 'History'),
+            verifiedSection('significance', 'Religious / cultural significance'),
+            verifiedSection('festivals', 'Festivals'),
+          ],
+        },
+        {
+          label: 'Location & contact',
+          fields: [
+            {
+              name: 'locality',
+              type: 'text',
+              localized: true,
+              admin: {
+                description:
+                  'Area of the village (used by the "By location" filter), e.g. "Main Road".',
+              },
+            },
+            { name: 'address', type: 'textarea', localized: true },
+            {
+              name: 'contact',
+              type: 'group',
+              label: 'Public contact (verified only)',
+              admin: {
+                description: 'Only contact details the temple / owner has agreed to publish.',
+              },
+              fields: [
+                {
+                  type: 'row',
+                  fields: [
+                    { name: 'phone', type: 'text', admin: { width: '50%' } },
+                    { name: 'email', type: 'email', admin: { width: '50%' } },
+                  ],
+                },
+              ],
+            },
+            coordinateFields(),
+          ],
+        },
+        { label: 'SEO', fields: [seoFields] },
       ],
     },
-    coordinateFields(),
     verificationFields,
     {
       name: 'lastReviewed',
@@ -181,7 +222,6 @@ export const Places: CollectionConfig = withContentWorkflow({
         description: 'When this entry was last checked for accuracy.',
       },
     },
-    seoFields,
     assignedToField,
   ],
 })

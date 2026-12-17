@@ -1,5 +1,10 @@
 import type { CollectionConfig } from 'payload'
-import { assignedToField, hiddenUnlessModule, moduleAccess, publishGuard } from '@/access/permissions'
+import {
+  assignedToField,
+  hiddenUnlessModule,
+  moduleAccess,
+  publishGuard,
+} from '@/access/permissions'
 
 import { seoFields, slugField } from '@/fields'
 import { auditRecord } from '@/hooks/auditTrail'
@@ -35,38 +40,55 @@ export const Events: CollectionConfig = withContentWorkflow({
   fields: [
     { name: 'name', type: 'text', required: true, localized: true },
     slugField('name'),
+    // Layout only (unnamed tabs keep every field where it is in the database).
     {
-      type: 'row',
-      fields: [
+      type: 'tabs',
+      tabs: [
         {
-          name: 'startDate',
-          type: 'date',
-          required: true,
-          admin: { width: '50%', date: { pickerAppearance: 'dayAndTime' } },
+          label: 'Details',
+          fields: [
+            {
+              type: 'row',
+              fields: [
+                {
+                  name: 'startDate',
+                  type: 'date',
+                  required: true,
+                  admin: { width: '50%', date: { pickerAppearance: 'dayAndTime' } },
+                },
+                {
+                  name: 'endDate',
+                  type: 'date',
+                  admin: { width: '50%', date: { pickerAppearance: 'dayAndTime' } },
+                  validate: (value: unknown, { data }: { data: Record<string, unknown> }) => {
+                    if (!value || !data?.startDate) return true
+                    return new Date(value as string) >= new Date(data.startDate as string)
+                      ? true
+                      : 'End date must be on or after the start date.'
+                  },
+                },
+              ],
+            },
+            { name: 'location', type: 'text', localized: true },
+            {
+              name: 'place',
+              type: 'relationship',
+              relationTo: 'places',
+              admin: { description: 'Optional: the Place where it happens.' },
+            },
+          ],
         },
         {
-          name: 'endDate',
-          type: 'date',
-          admin: { width: '50%', date: { pickerAppearance: 'dayAndTime' } },
-          validate: (value: unknown, { data }: { data: Record<string, unknown> }) => {
-            if (!value || !data?.startDate) return true
-            return new Date(value as string) >= new Date(data.startDate as string)
-              ? true
-              : 'End date must be on or after the start date.'
-          },
+          label: 'Description',
+          fields: [{ name: 'description', type: 'richText', localized: true }],
         },
+        {
+          label: 'Photos',
+          fields: [{ name: 'images', type: 'upload', relationTo: 'media', hasMany: true }],
+        },
+        { label: 'SEO', fields: [seoFields] },
       ],
     },
-    { name: 'description', type: 'richText', localized: true },
-    { name: 'location', type: 'text', localized: true },
-    {
-      name: 'place',
-      type: 'relationship',
-      relationTo: 'places',
-      admin: { description: 'Optional: the Place where it happens.' },
-    },
-    { name: 'images', type: 'upload', relationTo: 'media', hasMany: true },
-    seoFields,
     {
       // Content expiry (December 2026): optional, like Village Updates (lib/content/expiry.ts).
       name: 'expiresAt',
@@ -75,8 +97,13 @@ export const Events: CollectionConfig = withContentWorkflow({
       index: true,
       admin: {
         position: 'sidebar',
-        date: { pickerAppearance: 'dayAndTime', timeIntervals: 15, displayFormat: 'd MMM yyyy, h:mm a' },
-        description: 'Optional. At this date and time it leaves the website; the next morning (6 AM) it moves to the Trash, deleted for good 30 days later. Empty = stays, also after the event has ended.',
+        date: {
+          pickerAppearance: 'dayAndTime',
+          timeIntervals: 15,
+          displayFormat: 'd MMM yyyy, h:mm a',
+        },
+        description:
+          'Optional. At this date and time it leaves the website; the next morning (6 AM) it moves to the Trash, deleted for good 30 days later. Empty = stays, also after the event has ended.',
       },
     },
     assignedToField,

@@ -37,10 +37,10 @@ export const REVIEW_FIELDS = ['reviewStatus', 'reviewRequestNote', 'reviewSubmit
 const submitted = (data: Record<string, unknown> | undefined) => Boolean(data?.reviewStatus) && data?.reviewStatus !== 'none'
 
 /**
- * The review state, as plain fields in the sidebar, shown once something was submitted. Plain
- * top-level fields on purpose: in this admin, fields inside a sidebar group or collapsible are not
- * rendered (seen with the existing "Verification" and "Last status change" sections too). A fresh
- * set per collection (Payload prepares field definitions in place, so they must not be shared).
+ * The review state, as plain fields in the sidebar, shown once something was submitted (each has
+ * its own condition, so they take no room before that). A sidebar collapsible would also work: its
+ * fields show once it is opened (checked 2026-12-17 with "Verification"). A fresh set per
+ * collection (Payload prepares field definitions in place, so they must not be shared).
  */
 export const reviewFields = (): Field[] => [
   {
