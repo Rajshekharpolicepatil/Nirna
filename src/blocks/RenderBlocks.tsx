@@ -25,6 +25,7 @@ import { NewsPortalBlockComponent } from './NewsPortal/Component'
 import { RichContentBlockComponent } from './RichContent/Component'
 import type { BlockContext } from './shared'
 import { UpcomingEventsBlockComponent } from './UpcomingEvents/Component'
+import { ImportantContactsBlockComponent } from './ImportantContacts/Component'
 import { VillageIntroBlockComponent } from './VillageIntro/Component'
 import { VillageMapBlockComponent } from './VillageMap/Component'
 import { VillagePrideBlockComponent } from './VillagePride/Component'
@@ -95,6 +96,8 @@ function renderBlock(block: LayoutBlock, ctx: BlockContext): ReactNode {
       return <ResidentServicesBlockComponent block={block} {...ctx} />
     case 'achieversList':
       return <AchieversListBlockComponent block={block} {...ctx} />
+    case 'importantContacts':
+      return <ImportantContactsBlockComponent block={block} {...ctx} />
     case 'villagePride':
       return <VillagePrideBlockComponent block={block} {...ctx} />
     default: {

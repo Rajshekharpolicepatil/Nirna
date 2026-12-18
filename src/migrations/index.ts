@@ -25,6 +25,7 @@ import * as migration_20261215_092002_pwa_install from './20261215_092002_pwa_in
 import * as migration_20261216_143717_content_expiry from './20261216_143717_content_expiry';
 import * as migration_20261216_151616_event_expiry from './20261216_151616_event_expiry';
 import * as migration_20261217_051527_posters_and_corrections from './20261217_051527_posters_and_corrections';
+import * as migration_20261218_070317_important_contacts from './20261218_070317_important_contacts';
 
 export const migrations = [
   {
@@ -160,6 +161,11 @@ export const migrations = [
   {
     up: migration_20261217_051527_posters_and_corrections.up,
     down: migration_20261217_051527_posters_and_corrections.down,
-    name: '20261217_051527_posters_and_corrections'
+    name: '20261217_051527_posters_and_corrections',
+  },
+  {
+    up: migration_20261218_070317_important_contacts.up,
+    down: migration_20261218_070317_important_contacts.down,
+    name: '20261218_070317_important_contacts'
   },
 ];

@@ -15,6 +15,7 @@ export const CONTENT_COLLECTIONS = [
   { slug: 'places', module: 'places', titleField: 'name', label: 'Place' },
   { slug: 'facilities', module: 'facilities', titleField: 'name', label: 'Facility' },
   { slug: 'map-locations', module: 'map-locations', titleField: 'name', label: 'Map location' },
+  { slug: 'important-contacts', module: 'important-contacts', titleField: 'role', label: 'Important phone number' },
   { slug: 'development-projects', module: 'development-projects', titleField: 'title', label: 'Development project' },
   { slug: 'meetings', module: 'meetings', titleField: 'title', label: 'Meeting' },
   { slug: 'announcements', module: 'announcements', titleField: 'title', label: 'Announcement' },

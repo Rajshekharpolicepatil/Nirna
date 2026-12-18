@@ -36,6 +36,7 @@ import * as content from './content'
 import { correctionsTexts } from './correctionsTexts'
 import { installAppTexts } from './installAppTexts'
 import { ensureContentViews } from '@/lib/content/views'
+import { applyImportantContacts } from './updates/importantContacts'
 import { applyVillageUpdates } from './updates/villageUpdates'
 
 type Link = { url: string; label: content.L }
@@ -588,6 +589,8 @@ export async function seedInitialContent(
   await addResidentServicesToHome(payload, context, log)
   // December 2026: Village Updates names, Our Achievers page and menu, homepage Village Pride.
   await applyVillageUpdates(payload, { log })
+  // December 2026: Important phone numbers page, homepage box, menu / footer links, helpline drafts.
+  await applyImportantContacts(payload, { log })
 }
 
 /**

@@ -75,6 +75,7 @@ export interface Config {
     places: Place;
     facilities: Facility;
     'map-locations': MapLocation;
+    'important-contacts': ImportantContact;
     departments: Department;
     'resident-submissions': ResidentSubmission;
     'submission-updates': SubmissionUpdate;
@@ -144,6 +145,7 @@ export interface Config {
     places: PlacesSelect<false> | PlacesSelect<true>;
     facilities: FacilitiesSelect<false> | FacilitiesSelect<true>;
     'map-locations': MapLocationsSelect<false> | MapLocationsSelect<true>;
+    'important-contacts': ImportantContactsSelect<false> | ImportantContactsSelect<true>;
     departments: DepartmentsSelect<false> | DepartmentsSelect<true>;
     'resident-submissions': ResidentSubmissionsSelect<false> | ResidentSubmissionsSelect<true>;
     'submission-updates': SubmissionUpdatesSelect<false> | SubmissionUpdatesSelect<true>;
@@ -390,6 +392,7 @@ export interface User {
           | 'places'
           | 'facilities'
           | 'map-locations'
+          | 'important-contacts'
           | 'feedback'
           | 'project-suggestions'
           | 'complaints'
@@ -563,6 +566,7 @@ export interface PermissionPreset {
           | 'places'
           | 'facilities'
           | 'map-locations'
+          | 'important-contacts'
           | 'feedback'
           | 'project-suggestions'
           | 'complaints'
@@ -1595,6 +1599,7 @@ export interface AuditLog {
         | 'places'
         | 'facilities'
         | 'map-locations'
+        | 'important-contacts'
         | 'media'
         | 'accounts'
         | 'residents'
@@ -2229,6 +2234,65 @@ export interface Announcement {
   _status?: ('draft' | 'published') | null;
 }
 /**
+ * Phone numbers on the public "Important phone numbers" page. Villagers tap to call. A number shows only when it is published, and it can be published only after "Number checked" is ticked.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "important-contacts".
+ */
+export interface ImportantContact {
+  id: number;
+  /**
+   * What villagers look for, e.g. "Ambulance", "ASHA worker", "Electricity lineman".
+   */
+  role: string;
+  /**
+   * Add a name only if the person agrees. Leave empty to show the role only.
+   */
+  personName?: string | null;
+  /**
+   * One short line, e.g. "Power cuts, broken wires".
+   */
+  about?: string | null;
+  area?: string | null;
+  hours?: string | null;
+  /**
+   * Each number gets its own call button. Drag to change the order.
+   */
+  numbers: {
+    number: string;
+    /**
+     * Optional.
+     */
+    label?: string | null;
+    whatsapp?: boolean | null;
+    id?: string | null;
+  }[];
+  /**
+   * "Emergency" numbers show as red cards at the top.
+   */
+  category: 'emergency' | 'health' | 'panchayat' | 'power-water' | 'education' | 'farming' | 'transport' | 'other';
+  /**
+   * Call or confirm the number first. Needed before publishing.
+   */
+  numberChecked?: boolean | null;
+  /**
+   * Filled in when "Number checked" is ticked. Shown on the page as "Numbers checked on…".
+   */
+  lastChecked?: string | null;
+  /**
+   * Smaller numbers come first.
+   */
+  order?: number | null;
+  reviewStatus?: ('none' | 'pending' | 'changes-requested') | null;
+  reviewRequestNote?: string | null;
+  reviewSubmittedBy?: (number | null) | User;
+  reviewSubmittedAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  deletedAt?: string | null;
+  _status?: ('draft' | 'published') | null;
+}
+/**
  * Suggestions from visitors. Private: never published automatically. Check the details, then add or correct the real entry yourself.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -2286,6 +2350,7 @@ export interface ContentIndex {
         | 'places'
         | 'facilities'
         | 'map-locations'
+        | 'important-contacts'
         | 'development-projects'
         | 'meetings'
         | 'announcements'
@@ -2311,6 +2376,10 @@ export interface ContentIndex {
     | ({
         relationTo: 'map-locations';
         value: number | MapLocation;
+      } | null)
+    | ({
+        relationTo: 'important-contacts';
+        value: number | ImportantContact;
       } | null)
     | ({
         relationTo: 'development-projects';
@@ -2361,6 +2430,7 @@ export interface Page {
         | VillagePrideBlock
         | DevelopmentPreviewBlock
         | ResidentServicesBlock
+        | ImportantContactsBlock
         | PageHeroBlock
         | VillageIntroBlock
         | MediaTextBlock
@@ -2803,6 +2873,103 @@ export interface ResidentServicesBlock {
   id?: string | null;
   blockName?: string | null;
   blockType: 'residentServices';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ImportantContactsBlock".
+ */
+export interface ImportantContactsBlock {
+  variant: 'page' | 'home';
+  /**
+   * e.g. "Need help?"
+   */
+  heading?: string | null;
+  /**
+   * e.g. "All important numbers"
+   */
+  buttonLabel?: string | null;
+  /**
+   * One short line under the heading.
+   */
+  text?: string | null;
+  labels?: {
+    /**
+     * e.g. "Search: ASHA, lineman…"
+     */
+    searchPlaceholder?: string | null;
+    /**
+     * Filter button for every group, e.g. "All"
+     */
+    allLabel?: string | null;
+    /**
+     * Read aloud for the call button, e.g. "Call"
+     */
+    callLabel?: string | null;
+    /**
+     * Computers only, e.g. "Copy number"
+     */
+    copyLabel?: string | null;
+    /**
+     * e.g. "Copied"
+     */
+    copiedLabel?: string | null;
+    /**
+     * e.g. "WhatsApp"
+     */
+    whatsappLabel?: string | null;
+    /**
+     * Before the date, e.g. "Numbers checked on"
+     */
+    checkedOnLabel?: string | null;
+    /**
+     * When a search finds nothing
+     */
+    noResultsText?: string | null;
+    /**
+     * While no numbers are published
+     */
+    emptyText?: string | null;
+  };
+  /**
+   * The headings and filter buttons for each group.
+   */
+  groups?: {
+    /**
+     * Emergency
+     */
+    emergency?: string | null;
+    /**
+     * Health
+     */
+    health?: string | null;
+    /**
+     * Panchayat and offices
+     */
+    panchayat?: string | null;
+    /**
+     * Electricity and water
+     */
+    powerWater?: string | null;
+    /**
+     * Schools and education
+     */
+    education?: string | null;
+    /**
+     * Farming and animals
+     */
+    farming?: string | null;
+    /**
+     * Transport
+     */
+    transport?: string | null;
+    /**
+     * Other
+     */
+    other?: string | null;
+  };
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'importantContacts';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -3951,6 +4118,10 @@ export interface PayloadLockedDocument {
         value: number | MapLocation;
       } | null)
     | ({
+        relationTo: 'important-contacts';
+        value: number | ImportantContact;
+      } | null)
+    | ({
         relationTo: 'departments';
         value: number | Department;
       } | null)
@@ -4459,6 +4630,37 @@ export interface MapLocationsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "important-contacts_select".
+ */
+export interface ImportantContactsSelect<T extends boolean = true> {
+  role?: T;
+  personName?: T;
+  about?: T;
+  area?: T;
+  hours?: T;
+  numbers?:
+    | T
+    | {
+        number?: T;
+        label?: T;
+        whatsapp?: T;
+        id?: T;
+      };
+  category?: T;
+  numberChecked?: T;
+  lastChecked?: T;
+  order?: T;
+  reviewStatus?: T;
+  reviewRequestNote?: T;
+  reviewSubmittedBy?: T;
+  reviewSubmittedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  deletedAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "departments_select".
  */
 export interface DepartmentsSelect<T extends boolean = true> {
@@ -4833,6 +5035,7 @@ export interface PagesSelect<T extends boolean = true> {
         villagePride?: T | VillagePrideBlockSelect<T>;
         developmentPreview?: T | DevelopmentPreviewBlockSelect<T>;
         residentServices?: T | ResidentServicesBlockSelect<T>;
+        importantContacts?: T | ImportantContactsBlockSelect<T>;
         pageHero?: T | PageHeroBlockSelect<T>;
         villageIntro?: T | VillageIntroBlockSelect<T>;
         mediaText?: T | MediaTextBlockSelect<T>;
@@ -5066,6 +5269,43 @@ export interface ResidentServicesBlockSelect<T extends boolean = true> {
   signInLabel?: T;
   accountLabel?: T;
   comingSoonLabel?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ImportantContactsBlock_select".
+ */
+export interface ImportantContactsBlockSelect<T extends boolean = true> {
+  variant?: T;
+  heading?: T;
+  buttonLabel?: T;
+  text?: T;
+  labels?:
+    | T
+    | {
+        searchPlaceholder?: T;
+        allLabel?: T;
+        callLabel?: T;
+        copyLabel?: T;
+        copiedLabel?: T;
+        whatsappLabel?: T;
+        checkedOnLabel?: T;
+        noResultsText?: T;
+        emptyText?: T;
+      };
+  groups?:
+    | T
+    | {
+        emergency?: T;
+        health?: T;
+        panchayat?: T;
+        powerWater?: T;
+        education?: T;
+        farming?: T;
+        transport?: T;
+        other?: T;
+      };
   id?: T;
   blockName?: T;
 }
@@ -8187,6 +8427,7 @@ export interface TaskCreateCollectionExport {
       | 'places'
       | 'facilities'
       | 'map-locations'
+      | 'important-contacts'
       | 'departments'
       | 'resident-submissions'
       | 'submission-updates'

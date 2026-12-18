@@ -34,6 +34,7 @@ import { Departments } from './collections/Departments'
 import { Events } from './collections/Events'
 import { Facilities } from './collections/Facilities'
 import { MapLocations } from './collections/MapLocations'
+import { ImportantContacts } from './collections/ImportantContacts'
 import { Media, mayUpload } from './collections/Media'
 import { News } from './collections/News'
 import { Notifications } from './collections/Notifications'
@@ -198,6 +199,7 @@ export default buildConfig({
     Places,
     Facilities,
     MapLocations,
+    ImportantContacts,
     Departments,
     // Residents: what residents send in, and how it is handled
     ResidentSubmissions,

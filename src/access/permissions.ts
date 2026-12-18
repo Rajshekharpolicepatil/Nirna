@@ -32,6 +32,8 @@ export const MODULES = [
   { value: 'places', label: 'Places (temples, landmarks)', collection: 'places' },
   { value: 'facilities', label: 'Facilities (schools, health, offices)', collection: 'facilities' },
   { value: 'map-locations', label: 'Village map locations', collection: 'map-locations' },
+  // The public list of important phone numbers (/contacts). "All records" only.
+  { value: 'important-contacts', label: 'Important phone numbers', collection: 'important-contacts' },
   // Resident Services (Phase 2): three modules sharing one collection, one per kind of submission.
   { value: 'feedback', label: 'Panchayat feedback', collection: 'resident-submissions' },
   { value: 'project-suggestions', label: 'Project suggestions', collection: 'resident-submissions' },
@@ -70,7 +72,7 @@ export const SCOPES = [
 export type Scope = (typeof SCOPES)[number]['value']
 
 /** Modules that only work on "All records" (no assignee, department or record picking). */
-export const ALL_RECORDS_ONLY_MODULES: readonly ModuleKey[] = ['finance', 'pages', 'village-profile']
+export const ALL_RECORDS_ONLY_MODULES: readonly ModuleKey[] = ['finance', 'pages', 'village-profile', 'important-contacts']
 
 /** Modules whose records carry an assigned department (the only ones the department scope fits). */
 export const DEPARTMENT_SCOPE_MODULES: readonly ModuleKey[] = ['feedback', 'project-suggestions', 'complaints', 'development-projects', 'meetings']

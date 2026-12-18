@@ -448,3 +448,25 @@ export const getFeaturedLocations = cache(async (locale: Locale, limit: number) 
   ])
   return { places: places.docs, facilities: facilities.docs }
 })
+
+/**
+ * Published important phone numbers, in group order then "Order in its group". A number with no
+ * words in this language yet shows the other language's words rather than being left out: a
+ * phone number is too important to hide.
+ */
+export const getImportantContacts = cache(async (locale: Locale) =>
+  (
+    await (
+      await getPayloadClient()
+    ).find({
+      collection: 'important-contacts',
+      locale,
+      depth: 0,
+      limit: 200,
+      pagination: false,
+      sort: ['order', 'role'],
+      ...publicQuery,
+      fallbackLocale: locales.find((l) => l !== locale) ?? false,
+    })
+  ).docs,
+)
