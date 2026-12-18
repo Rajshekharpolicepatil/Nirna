@@ -161,6 +161,15 @@ export const Announcements: CollectionConfig = withContentWorkflow({
               ],
             },
             {
+              // Village Calendar (December 2026): a notice about a day (water cut, power shutdown…)
+              // also shows on the calendar, on that day, while the notice is live.
+              type: 'row',
+              fields: [
+                { name: 'calendarDate', label: 'Show in the calendar on', type: 'date', index: true, admin: { width: '50%', date: { pickerAppearance: 'dayAndTime', timeIntervals: 15 }, description: 'Optional: the day (and time) it is about, e.g. the day of a water cut.' } },
+                { name: 'calendarEndDate', label: 'Until', type: 'date', admin: { width: '50%', date: { pickerAppearance: 'dayAndTime', timeIntervals: 15 }, description: 'Optional: when it ends, if not the same day.' }, validate: (value: unknown, { data }: { data: Record<string, unknown> }) => !value || !data?.calendarDate || new Date(value as string) >= new Date(data.calendarDate as string) ? true : 'Must be after the calendar date.' },
+              ],
+            },
+            {
               type: 'row',
               fields: [
                 { name: 'liveFrom', label: 'Visible from', type: 'date', index: true, access: serverOnly, admin: { readOnly: true, width: '33%', date: { pickerAppearance: 'dayAndTime' } } },

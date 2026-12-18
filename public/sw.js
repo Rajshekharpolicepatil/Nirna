@@ -13,7 +13,7 @@
  * Bump VERSION when these rules change; old caches are deleted when the new worker takes over.
  * The offline page is saved when the worker installs, so its words update with the next VERSION.
  */
-const VERSION = 'v2'
+const VERSION = 'v3'
 const PREFIX = 'nirna-'
 const SHELL_CACHE = `${PREFIX}shell-${VERSION}`
 const STATIC_CACHE = `${PREFIX}static-${VERSION}`
@@ -28,8 +28,8 @@ const MAX_IMAGES = 120
 const BYPASS =
   /^\/(admin|api|next)(\/|$)|^\/(kn|en)\/(resident|login|register|forgot-password|reset-password|confirm-email|verify-email)(\/|$)/
 
-/** Pages kept for offline use: the phone numbers, in both languages. */
-const OFFLINE_PAGES = /^\/(kn|en)\/contacts\/?$/
+/** Pages kept for offline use: the phone numbers and the Village Calendar, in both languages. */
+const OFFLINE_PAGES = /^\/(kn|en)\/(contacts|calendar)\/?$/
 
 /** How a request is handled: 'page', 'static', 'image' or null (straight to the network). */
 function strategyFor(request, url) {

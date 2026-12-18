@@ -20,7 +20,8 @@ Visitors can add the website to their phone's or computer's home screen. It then
 | Request | Handling |
 | --- | --- |
 | Pages | **Always from the network**, so news, notices and alerts are never old. With no connection the offline page shows, and the page reloads itself when the connection is back. |
-| Important phone numbers (`/kn/contacts`, `/en/contacts`) | The one exception: from the network when there is a connection, and a copy is saved each time; with no connection the saved copy shows, so the numbers and call buttons work offline. |
+| Important phone numbers (`/kn/contacts`, `/en/contacts`) | One of two exceptions: from the network when there is a connection, and a copy is saved each time; with no connection the saved copy shows, so the numbers and call buttons work offline. |
+| Village Calendar (`/kn/calendar`, `/en/calendar`) | Same as the phone numbers: saved each time it opens, shown offline. "Today" is worked out on the phone, so an old saved copy still marks the right day. |
 | Build files (`/_next/static/…`) | Kept after first use (up to 250). |
 | Images and app icons | Shown from the cache, refreshed in the background (up to 120). |
 | Admin, API, preview, sign-in/register/password pages, resident pages, page data, non-GET, other sites | Not touched. |

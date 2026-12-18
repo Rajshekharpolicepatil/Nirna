@@ -9,6 +9,7 @@ import { ExplorePlacesBlock } from './ExplorePlaces/config'
 import { FeaturedPlacesBlock } from './FeaturedPlaces/config'
 import { HeroBlock } from './Hero/config'
 import { ImportantContactsBlock } from './ImportantContacts/config'
+import { VillageCalendarBlock } from './VillageCalendar/config'
 import { LatestNewsBlock } from './LatestNews/config'
 import { LocationCardBlock } from './LocationCard/config'
 import { MapPreviewBlock } from './MapPreview/config'
@@ -38,6 +39,7 @@ export const pageBlocks = [
   DevelopmentPreviewBlock,
   ResidentServicesBlock,
   ImportantContactsBlock,
+  VillageCalendarBlock,
   // Inner pages
   PageHeroBlock,
   VillageIntroBlock,

@@ -26,6 +26,7 @@ import * as migration_20261216_143717_content_expiry from './20261216_143717_con
 import * as migration_20261216_151616_event_expiry from './20261216_151616_event_expiry';
 import * as migration_20261217_051527_posters_and_corrections from './20261217_051527_posters_and_corrections';
 import * as migration_20261218_070317_important_contacts from './20261218_070317_important_contacts';
+import * as migration_20261218_085746_village_calendar from './20261218_085746_village_calendar';
 
 export const migrations = [
   {
@@ -166,6 +167,11 @@ export const migrations = [
   {
     up: migration_20261218_070317_important_contacts.up,
     down: migration_20261218_070317_important_contacts.down,
-    name: '20261218_070317_important_contacts'
+    name: '20261218_070317_important_contacts',
+  },
+  {
+    up: migration_20261218_085746_village_calendar.up,
+    down: migration_20261218_085746_village_calendar.down,
+    name: '20261218_085746_village_calendar'
   },
 ];

@@ -76,6 +76,7 @@ export interface Config {
     facilities: Facility;
     'map-locations': MapLocation;
     'important-contacts': ImportantContact;
+    'calendar-dates': CalendarDate;
     departments: Department;
     'resident-submissions': ResidentSubmission;
     'submission-updates': SubmissionUpdate;
@@ -146,6 +147,7 @@ export interface Config {
     facilities: FacilitiesSelect<false> | FacilitiesSelect<true>;
     'map-locations': MapLocationsSelect<false> | MapLocationsSelect<true>;
     'important-contacts': ImportantContactsSelect<false> | ImportantContactsSelect<true>;
+    'calendar-dates': CalendarDatesSelect<false> | CalendarDatesSelect<true>;
     departments: DepartmentsSelect<false> | DepartmentsSelect<true>;
     'resident-submissions': ResidentSubmissionsSelect<false> | ResidentSubmissionsSelect<true>;
     'submission-updates': SubmissionUpdatesSelect<false> | SubmissionUpdatesSelect<true>;
@@ -393,6 +395,7 @@ export interface User {
           | 'facilities'
           | 'map-locations'
           | 'important-contacts'
+          | 'calendar-dates'
           | 'feedback'
           | 'project-suggestions'
           | 'complaints'
@@ -567,6 +570,7 @@ export interface PermissionPreset {
           | 'facilities'
           | 'map-locations'
           | 'important-contacts'
+          | 'calendar-dates'
           | 'feedback'
           | 'project-suggestions'
           | 'complaints'
@@ -1600,6 +1604,7 @@ export interface AuditLog {
         | 'facilities'
         | 'map-locations'
         | 'important-contacts'
+        | 'calendar-dates'
         | 'media'
         | 'accounts'
         | 'residents'
@@ -2213,6 +2218,14 @@ export interface Announcement {
    * Then it leaves the live list. At the next morning run it moves to the Trash; deleted for good 30 days later.
    */
   expiresAt?: string | null;
+  /**
+   * Optional: the day (and time) it is about, e.g. the day of a water cut.
+   */
+  calendarDate?: string | null;
+  /**
+   * Optional: when it ends, if not the same day.
+   */
+  calendarEndDate?: string | null;
   liveFrom?: string | null;
   noticesSentAt?: string | null;
   /**
@@ -2293,6 +2306,83 @@ export interface ImportantContact {
   _status?: ('draft' | 'published') | null;
 }
 /**
+ * Dates on the public Village Calendar. Events, Gram Sabha meetings and notices with a calendar date are shown there automatically: add them here only if they are not entered anywhere else.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "calendar-dates".
+ */
+export interface CalendarDate {
+  id: number;
+  /**
+   * What villagers look for, e.g. "Vaccination day", "Free eye camp".
+   */
+  title: string;
+  /**
+   * For a repeating date: the first day.
+   */
+  date: string;
+  /**
+   * Only if it runs over several days.
+   */
+  endDate?: string | null;
+  /**
+   * Untick to give a start and end time.
+   */
+  allDay?: boolean | null;
+  startTime?: string | null;
+  endTime?: string | null;
+  location?: string | null;
+  /**
+   * Optional: the Place, for a link to it.
+   */
+  place?: (number | null) | Place;
+  /**
+   * One or two lines: what to bring, who it is for…
+   */
+  note?: string | null;
+  repeat: 'none' | 'weekly' | 'monthly';
+  /**
+   * One or more days, e.g. Monday and Thursday.
+   */
+  weekdays?: ('mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun')[] | null;
+  /**
+   * e.g. 10 for the 10th. 29–31: the last day in shorter months.
+   */
+  monthDay?: number | null;
+  /**
+   * Optional. Empty = keeps repeating.
+   */
+  repeatUntil?: string | null;
+  /**
+   * A day it does not happen (e.g. a holiday), or a day it moves to.
+   */
+  changes?:
+    | {
+        day: string;
+        action: 'cancelled' | 'moved';
+        movedTo?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Sets its colour and filter button.
+   */
+  kind: 'health' | 'deadline' | 'school' | 'event' | 'other';
+  /**
+   * Postponed or cancelled stays on the calendar, crossed out, so people know.
+   */
+  status: 'scheduled' | 'postponed' | 'cancelled';
+  statusNote?: string | null;
+  reviewStatus?: ('none' | 'pending' | 'changes-requested') | null;
+  reviewRequestNote?: string | null;
+  reviewSubmittedBy?: (number | null) | User;
+  reviewSubmittedAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  deletedAt?: string | null;
+  _status?: ('draft' | 'published') | null;
+}
+/**
  * Suggestions from visitors. Private: never published automatically. Check the details, then add or correct the real entry yourself.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -2351,6 +2441,7 @@ export interface ContentIndex {
         | 'facilities'
         | 'map-locations'
         | 'important-contacts'
+        | 'calendar-dates'
         | 'development-projects'
         | 'meetings'
         | 'announcements'
@@ -2380,6 +2471,10 @@ export interface ContentIndex {
     | ({
         relationTo: 'important-contacts';
         value: number | ImportantContact;
+      } | null)
+    | ({
+        relationTo: 'calendar-dates';
+        value: number | CalendarDate;
       } | null)
     | ({
         relationTo: 'development-projects';
@@ -2431,6 +2526,7 @@ export interface Page {
         | DevelopmentPreviewBlock
         | ResidentServicesBlock
         | ImportantContactsBlock
+        | VillageCalendarBlock
         | PageHeroBlock
         | VillageIntroBlock
         | MediaTextBlock
@@ -2970,6 +3066,139 @@ export interface ImportantContactsBlock {
   id?: string | null;
   blockName?: string | null;
   blockType: 'importantContacts';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "VillageCalendarBlock".
+ */
+export interface VillageCalendarBlock {
+  variant: 'page' | 'home';
+  /**
+   * e.g. "Coming up"
+   */
+  heading?: string | null;
+  /**
+   * Link to the full calendar, e.g. "All dates"
+   */
+  linkLabel?: string | null;
+  labels?: {
+    /**
+     * e.g. "Today"
+     */
+    todayLabel?: string | null;
+    /**
+     * e.g. "Next 7 days"
+     */
+    nextDaysLabel?: string | null;
+    /**
+     * e.g. "Later"
+     */
+    laterLabel?: string | null;
+    /**
+     * Past days, e.g. "Earlier"
+     */
+    earlierLabel?: string | null;
+    /**
+     * Filter button, e.g. "All"
+     */
+    allLabel?: string | null;
+    /**
+     * e.g. "All day"
+     */
+    allDayLabel?: string | null;
+    /**
+     * {n} = number of days, e.g. "{n} days"
+     */
+    daysLabel?: string | null;
+    /**
+     * {date} = last day, e.g. "until {date}"
+     */
+    untilLabel?: string | null;
+    /**
+     * Before a weekday, e.g. "Every"
+     */
+    everyLabel?: string | null;
+    /**
+     * {day} = the date, e.g. "Every month on the {day}th"
+     */
+    monthlyLabel?: string | null;
+    /**
+     * e.g. "Postponed"
+     */
+    postponedLabel?: string | null;
+    /**
+     * e.g. "Cancelled"
+     */
+    cancelledLabel?: string | null;
+    /**
+     * {date} = new day, e.g. "Moved to {date}"
+     */
+    movedLabel?: string | null;
+    /**
+     * e.g. "Add to my phone"
+     */
+    addToPhoneLabel?: string | null;
+    /**
+     * WhatsApp button, e.g. "Share"
+     */
+    shareLabel?: string | null;
+    /**
+     * Link to its own page, e.g. "Full details"
+     */
+    detailsLabel?: string | null;
+    /**
+     * e.g. "Close"
+     */
+    closeLabel?: string | null;
+    /**
+     * Read aloud, e.g. "Previous week"
+     */
+    prevWeekLabel?: string | null;
+    /**
+     * Read aloud, e.g. "Next week"
+     */
+    nextWeekLabel?: string | null;
+    /**
+     * When nothing is coming up
+     */
+    emptyText?: string | null;
+  };
+  /**
+   * The filter buttons and labels for each group.
+   */
+  groups?: {
+    /**
+     * Events and functions
+     */
+    event?: string | null;
+    /**
+     * Gram Sabha and meetings
+     */
+    gramSabha?: string | null;
+    /**
+     * Health
+     */
+    health?: string | null;
+    /**
+     * Last dates
+     */
+    deadline?: string | null;
+    /**
+     * School
+     */
+    school?: string | null;
+    /**
+     * Notices
+     */
+    notice?: string | null;
+    /**
+     * Other
+     */
+    other?: string | null;
+  };
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'villageCalendar';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -4122,6 +4351,10 @@ export interface PayloadLockedDocument {
         value: number | ImportantContact;
       } | null)
     | ({
+        relationTo: 'calendar-dates';
+        value: number | CalendarDate;
+      } | null)
+    | ({
         relationTo: 'departments';
         value: number | Department;
       } | null)
@@ -4661,6 +4894,44 @@ export interface ImportantContactsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "calendar-dates_select".
+ */
+export interface CalendarDatesSelect<T extends boolean = true> {
+  title?: T;
+  date?: T;
+  endDate?: T;
+  allDay?: T;
+  startTime?: T;
+  endTime?: T;
+  location?: T;
+  place?: T;
+  note?: T;
+  repeat?: T;
+  weekdays?: T;
+  monthDay?: T;
+  repeatUntil?: T;
+  changes?:
+    | T
+    | {
+        day?: T;
+        action?: T;
+        movedTo?: T;
+        id?: T;
+      };
+  kind?: T;
+  status?: T;
+  statusNote?: T;
+  reviewStatus?: T;
+  reviewRequestNote?: T;
+  reviewSubmittedBy?: T;
+  reviewSubmittedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  deletedAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "departments_select".
  */
 export interface DepartmentsSelect<T extends boolean = true> {
@@ -4956,6 +5227,8 @@ export interface AnnouncementsSelect<T extends boolean = true> {
   body?: T;
   publishFrom?: T;
   expiresAt?: T;
+  calendarDate?: T;
+  calendarEndDate?: T;
   liveFrom?: T;
   noticesSentAt?: T;
   issuedByRole?: T;
@@ -5036,6 +5309,7 @@ export interface PagesSelect<T extends boolean = true> {
         developmentPreview?: T | DevelopmentPreviewBlockSelect<T>;
         residentServices?: T | ResidentServicesBlockSelect<T>;
         importantContacts?: T | ImportantContactsBlockSelect<T>;
+        villageCalendar?: T | VillageCalendarBlockSelect<T>;
         pageHero?: T | PageHeroBlockSelect<T>;
         villageIntro?: T | VillageIntroBlockSelect<T>;
         mediaText?: T | MediaTextBlockSelect<T>;
@@ -5304,6 +5578,52 @@ export interface ImportantContactsBlockSelect<T extends boolean = true> {
         education?: T;
         farming?: T;
         transport?: T;
+        other?: T;
+      };
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "VillageCalendarBlock_select".
+ */
+export interface VillageCalendarBlockSelect<T extends boolean = true> {
+  variant?: T;
+  heading?: T;
+  linkLabel?: T;
+  labels?:
+    | T
+    | {
+        todayLabel?: T;
+        nextDaysLabel?: T;
+        laterLabel?: T;
+        earlierLabel?: T;
+        allLabel?: T;
+        allDayLabel?: T;
+        daysLabel?: T;
+        untilLabel?: T;
+        everyLabel?: T;
+        monthlyLabel?: T;
+        postponedLabel?: T;
+        cancelledLabel?: T;
+        movedLabel?: T;
+        addToPhoneLabel?: T;
+        shareLabel?: T;
+        detailsLabel?: T;
+        closeLabel?: T;
+        prevWeekLabel?: T;
+        nextWeekLabel?: T;
+        emptyText?: T;
+      };
+  groups?:
+    | T
+    | {
+        event?: T;
+        gramSabha?: T;
+        health?: T;
+        deadline?: T;
+        school?: T;
+        notice?: T;
         other?: T;
       };
   id?: T;
@@ -8428,6 +8748,7 @@ export interface TaskCreateCollectionExport {
       | 'facilities'
       | 'map-locations'
       | 'important-contacts'
+      | 'calendar-dates'
       | 'departments'
       | 'resident-submissions'
       | 'submission-updates'

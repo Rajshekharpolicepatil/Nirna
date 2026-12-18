@@ -31,7 +31,8 @@
     "seed:local": "cross-env NIRNA_DB_TARGET=local NODE_OPTIONS=--no-deprecation payload run src/seed/run.ts",
     "content:public-fixes": "cross-env NODE_OPTIONS=--no-deprecation payload run src/seed/updates/runPublicFixes.ts",
     "content:user-management": "cross-env NODE_OPTIONS=--no-deprecation payload run src/seed/updates/runUserManagement.ts",
-    "content:important-contacts": "cross-env NODE_OPTIONS=--no-deprecation payload run src/seed/updates/runImportantContacts.ts"
+    "content:important-contacts": "cross-env NODE_OPTIONS=--no-deprecation payload run src/seed/updates/runImportantContacts.ts",
+    "content:village-calendar": "cross-env NODE_OPTIONS=--no-deprecation payload run src/seed/updates/runVillageCalendar.ts"
   },
   "dependencies": {
     "@maplibre/maplibre-gl-leaflet": "0.1.4",

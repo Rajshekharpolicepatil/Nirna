@@ -37,6 +37,7 @@ import { correctionsTexts } from './correctionsTexts'
 import { installAppTexts } from './installAppTexts'
 import { ensureContentViews } from '@/lib/content/views'
 import { applyImportantContacts } from './updates/importantContacts'
+import { applyVillageCalendar } from './updates/villageCalendar'
 import { applyVillageUpdates } from './updates/villageUpdates'
 
 type Link = { url: string; label: content.L }
@@ -591,6 +592,7 @@ export async function seedInitialContent(
   await applyVillageUpdates(payload, { log })
   // December 2026: Important phone numbers page, homepage box, menu / footer links, helpline drafts.
   await applyImportantContacts(payload, { log })
+  await applyVillageCalendar(payload, { log })
 }
 
 /**

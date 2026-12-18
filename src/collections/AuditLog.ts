@@ -107,6 +107,7 @@ export const auditModules = [
   { label: 'Facilities', value: 'facilities' },
   { label: 'Village map', value: 'map-locations' },
   { label: 'Important phone numbers', value: 'important-contacts' },
+  { label: 'Calendar dates', value: 'calendar-dates' },
   { label: 'Media', value: 'media' },
   { label: 'Accounts (staff & reporters)', value: 'accounts' },
   { label: 'Residents', value: 'residents' },
