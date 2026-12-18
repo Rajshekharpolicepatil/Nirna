@@ -9,6 +9,7 @@ import { Container } from '@/components/shared/Container'
 import { Icon } from '@/components/shared/Icon'
 import { type Crumb, PageBanner } from '@/components/shared/PageBanner'
 import { PlaceholderImage } from '@/components/shared/PlaceholderImage'
+import { ShareBar, type ShareLabels } from '@/components/shared/ShareBar'
 import type { Locale } from '@/i18n/config'
 import type { Dictionary } from '@/i18n/dictionaries/en'
 import type { PlaceDirectoryBlock } from '@/payload-types'
@@ -63,6 +64,7 @@ export function LocationDetail({
   mapHref,
   labels,
   viewDetailsLabel,
+  share,
   locale,
   t,
 }: {
@@ -76,6 +78,8 @@ export function LocationDetail({
   mapHref?: string
   labels: DetailLabels
   viewDetailsLabel?: string | null
+  /** Share bar: this page's full address and the CMS words. */
+  share?: { url: string; siteName: string; labels: ShareLabels }
   locale: Locale
   t: Dictionary
 }) {
@@ -238,6 +242,16 @@ export function LocationDetail({
               <Icon name="calendar" className="size-4" />
               {labels.lastReviewedLabel}: {formatDate(entry.lastReviewed, locale)}
             </p>
+          )}
+
+          {share && (
+            <ShareBar
+              url={share.url}
+              title={entry.name}
+              detail={entry.locality}
+              siteName={share.siteName}
+              labels={share.labels}
+            />
           )}
 
           {backHref && labels.backLabel && (

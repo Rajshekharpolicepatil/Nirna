@@ -12,6 +12,8 @@ import { RichText } from '@/components/RichText'
 import { Container } from '@/components/shared/Container'
 import { Icon } from '@/components/shared/Icon'
 import { PageBanner } from '@/components/shared/PageBanner'
+import { ShareBar } from '@/components/shared/ShareBar'
+import { shareTexts } from '@/components/shared/shareLabels'
 import { statusKey } from '@/globals/DevelopmentTexts'
 import { isLocale } from '@/i18n/config'
 import { getDictionary } from '@/i18n/getDictionary'
@@ -20,6 +22,7 @@ import { projectPath, projectsPath } from '@/lib/development/paths'
 import { projectReference } from '@/lib/development/projects'
 import { titledLocalesOf } from '@/seo/availability'
 import { routeMeta } from '@/seo/metadata'
+import { absoluteUrl } from '@/utilities/siteUrl'
 import { resolveImage } from '@/utilities/media'
 
 type RichValue = Parameters<typeof RichText>[0]['data']
@@ -50,7 +53,7 @@ export async function generateMetadata({ params }: PageProps<'/[locale]/developm
 export default async function ProjectPage({ params }: PageProps<'/[locale]/development/projects/[reference]'>) {
   const { locale, reference } = await params
   if (!isLocale(locale)) notFound()
-  const [found, texts] = await Promise.all([getProject(reference, locale), developmentTexts(locale)])
+  const [found, texts, share] = await Promise.all([getProject(reference, locale), developmentTexts(locale), shareTexts(locale)])
   if (!found) notFound()
   const { project, updates, documents } = found
   const [spent, decisions, mt] = await Promise.all([projectSpending(project.id), resolutionsForProject(project.id, locale), meetingTexts(locale)])
@@ -225,6 +228,13 @@ export default async function ProjectPage({ params }: PageProps<'/[locale]/devel
             </section>
           )}
 
+          <ShareBar
+            url={absoluteUrl(projectPath(locale, reference))}
+            title={project.title}
+            detail={project.reference}
+            siteName={share.siteName}
+            labels={share.labels}
+          />
           <Link href={projectsPath(locale)} className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline">
             ← {p.backToList}
           </Link>

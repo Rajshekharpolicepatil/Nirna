@@ -7,6 +7,7 @@ import { RichText } from '@/components/RichText'
 import { Container } from '@/components/shared/Container'
 import { Icon } from '@/components/shared/Icon'
 import { PosterViewer } from '@/components/shared/PosterViewer'
+import { ShareBar } from '@/components/shared/ShareBar'
 import type { Locale } from '@/i18n/config'
 import type { Dictionary } from '@/i18n/dictionaries/en'
 import type { News, NewsPortalBlock } from '@/payload-types'
@@ -17,7 +18,6 @@ import { docPath } from '@/utilities/routes'
 import { absoluteUrl } from '@/utilities/siteUrl'
 
 import { NewsArticleCard } from './NewsArticleCard'
-import { ShareButtons } from './ShareButtons'
 
 const EXTERNAL = new Set(['external_api', 'official_rss'])
 type RichValue = Parameters<typeof RichText>[0]['data']
@@ -201,10 +201,12 @@ export function NewsArticleView({
           </aside>
         )}
 
-        <div className="mt-8 border-t border-border pt-6">
-          <ShareButtons
+        <div className="mt-8 max-w-md border-t border-border pt-6">
+          <ShareBar
             url={url}
             title={doc.title ?? ''}
+            detail={doc.publishedAt ? formatDate(doc.publishedAt, locale) : null}
+            siteName={siteName}
             labels={{
               share: a.shareLabel ?? '',
               copy: a.copyLinkLabel ?? '',

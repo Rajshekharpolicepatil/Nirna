@@ -6,11 +6,14 @@ import { announcementTexts, getAnnouncement } from '@/components/development/ann
 import { RichText } from '@/components/RichText'
 import { Container } from '@/components/shared/Container'
 import { PageBanner } from '@/components/shared/PageBanner'
+import { ShareBar } from '@/components/shared/ShareBar'
+import { shareTexts } from '@/components/shared/shareLabels'
 import { isLocale } from '@/i18n/config'
 import { getDictionary } from '@/i18n/getDictionary'
 import { announcementPath, announcementsPath, formatAnnouncementTime, hasExpired } from '@/lib/development/announcements'
 import { titledLocalesOf } from '@/seo/availability'
 import { routeMeta } from '@/seo/metadata'
+import { absoluteUrl } from '@/utilities/siteUrl'
 
 type RichValue = Parameters<typeof RichText>[0]['data']
 
@@ -38,7 +41,7 @@ export async function generateMetadata({ params }: PageProps<'/[locale]/announce
 export default async function AnnouncementPage({ params }: PageProps<'/[locale]/announcements/[slug]'>) {
   const { locale, slug } = await params
   if (!isLocale(locale)) notFound()
-  const [a, texts] = await Promise.all([getAnnouncement(slug, locale), announcementTexts(locale)])
+  const [a, texts, share] = await Promise.all([getAnnouncement(slug, locale), announcementTexts(locale), shareTexts(locale)])
   if (!a) notFound()
   const l = texts.list ?? {}
   const d = texts.detail ?? {}
@@ -79,6 +82,13 @@ export default async function AnnouncementPage({ params }: PageProps<'/[locale]/
                 </div>
               ))}
           </dl>
+          <ShareBar
+            url={absoluteUrl(announcementPath(locale, slug))}
+            title={a.title}
+            detail={a.liveFrom ? formatAnnouncementTime(a.liveFrom, locale) : null}
+            siteName={share.siteName}
+            labels={share.labels}
+          />
           <Link href={announcementsPath(locale)} className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline">
             ← {d.backToList}
           </Link>

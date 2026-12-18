@@ -1,8 +1,8 @@
 'use client'
 
 import { Gmail } from '@/components/icons/brand/Gmail'
-import { WhatsApp } from '@/components/icons/brand/WhatsApp'
 import { Icon } from '@/components/shared/Icon'
+import { WhatsAppButton } from '@/components/shared/WhatsAppButton'
 
 import { type CorrectionsTexts, emailHref, whatsappHref } from './contact'
 
@@ -21,14 +21,12 @@ export function ContactButtons({
   return (
     <div className="flex gap-2">
       {texts.whatsapp && texts.whatsappButton && (
-        <button
-          type="button"
+        <WhatsAppButton
+          label={texts.whatsappButton}
           onClick={() => window.open(whatsappHref(texts), '_blank', 'noopener,noreferrer')}
-          className={`inline-flex ${h} flex-1 items-center justify-center gap-2 rounded-full border border-border bg-surface px-4 text-sm font-semibold text-ink shadow-sm hover:border-primary`}
-        >
-          <WhatsApp width={26} height={26} aria-hidden />
-          {texts.whatsappButton}
-        </button>
+          size={size}
+          className="flex-1"
+        />
       )}
       {texts.email && texts.emailButton && (
         <button

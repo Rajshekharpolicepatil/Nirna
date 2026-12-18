@@ -107,6 +107,7 @@ export default async function EventPage({ params }: PageProps<'/[locale]/events/
         labels={box?.detail ?? {}}
         share={{
           url: absoluteUrl(docPath('events', doc.slug, locale)),
+          siteName: settings.siteName ?? '',
           labels: {
             share: a.shareLabel ?? '',
             copy: a.copyLinkLabel ?? '',

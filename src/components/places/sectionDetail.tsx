@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation'
 import { pageHeroCrumbs } from '@/blocks/PageHero/Component'
 import { otherLocale } from '@/blocks/shared'
 import { JsonLd } from '@/components/JsonLd'
+import { shareTexts } from '@/components/shared/shareLabels'
 import { localeTags, locales, type Locale } from '@/i18n/config'
 import { getDictionary } from '@/i18n/getDictionary'
 import type { Facility, Place } from '@/payload-types'
@@ -22,6 +23,7 @@ import {
   getSlugs,
 } from '@/utilities/queries'
 import { docPath } from '@/utilities/routes'
+import { absoluteUrl } from '@/utilities/siteUrl'
 
 import { type DetailEntry, type DetailLabels, LocationDetail } from './LocationDetail'
 
@@ -138,12 +140,13 @@ export async function SectionDetailPage({
 
   const other = otherLocale(locale)
   const ownCoords = doc.coordinatesVerified && doc.latitude != null && doc.longitude != null
-  const [page, settings, siblings, mapCoords] = await Promise.all([
+  const [page, settings, siblings, mapCoords, share] = await Promise.all([
     getPageBySlug(section.sectionPage, locale),
     getSiteSettings(locale),
     getRelatedEntries(section.collection, section.categories, doc.id, locale, RELATED_LIMIT),
     // Coordinates entered on a Map Location instead of the Place/Facility itself.
     ownCoords ? undefined : getMapLocationCoords(section.collection, doc.id),
+    shareTexts(locale),
   ])
   const related = (siblings as Doc[]).filter((d) => d.name)
   const altNames = await getDocNames(section.collection, other, [
@@ -193,6 +196,7 @@ export async function SectionDetailPage({
         }-${doc.id}`}
         labels={labels}
         viewDetailsLabel={directory?.viewDetailsLabel}
+        share={{ ...share, url: absoluteUrl(docPath(section.collection, doc.slug, locale, doc.category)) }}
         locale={locale}
         t={t}
       />

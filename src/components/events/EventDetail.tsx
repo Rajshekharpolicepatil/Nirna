@@ -5,8 +5,8 @@ import { RichText } from '@/components/RichText'
 import { Container } from '@/components/shared/Container'
 import { Icon } from '@/components/shared/Icon'
 import { type Crumb, PageBanner } from '@/components/shared/PageBanner'
-import { ShareButtons } from '@/components/news/ShareButtons'
 import { PlaceholderImage } from '@/components/shared/PlaceholderImage'
+import { ShareBar, type ShareLabels } from '@/components/shared/ShareBar'
 import {
   DownloadPictureButton,
   type PosterLabels,
@@ -36,7 +36,8 @@ export type EventEntry = {
 /** Words for sharing (from the Village Updates page box, CMS) and the event's address. */
 export type EventShare = {
   url: string
-  labels: { share: string; copy: string; copied: string; whatsapp: string }
+  siteName?: string
+  labels: ShareLabels
 }
 
 /**
@@ -144,7 +145,13 @@ export function EventDetail({
               className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full border border-primary bg-surface px-5 font-semibold text-primary hover:bg-primary-soft"
             />
           )}
-          <ShareButtons url={share.url} title={entry.name} labels={share.labels} />
+          <ShareBar
+            url={share.url}
+            title={entry.name}
+            detail={[entry.when, entry.location || entry.place?.name].filter(Boolean).join(' · ')}
+            siteName={share.siteName}
+            labels={share.labels}
+          />
 
           {labels.backLabel && (
             <Link

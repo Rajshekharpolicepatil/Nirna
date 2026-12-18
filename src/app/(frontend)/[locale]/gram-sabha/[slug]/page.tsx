@@ -9,6 +9,8 @@ import { RichText } from '@/components/RichText'
 import { Container } from '@/components/shared/Container'
 import { Icon } from '@/components/shared/Icon'
 import { PageBanner } from '@/components/shared/PageBanner'
+import { ShareBar } from '@/components/shared/ShareBar'
+import { shareTexts } from '@/components/shared/shareLabels'
 import { fill } from '@/email/layout'
 import { textKey } from '@/globals/MeetingTexts'
 import { isLocale } from '@/i18n/config'
@@ -17,6 +19,7 @@ import { projectPath } from '@/lib/development/paths'
 import { formatMeetingTime, meetingPath, meetingsPath, quorumMet } from '@/lib/development/meetings'
 import { titledLocalesOf } from '@/seo/availability'
 import { routeMeta } from '@/seo/metadata'
+import { absoluteUrl } from '@/utilities/siteUrl'
 
 type RichValue = Parameters<typeof RichText>[0]['data']
 
@@ -43,7 +46,7 @@ export async function generateMetadata({ params }: PageProps<'/[locale]/gram-sab
 export default async function MeetingPage({ params }: PageProps<'/[locale]/gram-sabha/[slug]'>) {
   const { locale, slug } = await params
   if (!isLocale(locale)) notFound()
-  const [found, texts] = await Promise.all([getMeeting(slug, locale), meetingTexts(locale)])
+  const [found, texts, share] = await Promise.all([getMeeting(slug, locale), meetingTexts(locale), shareTexts(locale)])
   if (!found) notFound()
   const { meeting: m, documents, resolutions } = found
   const l = texts.list ?? {}
@@ -199,6 +202,13 @@ export default async function MeetingPage({ params }: PageProps<'/[locale]/gram-
             </section>
           )}
 
+          <ShareBar
+            url={absoluteUrl(meetingPath(locale, slug))}
+            title={m.title}
+            detail={formatMeetingTime(m.startsAt, locale)}
+            siteName={share.siteName}
+            labels={share.labels}
+          />
           <Link href={meetingsPath(locale)} className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline">
             ← {d.backToList}
           </Link>
